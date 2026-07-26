@@ -49,7 +49,9 @@ Walk through exercises from the database, perform a calibration set, and record 
 Calibration results stored in AsyncStorage keyed by exercise ID.
 
 ### 2. Program Builder
-Build a workout program from calibrated exercises. Supports both create and edit flows. A program is an ordered list of exercises with sets/reps/rest targets. Stored in AsyncStorage.
+Build a workout program from exercises in the database — calibration isn't required, but a calibrated exercise gets its reps/weight pre-filled. Supports both create and edit flows. A program is an ordered list of exercises with sets/reps/rest targets. Stored in AsyncStorage.
+
+**Future direction — weekly flexibility (not required yet):** A program should ultimately express itself as a weekly target per muscle group rather than a rigid daily prescription. On a low-energy week, a user should be able to compress their programmed work into fewer sessions and still land at the floor of a tier; on a high-energy week, they should be able to spread extra "reach" work across sessions to push specific muscle groups into a higher tier — all without redesigning the program itself. This is planned as a near-future feature once the app has more of a working foundation. It is explicitly out of scope for the initial Program Builder pass, which fixes a specific number of sessions/week and doesn't need to model set ranges (min/max, core/reach) yet.
 
 ### 3. Workout Tracker
 Execute a workout session based on the active program. Track reps, sets, weight, and time per exercise in real time. Save completed sessions to AsyncStorage.
