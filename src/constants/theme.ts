@@ -11,11 +11,14 @@
  * infrastructure" convention in `.claude/agents/coder.md`).
  *
  * It covers only what Exercise Calibration's list screen
- * (`specs/20260705-exercise-calibration/spec.md`) needs: the primary/secondary
- * muscle highlight distinction, equipment text, the calibrated badge,
- * filter chip selection state, and card/page backgrounds. Do not
- * extend this into a full design system in place — replace it with
- * one, and remove this comment when you do.
+ * (`specs/20260705-exercise-calibration/spec.md`) and Program
+ * Builder's muscle-group tier visualization
+ * (`specs/20260720-program-builder-weekly-plan/spec.md` section 3)
+ * need: the primary/secondary muscle highlight distinction, equipment
+ * text, the calibrated badge, filter chip selection state, card/page
+ * backgrounds, and per-tier bar colors. Do not extend this into a
+ * full design system in place — replace it with one, and remove this
+ * comment when you do.
  */
 
 export const colors = {
@@ -42,6 +45,19 @@ export const colors = {
     text: '#3A3A3C',
     textSelected: '#FFFFFF',
   },
+} as const;
+
+/**
+ * One color per muscle-group tier (1-5), per `spec.md` section 3's
+ * tier visualization — the only thing distinguishing a bar's current
+ * tier at a glance, since bars carry no numbers.
+ */
+export const tierColors: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: '#8E8E93',
+  2: '#5AC8FA',
+  3: '#34C759',
+  4: '#FF9500',
+  5: '#FF3B30',
 } as const;
 
 export const typography = {

@@ -1,0 +1,392 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import WeeklyPlanEditor from './edit';
+import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
+
+const mockGetProgram = jest.fn<Promise<Program | null>, []>();
+const mockSaveProgram = jest.fn<Promise<void>, [Program]>();
+const mockReplace = jest.fn();
+
+jest.mock('expo-router', () => ({
+  router: { replace: (...args: unknown[]) => mockReplace(...args) },
+}));
+
+jest.mock('@/data/exercises', () => ({
+  loadExercises: () => [
+    {
+      id: 'bench-press',
+      name: 'Bench Press',
+      primaryMuscles: ['chest'],
+      secondaryMuscles: ['triceps'],
+      equipment: ['barbell'],
+    },
+  ],
+}));
+
+jest.mock('@/data/programStorage', () => ({
+  getProgram: () => mockGetProgram(),
+  saveProgram: (program: Program) => mockSaveProgram(program),
+}));
+
+const mockGetCalibration = jest.fn<Promise<null>, [string]>();
+const mockIsCalibrated = jest.fn<Promise<boolean>, [string]>();
+
+jest.mock('@/data/calibrationStorage', () => ({
+  getCalibration: (id: string) => mockGetCalibration(id),
+  isCalibrated: (id: string) => mockIsCalibrated(id),
+}));
+
+function seededTarget(overrides: Partial<ProgramExerciseTarget> & { exerciseId: string }): ProgramExerciseTarget {
+  return {
+    weeklySets: 4,
+    reps: 10,
+    weight: 100,
+    restSeconds: 90,
+    ...overrides,
+  };
+}
+
+function seededProgram(exercises: ProgramExerciseTarget[]): Program {
+  return {
+    exercises,
+    warmupExerciseIds: [],
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+describe('WeeklyPlanEditor (/program/edit)', () => {
+  afterEach(() => {
+    mockGetProgram.mockReset();
+    mockGetCalibration.mockReset();
+    mockIsCalibrated.mockReset();
+    mockSaveProgram.mockReset();
+    mockReplace.mockClear();
+  });
+
+  it('renders zero rows and an all-tier-1, 0% tier visualization for an empty starting pool', async () => {
+    mockGetProgram.mockResolvedValue(null);
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(0);
+
+    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
+    expect(fill.width).toBe('0%');
+  });
+
+  it('renders a row per pool entry with its resolved name, weekly target, reps, weight, and rest, and computes matching tier bars', async () => {
+    mockGetProgram.mockResolvedValue(
+      seededProgram([
+        seededTarget({ exerciseId: 'bench-press', weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 }),
+      ])
+    );
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    expect(screen.getByText(/6 sets\/wk/)).toBeOnTheScreen();
+    expect(screen.getByText(/8 reps/)).toBeOnTheScreen();
+    expect(screen.getByText(/135 lbs/)).toBeOnTheScreen();
+    expect(screen.getByText(/120s rest/)).toBeOnTheScreen();
+
+    // 6 direct sets on chest: effective(3) = 6 clears tier 3's own
+    // threshold, so chest advances into tier 4 and settles at
+    // fillFraction 6/8 = 0.75 (spec.md section 3's sequential-advancement
+    // rule and worked example).
+    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
+    expect(fill.width).toBe('75%');
+  });
+
+  it('removes a row from the render and updates the tier visualization when its remove action is pressed', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    fireEvent.press(screen.getByLabelText('Remove Bench Press'));
+
+    expect(screen.queryByText('Bench Press')).not.toBeOnTheScreen();
+    expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(0);
+
+    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
+    expect(fill.width).toBe('0%');
+  });
+
+  it('selecting an existing pool entry opens the form pre-filled with its current weekly target/reps/weight/rest', async () => {
+    mockGetProgram.mockResolvedValue(
+      seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 })])
+    );
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+
+    expect(screen.getByLabelText('Weekly sets').props.value).toBe('6');
+    expect(screen.getByLabelText('Reps').props.value).toBe('8');
+    expect(screen.getByLabelText('Weight (lbs)').props.value).toBe('135');
+    expect(screen.getByLabelText('Rest (seconds)').props.value).toBe('120');
+    // Edited from the entry's own already-confirmed values, not calibration.
+    expect(mockGetCalibration).not.toHaveBeenCalled();
+  });
+
+  it("computes the live proposal overlay against the pool excluding this entry's own current contribution, so it isn't double-counted", async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+
+    // If the entry's own confirmed 6 sets were left in the baseline as well
+    // as proposed on top, chest would show its confirmed 75% solid fill
+    // plus a hatch on top of that — double-counting this entry's own
+    // contribution. Excluding it from the baseline instead leaves the
+    // solid fill empty, with the full in-progress value rendered purely as
+    // the proposed extension.
+    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
+    expect(fill.width).toBe('0%');
+    expect(screen.getByTestId('tier-proposed-chest')).toBeOnTheScreen();
+  });
+
+  it('confirming a changed value updates that entry in place with no duplicate', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    fireEvent.press(screen.getByText('Confirm'));
+
+    await waitFor(() => {
+      expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
+    });
+
+    expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(1);
+    expect(screen.queryByTestId('tier-proposed-chest')).not.toBeOnTheScreen();
+
+    // 2 direct sets on chest settles at tier 2, fillFraction 2/4 = 0.5 (same
+    // worked example as the add-flow test above).
+    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
+    expect(fill.width).toBe('50%');
+  });
+
+  it('canceling an edit leaves the original pool entry untouched', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    fireEvent.press(screen.getByText('Cancel'));
+
+    expect(screen.getByText(/6 sets\/wk/)).toBeOnTheScreen();
+    expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(1);
+    expect(screen.queryByTestId('tier-proposed-chest')).not.toBeOnTheScreen();
+
+    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
+    expect(fill.width).toBe('75%');
+  });
+
+  it('adds a new exercise to the pool via the picker + form, showing a live proposal overlay before Confirm', async () => {
+    mockGetProgram.mockResolvedValue(null);
+    mockGetCalibration.mockResolvedValue(null);
+    mockIsCalibrated.mockResolvedValue(false);
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    fireEvent.press(screen.getByLabelText('Add exercise'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+    });
+
+    fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+
+    await waitFor(() => {
+      expect(mockGetCalibration).toHaveBeenCalledWith('bench-press');
+    });
+
+    // Nothing entered yet — no proposal to show.
+    expect(screen.queryByTestId('tier-proposed-chest')).not.toBeOnTheScreen();
+
+    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+
+    // The pool is still empty (nothing confirmed), so this is purely the
+    // hatched preview of what 2 sets on chest/triceps would do.
+    expect(screen.getByTestId('tier-proposed-chest')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByText('Confirm'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
+    // Confirmed — the overlay clears and the pool's own tier bar takes over.
+    expect(screen.queryByTestId('tier-proposed-chest')).not.toBeOnTheScreen();
+
+    // 2 direct sets on chest: effective(1) = 2 clears tier 1's own threshold
+    // of 2, advancing to tier 2, where effective(2) = 2 falls short of tier
+    // 2's threshold of 4 — settles at fillFraction 2/4 = 0.5.
+    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
+    expect(fill.width).toBe('50%');
+  });
+
+  it('cancels the add flow with no pool change, clearing the proposal overlay', async () => {
+    mockGetProgram.mockResolvedValue(null);
+    mockGetCalibration.mockResolvedValue(null);
+    mockIsCalibrated.mockResolvedValue(false);
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    fireEvent.press(screen.getByLabelText('Add exercise'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+    });
+
+    fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+
+    await waitFor(() => {
+      expect(mockGetCalibration).toHaveBeenCalledWith('bench-press');
+    });
+
+    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    expect(screen.getByTestId('tier-proposed-chest')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByText('Cancel'));
+
+    expect(screen.queryByText('Bench Press')).not.toBeOnTheScreen();
+    expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(0);
+    expect(screen.queryByTestId('tier-proposed-chest')).not.toBeOnTheScreen();
+    // Back to the pool view, ready to add again.
+    expect(screen.getByLabelText('Add exercise')).toBeOnTheScreen();
+
+    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
+    expect(fill.width).toBe('0%');
+  });
+
+  it('seeds the warmup selector with a previously-saved warmup selection', async () => {
+    mockGetProgram.mockResolvedValue({
+      ...seededProgram([]),
+      warmupExerciseIds: ['cat_cow'],
+    });
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Cat-Cow').props.value).toBe(true);
+    });
+    expect(screen.getByLabelText('Arm Circles').props.value).toBe(false);
+  });
+
+  it('building a pool and a warmup selection then tapping Save persists a Program with matching exercises and warmupExerciseIds', async () => {
+    mockGetProgram.mockResolvedValue(null);
+    mockGetCalibration.mockResolvedValue(null);
+    mockIsCalibrated.mockResolvedValue(false);
+    mockSaveProgram.mockResolvedValue(undefined);
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    fireEvent.press(screen.getByLabelText('Add exercise'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+    });
+
+    fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+
+    await waitFor(() => {
+      expect(mockGetCalibration).toHaveBeenCalledWith('bench-press');
+    });
+
+    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    fireEvent.press(screen.getByText('Confirm'));
+
+    await waitFor(() => {
+      expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
+    });
+
+    fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
+
+    fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(mockSaveProgram).toHaveBeenCalledWith(
+        expect.objectContaining({
+          exercises: [
+            {
+              exerciseId: 'bench-press',
+              weeklySets: 2,
+              reps: null,
+              weight: null,
+              restSeconds: 90,
+            },
+          ],
+          warmupExerciseIds: ['cat_cow'],
+        })
+      );
+    });
+
+    expect(mockReplace).toHaveBeenCalledWith('/program');
+  });
+
+  it('Save persists an empty pool and empty warmup selection with no validation gate', async () => {
+    mockGetProgram.mockResolvedValue(null);
+    mockSaveProgram.mockResolvedValue(undefined);
+
+    render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(mockSaveProgram).toHaveBeenCalledWith(
+        expect.objectContaining({ exercises: [], warmupExerciseIds: [] })
+      );
+    });
+
+    expect(mockReplace).toHaveBeenCalledWith('/program');
+  });
+});

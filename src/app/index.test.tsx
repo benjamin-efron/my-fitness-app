@@ -32,14 +32,28 @@ describe('Index', () => {
   it('renders a link to the exercise calibration list', () => {
     render(<Index />);
 
-    expect(screen.getByRole('link')).toBeOnTheScreen();
+    expect(screen.getByText('Start Exercise Calibration')).toBeOnTheScreen();
   });
 
-  it('navigates to /calibrate when the link is pressed', () => {
+  it('renders a link to the program builder', () => {
     render(<Index />);
 
-    fireEvent.press(screen.getByRole('link'));
+    expect(screen.getByText('Program Builder')).toBeOnTheScreen();
+  });
+
+  it('navigates to /calibrate when the calibration link is pressed', () => {
+    render(<Index />);
+
+    fireEvent.press(screen.getByText('Start Exercise Calibration'));
 
     expect(mockPush).toHaveBeenCalledWith('/calibrate');
+  });
+
+  it('navigates to /program when the program builder link is pressed', () => {
+    render(<Index />);
+
+    fireEvent.press(screen.getByText('Program Builder'));
+
+    expect(mockPush).toHaveBeenCalledWith('/program');
   });
 });

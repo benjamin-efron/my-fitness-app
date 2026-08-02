@@ -16,12 +16,12 @@ down, in the skills this one references.
 
 | Role | Does |
 |---|---|
-| Human (you) | Agrees `spec.md` before task work starts; does manual QA testing; resolves anything flagged "Needs human decision"; signs off on `readability` findings before any coder is spawned to address them; resolves `architecture`'s accumulated findings at landing; runs the final `checkout main && merge --ff-only` |
+| Human (you) | Agrees `spec.md` before task work starts; does manual QA testing; resolves anything flagged "Needs human decision"; signs off on `readability`'s judgment-call findings before any coder is spawned to address them (mechanical findings loop back automatically, no sign-off needed); resolves `architecture`'s accumulated findings at landing; runs the final `checkout main && merge --ff-only` |
 | Driver (orchestrating session) | Runs from inside the feature's worktree for the feature's duration (`ralph-git`'s "Starting a feature's worktree"), not the main checkout. Everything else that isn't a subagent's job: creates the worktree, picks the next task/bug, spawns `coder`/`reviewer`/`diagnosis`/`readability`/`architecture`, checks for and compacts stray chore commits before each task, compacts tier 3 -> tier 2, triages QA findings, keeps the branch current with `main`, prepares the landing squash |
 | `coder` subagent | Implements exactly one task or one bug fix, red-before-green, tags for review |
 | `reviewer` subagent | Reviews exactly one task's or bug fix's diff, verdict: approve / request changes / (separately) needs human decision |
 | `diagnosis` subagent | Investigates exactly one QA-triaged bug, writes the eight-section diagnosis doc, never fixes anything |
-| `readability` subagent | Reviews exactly one unit of work's diff for comment/naming/organization clarity only — not correctness, not spec conformance. Advisory, non-blocking; findings wait on human sign-off before anything acts on them (`.claude/agents/readability.md`) |
+| `readability` subagent | Reviews exactly one unit of work's diff for comment/naming/organization clarity only — not correctness, not spec conformance. Advisory, non-blocking; classifies each finding **mechanical** (unambiguous rule violation, one clear fix — loops back to `coder` directly) or **judgment call** (a clarity/naming/abstraction opinion with more than one reasonable fix — waits on human sign-off) (`.claude/agents/readability.md`) |
 | `architecture` subagent | Re-evaluates after every unit of work, maintaining one evolving findings doc across the whole feature; flags when accumulating decisions warrant a deliberate architectural call. Presented at Stage 4 landing, not a per-task gate (`.claude/agents/architecture.md`) |
 
 ## Stage 1 — Spec and plan
@@ -59,18 +59,33 @@ For each `plan.md` task, in order:
       Doing this before compacting, not after, means their output
       lands in the same tier-2 commit as everything else for this
       task — no separate ad-hoc commit to invent (`ralph-git`).
-   b. Driver compacts tier 3 -> tier 2 (`ralph-git`: `reset --soft`,
+   b. **Mechanical `readability` findings loop back to `coder` directly,
+      before compacting — no human sign-off needed.** `readability`
+      classifies each finding it writes `mechanical` (an unambiguous
+      rule violation, e.g. a banned pattern per `comment-guidelines`,
+      with exactly one reasonable fix) or `judgment call` (a
+      clarity/naming/abstraction opinion where more than one reasonable
+      fix exists — `.claude/agents/readability.md`). For any mechanical
+      finding: same review tag, same task-scratch cycle (more
+      `wip(task-N): ...` commits, tag moved forward with
+      `git tag -f`), verification gate must stay green, no fresh
+      `reviewer` pass needed (a comment/naming-only change doesn't
+      touch what `reviewer` checks). Re-run `readability` once more
+      against the updated diff before compacting, to confirm the fix
+      actually resolved the finding and introduced nothing new.
+   c. Driver compacts tier 3 -> tier 2 (`ralph-git`: `reset --soft`,
       fold `engineering-log.md` plus the `reviewer`/`readability`/
-      `architecture` output from this step, tag `task/N-done`).
-   c. **`readability`'s findings are a hard stop, not an FYI.** Present
-      them to the human and wait for explicit sign-off before doing
-      anything else with them — in particular, before spawning a
-      `coder` to address any of them. This is deliberate, not the same
-      as "Needs human decision" below: addressing readability findings
-      through the coder isn't wired into this loop yet, so the driver
-      must not act on them unprompted. `architecture`'s findings carry
-      no such stop — they accumulate silently and surface at Stage 4
-      instead.
+      `architecture` output from this step, tag `task/N-done`) — now
+      including any mechanical-finding fixes from step b.
+   d. **Judgment-call `readability` findings are still a hard stop, not
+      an FYI.** Present them to the human and wait for explicit
+      sign-off before doing anything else with them — in particular,
+      before spawning a `coder` to address any of them. This doesn't
+      block this task's compaction (step c already happened without
+      them); it carries forward the same way a "Needs human decision"
+      item does below, resolved whenever the human gets to it.
+      `architecture`'s findings carry no such stop — they accumulate
+      silently and surface at Stage 4 instead.
    **Request changes** -> back to step 2, same coder invocation
    continues, same review tag moves forward, not a new one — don't run
    `readability`/`architecture` against a diff that's about to change;

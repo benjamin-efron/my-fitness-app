@@ -1,0 +1,69 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { saveProgram, getProgram } from './programStorage';
+import type { Program } from './programStorage';
+
+// jest.mock calls are hoisted above imports by the babel-jest transform,
+// so this runs before `./programStorage` (and its AsyncStorage import)
+// is evaluated despite the source-order position here.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
+const program: Program = {
+  exercises: [
+    {
+      exerciseId: 'barbell-bench-press',
+      weeklySets: 12,
+      reps: 8,
+      weight: 135,
+      restSeconds: 90,
+    },
+  ],
+  warmupExerciseIds: ['bodyweight_squats'],
+  updatedAt: '2020-01-01T00:00:00.000Z',
+};
+
+afterEach(async () => {
+  await AsyncStorage.clear();
+  jest.restoreAllMocks();
+});
+
+describe('saveProgram / getProgram', () => {
+  it('round-trips a program with a non-empty exercises list', async () => {
+    await saveProgram(program);
+
+    const stored = await getProgram();
+
+    expect(stored?.exercises).toEqual(program.exercises);
+    expect(stored?.warmupExerciseIds).toEqual(['bodyweight_squats']);
+  });
+
+  it('stamps updatedAt with the current time on save, ignoring any caller-supplied value', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2024-06-15T12:00:00.000Z'));
+
+    await saveProgram(program);
+    const stored = await getProgram();
+
+    expect(stored?.updatedAt).toBe('2024-06-15T12:00:00.000Z');
+
+    jest.useRealTimers();
+  });
+
+  it('returns null when no program has been saved yet', async () => {
+    expect(await getProgram()).toBeNull();
+  });
+
+  it('overwrites the previous program outright on a second save (no history)', async () => {
+    await saveProgram(program);
+    await saveProgram({
+      ...program,
+      exercises: [],
+      warmupExerciseIds: [],
+    });
+
+    const stored = await getProgram();
+
+    expect(stored?.exercises).toEqual([]);
+    expect(stored?.warmupExerciseIds).toEqual([]);
+  });
+});

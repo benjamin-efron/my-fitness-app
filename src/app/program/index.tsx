@@ -1,0 +1,182 @@
+import { useEffect, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { MuscleGroupTierSummary } from '@/components/MuscleGroupTierSummary';
+import { ProgramExerciseRow } from '@/components/ProgramExerciseRow';
+import { colors, typography } from '@/constants/theme';
+import { loadExercises } from '@/data/exercises';
+import type { Exercise } from '@/data/exercises';
+import { computeMuscleGroupTiers } from '@/data/muscleGroupTiers';
+import { getProgram } from '@/data/programStorage';
+import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
+import { loadWarmupExercises } from '@/data/warmupExercises';
+import type { WarmupExercise } from '@/data/warmupExercises';
+
+type ResolvedTarget = {
+  target: ProgramExerciseTarget;
+  exercise: Exercise;
+};
+
+/**
+ * Pairs each pool entry with its exercise-database record, dropping any
+ * entry whose `exerciseId` doesn't resolve — same exclusion
+ * `computeMuscleGroupTiers` already applies, and the same helper shape
+ * `edit.tsx` uses for its own pool listing.
+ */
+function resolveTargets(pool: ProgramExerciseTarget[], exercisesById: Map<string, Exercise>): ResolvedTarget[] {
+  const resolved: ResolvedTarget[] = [];
+
+  for (const target of pool) {
+    const exercise = exercisesById.get(target.exerciseId);
+    if (exercise) {
+      resolved.push({ target, exercise });
+    }
+  }
+
+  return resolved;
+}
+
+/**
+ * `/program` — the Program overview from `spec.md` section 1, scoped per
+ * this feature's `plan.md` Scope note: a listing of the whole weekly-target
+ * pool rather than a per-day breakdown, since there's no Day Plan data to
+ * break down yet. Read-only — the muscle-group tier visualization and the
+ * `ProgramExerciseRow` row layout the editor itself uses, plus the
+ * saved warmup selection's names/instructions, with a single "Edit
+ * program" action into `/program/edit`. That route derives its own
+ * starting pool/warmup selection from `getProgram()` on its own mount
+ * (see its doc comment), so this screen has nothing to pass through
+ * navigation params — the same is true of the empty state's "Build your
+ * program" action, which lands on the same route with nothing saved to
+ * load.
+ */
+export default function ProgramOverview() {
+  const [exercises] = useState<Exercise[]>(() => loadExercises());
+  const [warmupExercises] = useState<WarmupExercise[]>(() => loadWarmupExercises());
+  const [program, setProgram] = useState<Program | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProgram() {
+      const result = await getProgram();
+      if (!cancelled) {
+        setProgram(result);
+      }
+    }
+
+    loadProgram();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const exercisesById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises]);
+  const tiers = useMemo(() => computeMuscleGroupTiers(program?.exercises ?? [], exercises), [program, exercises]);
+  const rows = useMemo(
+    () => (program ? resolveTargets(program.exercises, exercisesById) : []),
+    [program, exercisesById]
+  );
+  const selectedWarmups = useMemo(() => {
+    if (!program) {
+      return [];
+    }
+    const selectedIds = new Set(program.warmupExerciseIds);
+    return warmupExercises.filter((warmupExercise) => selectedIds.has(warmupExercise.id));
+  }, [program, warmupExercises]);
+
+  if (!program) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.emptyText}>No program yet — build one to get started.</Text>
+        <Pressable
+          onPress={() => router.push('/program/edit')}
+          accessibilityRole="button"
+          accessibilityLabel="Build your program"
+          style={styles.primaryButton}
+        >
+          <Text style={styles.primaryButtonText}>Build your program</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <MuscleGroupTierSummary tiers={tiers} />
+      <View style={styles.list}>
+        {rows.map(({ target, exercise }) => (
+          <ProgramExerciseRow key={target.exerciseId} exercise={exercise} target={target} />
+        ))}
+      </View>
+      <View style={styles.warmupSection}>
+        <Text style={styles.sectionTitle}>Warmup</Text>
+        {selectedWarmups.map((warmupExercise) => (
+          <View key={warmupExercise.id} style={styles.warmupRow}>
+            <Text style={styles.warmupName}>{warmupExercise.name}</Text>
+            <Text style={styles.warmupInstructions}>{warmupExercise.instructions}</Text>
+          </View>
+        ))}
+      </View>
+      <Pressable
+        onPress={() => router.push('/program/edit')}
+        accessibilityRole="button"
+        accessibilityLabel="Edit program"
+        style={styles.primaryButton}
+      >
+        <Text style={styles.primaryButtonText}>Edit program</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+    padding: 16,
+    gap: 16,
+  },
+  emptyText: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  list: {
+    gap: 12,
+  },
+  warmupSection: {
+    gap: 8,
+  },
+  sectionTitle: {
+    ...typography.cardTitle,
+    color: colors.text,
+  },
+  warmupRow: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 10,
+    padding: 12,
+    gap: 2,
+  },
+  warmupName: {
+    ...typography.cardTitle,
+    color: colors.text,
+  },
+  warmupInstructions: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  primaryButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.text,
+    borderRadius: 10,
+    paddingVertical: 14,
+  },
+  primaryButtonText: {
+    ...typography.label,
+    color: colors.cardBackground,
+    fontWeight: '600',
+  },
+});

@@ -252,13 +252,20 @@ feeds two view modes, used only in Program Overview and Weekly Plan
   color per tier 1-5. When a bar crosses into the next tier, it
   recolors for the new tier and its capacity jumps to *that* tier's
   own threshold — so the bar visibly *shrinks* relative to its own
-  width at that instant (its underlying effective-set number hasn't
-  dropped, its scale just got bigger), then re-fills from wherever the
-  new tier's own multiplier puts it. It never resets to a literal empty
-  bar on a tier-up, since the group already has non-zero effective sets
-  under the new tier's math. Exact colors are deferred to
-  `src/constants/theme.ts` (currently a placeholder stub per
-  `CLAUDE.md`).
+  width at that instant, purely because the scale it's measured
+  against just got bigger. The bar's underlying effective-set number
+  itself may or may not change at the same instant: it stays exactly
+  the same when the two adjacent tiers share a multiplier (Tier 1→2,
+  Tier 3→4), and it drops when they don't (Tier 2→3, Tier 4→5) —
+  because indirect sets are worth less once the stricter multiplier
+  applies, not because any of the group's actual programmed sets
+  stopped counting. Direct sets are never discounted at any tier and
+  always keep their full value. A bar never resets to empty on a
+  tier-up, and — since crossing into a new tier only ever happens by
+  clearing the previous tier's own threshold — a bar for Tier 1-4 is
+  never shown capped at 100%; only Tier 5 can ever show a full bar.
+  Exact colors are deferred to `src/constants/theme.ts` (currently a
+  placeholder stub per `CLAUDE.md`).
 - **Filtered detail view.** A filter lets the user select one or more
   of the 12 groups. When the selection is narrow enough that numbers
   won't look cramped (exact cutoff left to implementation/testing),
@@ -284,40 +291,49 @@ sum where the group appears in `secondaryMuscles`.
    `research/00-summary.md` §6 — multiplier 1.0 for T = 1-2, 0.75 for
    T = 3-4, 0.5 for T = 5 — against thresholds 2, 4, 6, 8, 12
    respectively.
-2. **Current tier** = the highest T where `effective(T) >=
-   threshold(T)`, defaulting to **Tier 1** if none qualify (including
-   `effective(1) < 2`) — Tier 1 is the floor every muscle group starts
-   at, not a separate unreached state.
+2. **Current tier** = the tier reached by sequential advancement, not
+   an independent per-tier search. Starting at Tier 1, a muscle group
+   advances out of its current tier the instant that tier's own
+   `effective(T)` — computed using *that tier's own* multiplier, never
+   the next tier's — meets or exceeds that tier's own threshold. A
+   group keeps advancing, tier by tier, for as long as each tier it
+   enters also clears its own threshold; it settles in the first tier
+   whose own threshold it does *not* clear (or in Tier 5, the ceiling,
+   if it clears every threshold up through Tier 4). There is no
+   "stuck" state: clearing a lower tier's threshold always advances a
+   group to the next one, regardless of whether that next tier's own
+   (typically stricter) multiplier will also clear its own threshold.
 3. The number shown (and the bar's fill) is `effective(current
-   tier)` — once a tier is reached, its own multiplier is what's
-   displayed, not a different one.
+   tier)` — the group's direct/indirect totals recomputed fresh at the
+   current tier's own multiplier.
 4. Fill fraction = `min(1, effective(current tier) / threshold(current
-   tier))` — capacity is always 0-to-current-tier's-own-threshold, not
-   a band between the current and next tier.
-
-   Because indirect sets get discounted more heavily at higher tiers
-   (§6's multiplier table), `effective(current tier)` can legitimately
-   *exceed* `threshold(current tier)` without the group actually
-   qualifying for the next tier — that happens whenever the next
-   tier's stricter multiplier pulls the recomputed number back under
-   its threshold even though the current tier's looser multiplier
-   comfortably clears its own. E.g. 1 direct + 6 indirect: `effective(2)
-   = 1 + 6×1.0 = 7`, well past Tier 2's threshold of 4, but `effective(3)
-   = 1 + 6×0.75 = 5.5`, short of Tier 3's threshold of 6 — this group is
-   "stuck" at Tier 2, displayed as a maxed-out (100%) bar rather than
-   advancing, which is an accurate signal: it has plenty of indirect
-   volume but not enough *direct* volume to progress (the fix, per
-   §10, is more direct sets on that group, not more of anything).
-   Tier 5 has no next tier to advance into at all
+   tier))`. For Tiers 1-4 this is always strictly under 100%, by
+   construction — reaching 100% at tier T is exactly the condition
+   that advances a group into tier T+1, so a group is never displayed
+   sitting at a capped bar below Tier 5. Only Tier 5 can show a capped
+   (100%) bar, since it has no next tier to advance into
    (`research/00-summary.md` §6 explicitly treats "Tier 5+" as not a
-   planning target), so it's always displayed capped at 100% once
-   reached, by the same `min(1, ...)` rule.
+   planning target) — a group can also sit partway into Tier 5,
+   uncapped, if it hasn't cleared Tier 5's own threshold either.
+5. **Sets remaining to the next tier** = `threshold(current tier) −
+   effective(current tier)`, using the same numbers rules 3-4 already
+   compute — no separate calculation against a different tier's
+   multiplier is needed. Always positive for Tiers 1-4 (per rule 4);
+   not applicable for Tier 5, which has no next tier.
 
-This reproduces the worked example in `research/00-summary.md` §8
-exactly — 3 direct + 4 indirect sets lands at `effective(3) = 3 + 4 ×
-0.75 = 6.0`, exactly Tier 3's threshold — and needs no user-selected
-"which tier am I measuring against" control: current tier is always a
-single, self-determined value per muscle group.
+**Worked examples.** 3 direct + 4 indirect: `effective(1)=7`,
+`effective(2)=7`, `effective(3)=6` (exactly clears Tier 3's threshold
+of 6, so the group advances into Tier 4), `effective(4)=6` (short of
+Tier 4's threshold of 8) — settles at **Tier 4, `effectiveSets=6`,
+`fillFraction=6/8=75%`, 2 remaining to Tier 5**. 1 direct + 6 indirect:
+`effective(1)=7`, `effective(2)=7` (clears Tier 2's threshold of 4,
+advances), `effective(3)=5.5` (short of Tier 3's threshold of 6) —
+settles at **Tier 3, `effectiveSets=5.5`, `fillFraction≈91.7%`, 0.5
+remaining to Tier 4**. Neither example is ever displayed as a
+capped/maxed bar — a capped bar can only ever appear at Tier 5. No
+user-selected "which tier am I measuring against" control is needed:
+current tier is always a single, self-determined value per muscle
+group.
 
 ## Data shape
 

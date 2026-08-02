@@ -61,6 +61,22 @@ your own comment philosophy; use that skill's.
   blocking status. This is advisory input for the human, not a gate —
   see `ralph-loop` Stage 2 step 5 for how the driver handles your
   output afterward.
+- **Classify every finding `mechanical` or `judgment call`** — this
+  determines whether the driver loops it back to the `coder` directly
+  or stops for human sign-off first (`ralph-loop` Stage 2 step 5), so
+  get the call right rather than defaulting to one or the other.
+  - **Mechanical** — an unambiguous violation of a stated rule
+    (`comment-guidelines`, a named project convention) with exactly
+    one reasonable fix. A task-number reference baked into a comment,
+    a comment that flatly restates the code next to it, a required
+    doc comment that's missing entirely — there's nothing for a human
+    to actually decide here.
+  - **Judgment call** — a clarity/naming/organization opinion where
+    more than one reasonable fix exists (a rename among plausible
+    options, a function that arguably does too much, whether an
+    abstraction actually maps to the business case). "Bigger picture"
+    findings are almost always this class; a "Small" finding can be
+    either — check per finding, don't assume from its section.
 
 ## What you check
 
@@ -111,12 +127,12 @@ have nothing to flag; a clean diff doesn't need a note saying so.
 # Readability: task/<N>  (or: bugfix/<slug>)
 
 ## Small
-1. <what, and where> — <file:line>
+1. <what, and where> — <file:line> — **Class:** mechanical | judgment call
    <what's actually hard to follow or misleading, concretely>
    <suggested fix, if obvious — a rename, a moved comment, a split>
 
 ## Bigger picture
-1. <the abstraction/organization concern> — <file:line(s)>
+1. <the abstraction/organization concern> — <file:line(s)> — **Class:** mechanical | judgment call
    <why tracing this was hard, tied to the actual business case it's
    representing — not a style preference>
 ```

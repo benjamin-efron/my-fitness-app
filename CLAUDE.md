@@ -28,6 +28,10 @@ src/
 data/            # Static JSON data (exercise database lives here)
 ```
 
+## Research
+
+`spec.md` docs across this repo's features cite formulas/rationale from a `research/` directory that lives one level above this project's root (i.e. `../research/` relative to here, a sibling of `my-fitness-app/`, not inside this repo). Check citations there when a spec references a `research/NN-*.md` source.
+
 ## Data & Storage
 
 - **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data — not persisted via AsyncStorage.

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "bodyweight_squats",
+    "name": "Bodyweight Squats",
+    "instructions": "10-15 reps, ~30 seconds"
+  },
+  {
+    "id": "band_pull_aparts",
+    "name": "Band Pull-Aparts",
+    "instructions": "15 reps, ~20 seconds"
+  },
+  {
+    "id": "arm_circles",
+    "name": "Arm Circles",
+    "instructions": "10 each direction, ~20 seconds"
+  },
+  {
+    "id": "hip_circles",
+    "name": "Hip Circles / Leg Swings",
+    "instructions": "10 per side, ~30 seconds"
+  },
+  {
+    "id": "cat_cow",
+    "name": "Cat-Cow",
+    "instructions": "8-10 reps, ~30 seconds"
+  },
+  {
+    "id": "shoulder_pass_throughs",
+    "name": "Shoulder Pass-Throughs",
+    "instructions": "10 reps, ~20 seconds"
+  }
+]
