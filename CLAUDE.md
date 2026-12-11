@@ -4,18 +4,22 @@ A personal workout tracking app for iOS built with Expo + React Native. Targets 
 
 ## Tech Stack
 
-- **Expo SDK 54** with Expo Router (file-based routing, `src/app/` directory)
-- **React Native 0.81 / React 19**
-- **TypeScript 5.9**
+Exact versions are in `package.json`.
+
+- **Expo** with Expo Router (file-based routing, `src/app/` directory)
+- **React Native** and **React**
+- **TypeScript**
 - **AsyncStorage** for all persistence (JSON blobs)
 - **react-native-reanimated** and **react-native-gesture-handler** already installed
 
 ## Running the App
 
 ```bash
-npm start        # start Metro bundler, then press 'i' for simulator or scan QR for Expo Go
-npm run ios      # start directly targeting iOS simulator
+make start     # start the app for Expo Go: scan the QR code, or press i for the simulator
+make update    # move to the newest Expo, then run every check
 ```
+
+Keep Makefile commands to one word. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
 
 ## Project Structure
 
@@ -25,6 +29,7 @@ src/
   components/    # Shared UI components
   hooks/         # Custom hooks
   constants/     # Theme, colors, etc.
+scripts/         # Python scripts, run through the Makefile
 data/            # Static JSON data (exercise database lives here)
 ```
 
