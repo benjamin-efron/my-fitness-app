@@ -83,4 +83,34 @@ describe('TappableTierSummary', () => {
 
     expect(screen.getAllByTestId(/^drill-in-row-/)).toHaveLength(12);
   });
+
+  it("uses a screen's own label, sheet title and line for a group nothing works", async () => {
+    await render(
+      <TappableTierSummary
+        tiers={computeMuscleGroupTiers(pool, [benchPress])}
+        pool={pool}
+        exercises={[benchPress]}
+        accessibilityLabel="Show muscle groups for the week of Dec 7"
+        drillInTitle="Week of Dec 7"
+        nothingText="Nothing you logged this week works this."
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Show muscle group details' })).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Show muscle groups for the week of Dec 7' }));
+
+    const sheet = within(screen.getByTestId('muscle-group-drill-in'));
+    expect(sheet.getByText('Week of Dec 7')).toBeOnTheScreen();
+    expect(sheet.queryByText('Muscle groups')).not.toBeOnTheScreen();
+    expect(within(screen.getByTestId('drill-in-row-calves')).getByText('Nothing you logged this week works this.')).toBeOnTheScreen();
+    expect(screen.queryByText('Nothing in your program works this yet.')).not.toBeOnTheScreen();
+  });
+
+  it('titles the sheet "Muscle groups" when the screen gives no title', async () => {
+    await renderSummary();
+    await openDrillIn();
+
+    expect(within(screen.getByTestId('muscle-group-drill-in')).getByText('Muscle groups')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('drill-in-row-calves')).getByText('Nothing in your program works this yet.')).toBeOnTheScreen();
+  });
 });

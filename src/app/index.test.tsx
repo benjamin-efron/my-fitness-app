@@ -44,6 +44,25 @@ describe('Index', () => {
     expect(mockPush).toHaveBeenCalledWith('/workout');
   });
 
+  it('lists History right below Start workout, above calibration and the program builder', async () => {
+    await render(<Index />);
+
+    expect(screen.getAllByRole('link').map((link) => link.props.children)).toEqual([
+      'Start workout',
+      'History',
+      'Start Exercise Calibration',
+      'Program Builder',
+    ]);
+  });
+
+  it('navigates to /history when History is pressed', async () => {
+    await render(<Index />);
+
+    await fireEvent.press(screen.getByText('History'));
+
+    expect(mockPush).toHaveBeenCalledWith('/history');
+  });
+
   it('renders a link to the exercise calibration list', async () => {
     await render(<Index />);
 
