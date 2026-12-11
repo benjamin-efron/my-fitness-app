@@ -1,4 +1,5 @@
 import type { CalibrationResult } from '@/data/calibrationStorage';
+import type { Gym } from '@/data/gym';
 import type { Program } from '@/data/programStorage';
 import type { FinishedWorkout, Workout, WorkoutExercise } from '@/data/workout';
 
@@ -167,4 +168,18 @@ export const historySampleData: Record<string, unknown> = {
     finishedOn('2026-12-07', 1, [benchPress([9, 9, 8]), backSquat([10, 10, 10])]),
     finishedOn('2026-12-09', 2, [pullUp([8, 8, 8, 7]), romanianDeadlift([10, 10])]),
   ],
+};
+
+/**
+ * A small home gym: dumbbells, a cable and a machine, with no barbell, so
+ * the program's barbell exercises aren't offered while "My gym only" is on.
+ */
+const gym: Gym = {
+  equipment: ['dumbbell', 'cable', 'machine'],
+  updatedAt: '2026-12-01T00:00:00.000Z',
+};
+
+export const gymSampleData: Record<string, unknown> = {
+  ...sampleData,
+  gym,
 };

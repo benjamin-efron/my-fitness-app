@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   coverageSampleData,
+  gymSampleData,
   historyNow,
   historySampleData,
   sampleData,
@@ -36,6 +37,7 @@ const screens: Screen[] = [
     steps: async (page) => {
       await expect(page.getByText('Start workout')).toBeVisible();
       await expect(page.getByText('Program Builder')).toBeVisible();
+      await expect(page.getByText('My Gym', { exact: true })).toBeVisible();
     },
   },
   {
@@ -331,6 +333,57 @@ const screens: Screen[] = [
       await page.getByRole('button', { name: 'Show muscle groups for the week of Dec 7', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
       await expect(page.getByTestId('drill-in-row-chest')).toBeVisible();
+    },
+  },
+  {
+    name: 'gym-new',
+    path: '/gym',
+    steps: async (page) => {
+      await expect(page.getByText('Not set up yet, so exercise lists show every exercise.')).toBeVisible();
+      await expect(page.getByText('Always included: Bodyweight, No equipment')).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: 'Machine', exact: true })).not.toBeChecked();
+    },
+  },
+  {
+    name: 'gym-ticking',
+    path: '/gym',
+    steps: async (page) => {
+      await page.getByRole('checkbox', { name: 'Dumbbell', exact: true }).click();
+      await page.getByRole('checkbox', { name: 'Kettlebell', exact: true }).click();
+      await expect(page.getByRole('checkbox', { name: 'Kettlebell', exact: true })).toBeChecked();
+      await expect(page.getByRole('button', { name: 'Clear all', exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: 'gym-saved',
+    path: '/gym',
+    data: gymSampleData,
+    steps: async (page) => {
+      await expect(page.getByRole('checkbox', { name: 'Dumbbell', exact: true })).toBeChecked();
+      await expect(page.getByRole('checkbox', { name: 'Machine', exact: true })).toBeChecked();
+      await expect(page.getByRole('checkbox', { name: 'Smith machine', exact: true })).not.toBeChecked();
+      await expect(page.getByText('Not set up yet, so exercise lists show every exercise.')).toBeHidden();
+    },
+  },
+  {
+    name: 'calibrate-list-my-gym',
+    path: '/calibrate',
+    data: gymSampleData,
+    steps: async (page) => {
+      await expect(page.getByText('My gym only', { exact: true })).toBeVisible();
+      await page.getByPlaceholder('Search exercises').fill('Bench Press');
+      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
+      await expect(page.getByTestId('exercise-card-barbell_bench_press')).toBeHidden();
+    },
+  },
+  {
+    name: 'program-picker-my-gym',
+    path: '/program/edit',
+    data: gymSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Add exercise' }).click();
+      await expect(page.getByText('My gym only', { exact: true })).toBeVisible();
+      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
     },
   },
 ];
