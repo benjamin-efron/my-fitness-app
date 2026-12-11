@@ -1,0 +1,8 @@
+expect(locator).toBeVisible() failed
+Locator: getByText('7 of 12 muscle groups covered')
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toBeVisible" getByText('7 of 12 muscle groups covered') with timeout 5000ms
+  - waiting for getByText('7 of 12 muscle groups covered')
