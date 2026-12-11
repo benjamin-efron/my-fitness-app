@@ -56,7 +56,7 @@ export default function WorkoutScreen() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [question, setQuestion] = useState<'finish' | 'discard' | null>(null);
   // A second tap on Save or Discard while the first is still being stored
-  // would save twice or discard a saved workout's successor.
+  // would save the workout twice.
   const busy = useRef(false);
 
   // Read again whenever the screen comes back into view: "Plan days" and
