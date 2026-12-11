@@ -313,21 +313,75 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     expect(fill.width).toBe('0%');
   });
 
-  it('seeds the warmup selector with a previously-saved warmup selection', async () => {
+  it('lists a previously-saved warmup selection and shows it on the warmup page', async () => {
     mockGetProgram.mockResolvedValue({
       ...seededProgram([]),
-      warmupExerciseIds: ['cat_cow'],
+      warmupExerciseIds: ['hip_circles'],
     });
 
     await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Cat-Cow').props.value).toBe(true);
+      expect(screen.getByText('Hip Circles / Leg Swings')).toBeOnTheScreen();
     });
+    expect(screen.queryByText('No warmup chosen yet.')).not.toBeOnTheScreen();
+    // The pool view lists the chosen warmups only, with no toggles.
+    expect(screen.queryByLabelText('Hip Circles / Leg Swings')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Cat-Cow')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByLabelText('Change warmups'));
+
+    expect(screen.getByText('Choose warmups')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Hip Circles / Leg Swings').props.value).toBe(true);
     expect(screen.getByLabelText('Arm Circles').props.value).toBe(false);
+    // Warmups don't count toward the muscle group bars, so the page leaves them out.
+    expect(screen.queryByTestId('tier-fill-chest')).not.toBeOnTheScreen();
   });
 
-  it('building a pool and a warmup selection then tapping Save persists a Program with matching exercises and warmupExerciseIds', async () => {
+  it('shows no warmup toggles in the pool view when none are chosen', async () => {
+    mockGetProgram.mockResolvedValue(null);
+
+    await render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    expect(screen.getByText('No warmup chosen yet.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Choose warmups')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Cat-Cow')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Cat-Cow')).not.toBeOnTheScreen();
+  });
+
+  it('selects and deselects warmups on the warmup page, and lists the chosen ones in menu order', async () => {
+    mockGetProgram.mockResolvedValue(null);
+
+    await render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    await fireEvent.press(screen.getByLabelText('Choose warmups'));
+    await fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Arm Circles'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Bodyweight Squats'), 'valueChange', true);
+    expect(screen.getByLabelText('Bodyweight Squats').props.value).toBe(true);
+    await fireEvent(screen.getByLabelText('Bodyweight Squats'), 'valueChange', false);
+    expect(screen.getByLabelText('Bodyweight Squats').props.value).toBe(false);
+
+    await fireEvent.press(screen.getByLabelText('Done'));
+
+    expect(screen.getByLabelText('Add exercise')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Change warmups')).toBeOnTheScreen();
+    expect(screen.queryByText('Bodyweight Squats')).not.toBeOnTheScreen();
+    // Arm Circles comes before Cat-Cow in the warmup menu, so it's listed
+    // first even though Cat-Cow was turned on first.
+    const listed = screen.getAllByText(/^(Arm Circles|Cat-Cow)$/).map((node) => node.props.children);
+    expect(listed).toEqual(['Arm Circles', 'Cat-Cow']);
+  });
+
+  it('keeps unsaved exercises while warmups are chosen, and Save stores both', async () => {
     mockGetProgram.mockResolvedValue(null);
     mockGetCalibration.mockResolvedValue(null);
     mockIsCalibrated.mockResolvedValue(false);
@@ -358,7 +412,13 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
     });
 
+    await fireEvent.press(screen.getByLabelText('Choose warmups'));
     await fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
+    await fireEvent.press(screen.getByLabelText('Done'));
+
+    expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
+    expect(screen.getByText('Cat-Cow')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByText('Save'));
 

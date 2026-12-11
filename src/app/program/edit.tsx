@@ -14,9 +14,11 @@ import { withoutUnknownExercises } from '@/data/dayPlan';
 import { computeExerciseDelta, computeMuscleGroupTiers } from '@/data/muscleGroupTiers';
 import { getProgram, saveProgram } from '@/data/programStorage';
 import type { ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
+import { loadWarmupExercises } from '@/data/warmupExercises';
+import type { WarmupExercise } from '@/data/warmupExercises';
 
 /**
- * Which of the editor's four mutually-exclusive views is showing.
+ * Which of the editor's five mutually-exclusive views is showing.
  * The picker and both forms need to mount fresh whenever they're
  * presented (see `ExercisePicker`'s own doc comment on why) — a
  * discriminated `view` swapped by `setView`, rather than a couple of
@@ -27,6 +29,7 @@ import type { ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
 type EditorView =
   | { kind: 'pool' }
   | { kind: 'picker' }
+  | { kind: 'warmups' }
   | { kind: 'addForm'; exercise: Exercise }
   | { kind: 'editForm'; target: ProgramExerciseTarget; exercise: Exercise };
 
@@ -67,8 +70,11 @@ function resolveTargets(pool: ProgramExerciseTarget[], exercisesById: Map<string
  * flow for an already-confirmed entry (`spec.md` section 2a, "Edit an
  * already-confirmed exercise's weekly target") — the `EditorView` state
  * machine above switches between these and the plain pool/picker views.
- * Alongside the pool, it tracks the warmup selection (`WarmupSelector`,
- * seeded from the same loaded `Program`) and owns the Save action: Save
+ * Alongside the pool, it tracks the warmup selection (seeded from the
+ * same loaded `Program`): the pool view lists only the chosen warmups, and
+ * the warmups view, opened from there, is where `WarmupSelector` toggles
+ * them. Leaving the pool view never touches the pool, so choosing warmups
+ * keeps every unsaved exercise change. The editor also owns the Save action: Save
  * always writes both straight through `saveProgram` with no validation
  * gate and returns to the overview (see `handleSave`) — unlike `spec.md`'s full Save (section
  * 2b, "Saving"), there's no Day Plan distribution to reconcile against
@@ -86,14 +92,7 @@ export default function WeeklyPlanEditor() {
   // WeeklyTargetForm's onWeeklySetsChange — the only field the tier-proposal
   // overlay needs (spec.md section 2a step 3). Reset to 0 on Cancel/Confirm.
   const [proposedWeeklySets, setProposedWeeklySets] = useState(0);
-  // Flips exactly once, after the async load below settles — used as
-  // WarmupSelector's `key` so it mounts fresh (and seeds from whatever
-  // warmupExerciseIds ends up being) after the load resolves, rather than
-  // locking in its initial (pre-load) empty selection forever. WarmupSelector
-  // owns its selection as internal state rather than a controlled prop (see
-  // its own doc comment), so a remount is the only way to re-seed it once
-  // the load finishes.
-  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const [warmupExercises] = useState<WarmupExercise[]>(() => loadWarmupExercises());
 
   useEffect(() => {
     let cancelled = false;
@@ -106,7 +105,6 @@ export default function WeeklyPlanEditor() {
           setWarmupExerciseIds(program.warmupExerciseIds);
           setDays(program.days);
         }
-        setInitialLoadComplete(true);
       }
     }
 
@@ -132,6 +130,12 @@ export default function WeeklyPlanEditor() {
   const tiers = useMemo(() => computeMuscleGroupTiers(poolForTiers, exercises), [poolForTiers, exercises]);
   const rows = useMemo(() => resolveTargets(pool, exercisesById), [pool, exercisesById]);
   const inProgramIds = useMemo(() => new Set(pool.map((target) => target.exerciseId)), [pool]);
+  // Listed in menu order, as the overview lists them, whatever order they
+  // were turned on in.
+  const chosenWarmups = useMemo(() => {
+    const chosenIds = new Set(warmupExerciseIds);
+    return warmupExercises.filter((warmupExercise) => chosenIds.has(warmupExercise.id));
+  }, [warmupExerciseIds, warmupExercises]);
 
   // Only populated while a form is open, so the overlay disappears the
   // instant Confirm/Cancel returns to the pool view (spec.md section 2a
@@ -244,9 +248,28 @@ export default function WeeklyPlanEditor() {
     );
   }
 
+  // The warmups page leaves out the muscle group bars, since warmups don't
+  // count toward them, and keeps the pool as it was: Done only goes back.
+  if (view.kind === 'warmups') {
+    return (
+      <ScrollView testID="warmup-picker-scroll" style={styles.pinnedContainer} contentContainerStyle={styles.warmupPage}>
+        <Text style={styles.sectionTitle}>Choose warmups</Text>
+        <WarmupSelector selectedIds={warmupExerciseIds} onSelectionChange={setWarmupExerciseIds} />
+        <Pressable
+          onPress={() => setView({ kind: 'pool' })}
+          accessibilityRole="button"
+          accessibilityLabel="Done"
+          style={styles.saveButton}
+        >
+          <Text style={styles.saveButtonText}>Done</Text>
+        </Pressable>
+      </ScrollView>
+    );
+  }
+
   // Every other view scrolls below the pinned tier summary, which stays in
   // view so the live overlay can be watched while typing. Two reasons to
-  // scroll: a long pool plus the warmup list is taller than a phone, and
+  // scroll: a long pool plus the chosen warmups is taller than a phone, and
   // Save sits at the bottom. And the forms' number pads have no return key:
   // the Done toolbar above the keyboard is one way to close it, but closing
   // it must not depend on that toolbar alone (on a real iPhone there was no
@@ -311,11 +334,28 @@ export default function WeeklyPlanEditor() {
                 ))
               )}
             </View>
-            <WarmupSelector
-              key={initialLoadComplete ? 'loaded' : 'loading'}
-              initialSelectedIds={warmupExerciseIds}
-              onSelectionChange={setWarmupExerciseIds}
-            />
+            <View style={styles.warmupSection}>
+              <Text style={styles.sectionTitle}>Warmup</Text>
+              {chosenWarmups.length === 0 ? (
+                <Text style={styles.emptyText}>No warmup chosen yet.</Text>
+              ) : (
+                chosenWarmups.map((warmupExercise) => (
+                  <Text key={warmupExercise.id} style={styles.warmupName}>
+                    {warmupExercise.name}
+                  </Text>
+                ))
+              )}
+              <Pressable
+                onPress={() => setView({ kind: 'warmups' })}
+                accessibilityRole="button"
+                accessibilityLabel={chosenWarmups.length === 0 ? 'Choose warmups' : 'Change warmups'}
+                style={styles.secondaryButton}
+              >
+                <Text style={styles.secondaryButtonText}>
+                  {chosenWarmups.length === 0 ? 'Choose warmups' : 'Change warmups'}
+                </Text>
+              </Pressable>
+            </View>
             <Pressable
               onPress={handleSave}
               accessibilityRole="button"
@@ -370,6 +410,33 @@ const styles = StyleSheet.create({
   addButtonText: {
     ...typography.label,
     color: colors.cardBackground,
+    fontWeight: '600',
+  },
+  warmupPage: {
+    padding: 16,
+    gap: 16,
+  },
+  warmupSection: {
+    gap: 8,
+  },
+  sectionTitle: {
+    ...typography.cardTitle,
+    color: colors.text,
+  },
+  warmupName: {
+    ...typography.label,
+    color: colors.text,
+  },
+  secondaryButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.cardBackground,
+    borderRadius: 10,
+    paddingVertical: 12,
+  },
+  secondaryButtonText: {
+    ...typography.label,
+    color: colors.text,
     fontWeight: '600',
   },
   saveButton: {
