@@ -61,3 +61,18 @@ export async function getCalibration(exerciseId: string): Promise<CalibrationRes
 export async function isCalibrated(exerciseId: string): Promise<boolean> {
   return (await getCalibration(exerciseId)) !== null;
 }
+
+/**
+ * Stored calibration results for several exercises at once, keyed by
+ * exercise id. Exercises that haven't been calibrated are left out.
+ */
+export async function getCalibrations(exerciseIds: string[]): Promise<Map<string, CalibrationResult>> {
+  const results = await Promise.all(exerciseIds.map((exerciseId) => getCalibration(exerciseId)));
+  const found = new Map<string, CalibrationResult>();
+  results.forEach((result, index) => {
+    if (result) {
+      found.set(exerciseIds[index], result);
+    }
+  });
+  return found;
+}

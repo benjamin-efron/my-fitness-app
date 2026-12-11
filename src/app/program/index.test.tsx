@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import ProgramOverview from './index';
@@ -46,6 +46,12 @@ jest.mock('@/data/programStorage', () => ({
   getProgram: () => mockGetProgram(),
 }));
 
+const mockGetCalibrations = jest.fn<Promise<Map<string, unknown>>, [string[]]>(async () => new Map());
+
+jest.mock('@/data/calibrationStorage', () => ({
+  getCalibrations: (ids: string[]) => mockGetCalibrations(ids),
+}));
+
 function seededTarget(overrides: Partial<ProgramExerciseTarget> & { exerciseId: string }): ProgramExerciseTarget {
   return {
     weeklySets: 4,
@@ -56,9 +62,14 @@ function seededTarget(overrides: Partial<ProgramExerciseTarget> & { exerciseId: 
   };
 }
 
-function seededProgram(exercises: ProgramExerciseTarget[], warmupExerciseIds: string[] = []): Program {
+function seededProgram(
+  exercises: ProgramExerciseTarget[],
+  warmupExerciseIds: string[] = [],
+  days: Program['days'] = []
+): Program {
   return {
     exercises,
+    days,
     warmupExerciseIds,
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
@@ -181,5 +192,132 @@ describe('ProgramOverview (/program)', () => {
     expect(screen.getByTestId('detail-bar-chest')).toBeOnTheScreen();
     expect(screen.getByText('6 effective sets')).toBeOnTheScreen();
     expect(screen.getByText('2 to next tier')).toBeOnTheScreen();
+  });
+
+  describe('days', () => {
+    it('says the program is not split yet when no day has sets, and offers Plan days', async () => {
+      mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+      });
+
+      expect(screen.getByText('Not split into days yet.')).toBeOnTheScreen();
+      expect(screen.queryByTestId('overview-day-1')).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByLabelText('Plan days'));
+      expect(mockPush).toHaveBeenCalledWith('/program/days');
+    });
+
+    it('lists each day with its sets, time and exercises', async () => {
+      mockGetProgram.mockResolvedValue(
+        seededProgram(
+          [seededTarget({ exerciseId: 'bench-press', weeklySets: 6, reps: 10, restSeconds: 90 })],
+          [],
+          [{ exercises: [{ exerciseId: 'bench-press', sets: 4 }] }, { exercises: [{ exerciseId: 'bench-press', sets: 2 }] }]
+        )
+      );
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('overview-day-2')).toBeOnTheScreen();
+      });
+
+      const dayOne = within(screen.getByTestId('overview-day-1'));
+      expect(dayOne.getByText('Day 1')).toBeOnTheScreen();
+      // Uncalibrated, 10 reps: 4 sets × (4 s/rep × 10 reps + 90 s rest) = 520 s, about 10 min.
+      expect(dayOne.getByText('4 sets · about 10 min')).toBeOnTheScreen();
+      expect(dayOne.getByText('Bench Press · 4 sets')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('overview-day-2')).getByText('Bench Press · 2 sets')).toBeOnTheScreen();
+      expect(screen.queryByText('Not split into days yet.')).not.toBeOnTheScreen();
+      // 4 + 2 matches the weekly target of 6.
+      expect(screen.queryByTestId('overview-mismatches')).not.toBeOnTheScreen();
+    });
+
+    it("lists exercises whose days don't add up to the weekly target", async () => {
+      mockGetProgram.mockResolvedValue(
+        seededProgram(
+          [seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })],
+          [],
+          [{ exercises: [{ exerciseId: 'bench-press', sets: 4 }] }]
+        )
+      );
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('overview-mismatches')).toBeOnTheScreen();
+      });
+
+      expect(screen.getByText('Bench Press: 4 of 6 sets placed')).toBeOnTheScreen();
+    });
+
+    it('says a day with nothing on it is empty', async () => {
+      mockGetProgram.mockResolvedValue(
+        seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 1 })], [], [
+          { exercises: [{ exerciseId: 'bench-press', sets: 1 }] },
+          { exercises: [] },
+        ])
+      );
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('overview-day-2')).toBeOnTheScreen();
+      });
+
+      expect(within(screen.getByTestId('overview-day-1')).getByText('Bench Press · 1 set')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('overview-day-2')).getByText('Nothing on this day yet.')).toBeOnTheScreen();
+    });
+
+    it('counts a program whose days only hold unknown exercises as not split', async () => {
+      mockGetProgram.mockResolvedValue(
+        seededProgram([seededTarget({ exerciseId: 'not-in-database', weeklySets: 3 })], [], [
+          { exercises: [{ exerciseId: 'not-in-database', sets: 3 }] },
+        ])
+      );
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Not split into days yet.')).toBeOnTheScreen();
+      });
+      expect(screen.queryByTestId('overview-day-1')).not.toBeOnTheScreen();
+    });
+
+    it('uses calibrations for the day times', async () => {
+      mockGetProgram.mockResolvedValue(
+        seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 4, reps: 10, restSeconds: 90 })], [], [
+          { exercises: [{ exerciseId: 'bench-press', sets: 4 }] },
+        ])
+      );
+      // 120 s for 10 reps: 4 × (120 s + 90 s rest) = 840 s, 14 min, shown as about 15.
+      mockGetCalibrations.mockResolvedValueOnce(
+        new Map([
+          [
+            'bench-press',
+            {
+              exerciseId: 'bench-press',
+              repsCompleted: 10,
+              weightUsed: 100,
+              time: { kind: 'precise', seconds: 120 },
+              effort: 3,
+              notes: '',
+              calibratedAt: '2026-01-01T00:00:00.000Z',
+            },
+          ],
+        ])
+      );
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(within(screen.getByTestId('overview-day-1')).getByText('4 sets · about 15 min')).toBeOnTheScreen();
+      });
+      expect(mockGetCalibrations).toHaveBeenCalledWith(['bench-press']);
+    });
   });
 });

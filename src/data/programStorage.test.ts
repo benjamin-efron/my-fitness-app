@@ -19,6 +19,7 @@ const program: Program = {
       restSeconds: 90,
     },
   ],
+  days: [{ exercises: [{ exerciseId: 'barbell-bench-press', sets: 6 }] }, { exercises: [{ exerciseId: 'barbell-bench-press', sets: 6 }] }],
   warmupExerciseIds: ['bodyweight_squats'],
   updatedAt: '2020-01-01T00:00:00.000Z',
 };
@@ -35,6 +36,7 @@ describe('saveProgram / getProgram', () => {
     const stored = await getProgram();
 
     expect(stored?.exercises).toEqual(program.exercises);
+    expect(stored?.days).toEqual(program.days);
     expect(stored?.warmupExerciseIds).toEqual(['bodyweight_squats']);
   });
 
@@ -85,5 +87,72 @@ describe('saveProgram / getProgram', () => {
 
     expect(stored?.exercises.map((target) => target.exerciseId)).toEqual(['squat', 'bench']);
     expect(stored?.exercises[0].weeklySets).toBe(6);
+  });
+
+  it('reads a program saved before the Day Plan as having no days', async () => {
+    await AsyncStorage.setItem(
+      'program',
+      JSON.stringify({
+        exercises: [{ exerciseId: 'bench', weeklySets: 4, reps: 8, weight: 135, restSeconds: 90 }],
+        warmupExerciseIds: [],
+        updatedAt: '2020-01-01T00:00:00.000Z',
+      })
+    );
+
+    const stored = await getProgram();
+
+    expect(stored?.days).toEqual([]);
+  });
+
+  it('keeps at most seven days', async () => {
+    await AsyncStorage.setItem(
+      'program',
+      JSON.stringify({
+        exercises: [],
+        days: Array.from({ length: 9 }, () => ({ exercises: [] })),
+        warmupExerciseIds: [],
+        updatedAt: '2020-01-01T00:00:00.000Z',
+      })
+    );
+
+    expect((await getProgram())?.days).toHaveLength(7);
+  });
+
+  it("drops day entries that don't fit instead of failing", async () => {
+    await AsyncStorage.setItem(
+      'program',
+      JSON.stringify({
+        exercises: [
+          { exerciseId: 'bench', weeklySets: 4, reps: 8, weight: 135, restSeconds: 90 },
+          { exerciseId: 'squat', weeklySets: 4, reps: 5, weight: 225, restSeconds: 120 },
+        ],
+        days: [
+          {
+            exercises: [
+              { exerciseId: 'bench', sets: 2 },
+              { exerciseId: 'bench', sets: 5 }, // same exercise twice on one day
+              { exerciseId: 'deadlift', sets: 3 }, // not in the weekly targets
+              { exerciseId: 'squat', sets: 0 }, // not a positive number of sets
+              { exerciseId: 'squat', sets: 'three' },
+              { exerciseId: 'squat', sets: 1.5 }, // not a whole number
+            ],
+          },
+          { exercises: 'not a list' },
+          null,
+          { exercises: [{ exerciseId: 'squat', sets: 4 }] },
+        ],
+        warmupExerciseIds: [],
+        updatedAt: '2020-01-01T00:00:00.000Z',
+      })
+    );
+
+    const stored = await getProgram();
+
+    expect(stored?.days).toEqual([
+      { exercises: [{ exerciseId: 'bench', sets: 2 }] },
+      { exercises: [] },
+      { exercises: [] },
+      { exercises: [{ exerciseId: 'squat', sets: 4 }] },
+    ]);
   });
 });
