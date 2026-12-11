@@ -666,6 +666,10 @@ describe('WorkoutScreen (/workout)', () => {
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
+      let reachedHold: () => void = () => {};
+      const atHold = new Promise<void>((resolve) => {
+        reachedHold = resolve;
+      });
       // The storage mock's setItem is already a jest.fn, so this wraps its own
       // implementation and puts it back afterwards.
       const setItem = jest.mocked(AsyncStorage.setItem);
@@ -675,6 +679,7 @@ describe('WorkoutScreen (/workout)', () => {
       }
       setItem.mockImplementation(async (key, value) => {
         if (key === 'workouts') {
+          reachedHold();
           await held;
         }
         return realSetItem(key, value);
@@ -684,6 +689,11 @@ describe('WorkoutScreen (/workout)', () => {
         // A press resolves only once its handler has, so the save is started
         // here and waited for after the hold is let go.
         const saving = fireEvent.press(screen.getByLabelText('Save workout'));
+        await atHold;
+        // The Save press's act() scope closes on a later task. A second press
+        // inside it would overlap the two scopes and leave React's act state
+        // broken for every test after this one, so the tap waits for it.
+        await new Promise((resolve) => setTimeout(resolve, 50));
         await fireEvent.press(screen.getByLabelText('Log 10 reps of Bench Press'));
         release();
         await saving;
