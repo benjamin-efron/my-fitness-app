@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { InputAccessoryView, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
 import { getCalibration } from '@/data/calibrationStorage';
@@ -43,11 +43,6 @@ function parseOptionalNumber(text: string): number | null {
  * one.
  */
 export function WeeklyTargetForm({ exercise, initialTarget, onWeeklySetsChange, onConfirm, onCancel }: Props) {
-  // iOS's number-pad/decimal-pad keyboards have no native "Done" key, so
-  // returnKeyType/onSubmitEditing can't dismiss them; an InputAccessoryView
-  // toolbar is the standard iOS workaround.
-  const doneAccessoryViewID = `weekly-target-form-done-${exercise.id}`;
-
   const [weeklySetsText, setWeeklySetsText] = useState(initialTarget ? String(initialTarget.weeklySets) : '');
   const [repsText, setRepsText] = useState(initialTarget?.reps != null ? String(initialTarget.reps) : '');
   const [weightText, setWeightText] = useState(initialTarget?.weight != null ? String(initialTarget.weight) : '');
@@ -95,6 +90,11 @@ export function WeeklyTargetForm({ exercise, initialTarget, onWeeklySetsChange, 
     });
   }
 
+  // iOS's number and decimal pads have no return key. With returnKeyType
+  // set, React Native gives each of these fields its own native toolbar
+  // with a Done button that closes the keyboard. A shared
+  // InputAccessoryView doesn't work here: on the New Architecture it
+  // attaches to only one text field (issue #5).
   return (
     <View style={styles.container} testID={`weekly-target-form-${exercise.id}`}>
       <Text style={styles.name}>{exercise.name}</Text>
@@ -109,7 +109,7 @@ export function WeeklyTargetForm({ exercise, initialTarget, onWeeklySetsChange, 
           placeholder="0"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Weekly sets"
-          inputAccessoryViewID={doneAccessoryViewID}
+          returnKeyType="done"
         />
       </View>
 
@@ -123,7 +123,7 @@ export function WeeklyTargetForm({ exercise, initialTarget, onWeeklySetsChange, 
           placeholder="0"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Reps"
-          inputAccessoryViewID={doneAccessoryViewID}
+          returnKeyType="done"
         />
       </View>
 
@@ -137,7 +137,7 @@ export function WeeklyTargetForm({ exercise, initialTarget, onWeeklySetsChange, 
           placeholder="0"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Weight (lbs)"
-          inputAccessoryViewID={doneAccessoryViewID}
+          returnKeyType="done"
         />
       </View>
 
@@ -151,7 +151,7 @@ export function WeeklyTargetForm({ exercise, initialTarget, onWeeklySetsChange, 
           placeholder="90"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Rest (seconds)"
-          inputAccessoryViewID={doneAccessoryViewID}
+          returnKeyType="done"
         />
       </View>
 
@@ -164,13 +164,6 @@ export function WeeklyTargetForm({ exercise, initialTarget, onWeeklySetsChange, 
         </Pressable>
       </View>
 
-      <InputAccessoryView nativeID={doneAccessoryViewID}>
-        <View style={styles.accessoryToolbar}>
-          <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" accessibilityLabel="Done">
-            <Text style={styles.accessoryDoneText}>Done</Text>
-          </Pressable>
-        </View>
-      </InputAccessoryView>
     </View>
   );
 }
@@ -231,18 +224,6 @@ const styles = StyleSheet.create({
   confirmText: {
     ...typography.label,
     color: colors.cardBackground,
-    fontWeight: '600',
-  },
-  accessoryToolbar: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    backgroundColor: colors.cardBackground,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  accessoryDoneText: {
-    ...typography.label,
-    color: colors.text,
     fontWeight: '600',
   },
 });
