@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import WeekScreen from './index';
 import type { Program, ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
@@ -191,7 +191,9 @@ describe('WeekScreen (/week)', () => {
       });
 
       await storeProgram(program());
-      mockRunFocusEffect();
+      await act(async () => {
+        mockRunFocusEffect();
+      });
 
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Light week' })).toBeOnTheScreen();
