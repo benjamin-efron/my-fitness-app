@@ -520,4 +520,65 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       );
     });
   });
+
+  describe('closing the keyboard and scrolling (issue #5)', () => {
+    function expectKeyboardFriendlyScroll() {
+      const scroll = screen.getByTestId('program-editor-scroll');
+      // A tap outside the fields closes the keyboard, while buttons still get the tap.
+      expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+      // Dragging the screen down closes the keyboard.
+      expect(scroll.props.keyboardDismissMode).toBe('interactive');
+      // The keyboard's height is added to the scrollable area, so Confirm can be reached.
+      expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
+      return scroll;
+    }
+
+    it('puts the pool view, down to Save, in a scroll view', async () => {
+      mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press' })]));
+
+      await render(<WeeklyPlanEditor />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+      });
+
+      const scroll = expectKeyboardFriendlyScroll();
+      expect(within(scroll).getByLabelText('Save')).toBeOnTheScreen();
+      expect(within(scroll).getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    it('puts the weekly target form and its Confirm in the same scroll view', async () => {
+      mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press' })]));
+
+      await render(<WeeklyPlanEditor />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+      });
+
+      await fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+
+      const scroll = expectKeyboardFriendlyScroll();
+      expect(within(scroll).getByLabelText('Weekly sets')).toBeOnTheScreen();
+      expect(within(scroll).getByLabelText('Confirm')).toBeOnTheScreen();
+    });
+
+    it('leaves the picker out of the scroll view, since its list scrolls on its own', async () => {
+      mockGetProgram.mockResolvedValue(null);
+      mockIsCalibrated.mockResolvedValue(false);
+
+      await render(<WeeklyPlanEditor />);
+
+      await waitFor(() => {
+        expect(mockGetProgram).toHaveBeenCalled();
+      });
+
+      await fireEvent.press(screen.getByLabelText('Add exercise'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+      });
+      expect(screen.queryByTestId('program-editor-scroll')).not.toBeOnTheScreen();
+    });
+  });
 });

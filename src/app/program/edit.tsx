@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { MuscleGroupTierSummary } from '@/components/MuscleGroupTierSummary';
@@ -219,17 +219,41 @@ export default function WeeklyPlanEditor() {
     }
   }
 
-  return (
-    <View style={styles.container}>
-      <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />
+  const tierSummary = <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />;
 
-      {view.kind === 'picker' && (
+  // The picker brings its own scrolling list, and a list inside a ScrollView
+  // breaks the list's scrolling, so the picker view stays a plain View.
+  if (view.kind === 'picker') {
+    return (
+      <View style={styles.container}>
+        {tierSummary}
         <ExercisePicker
           inProgramIds={inProgramIds}
           onSelect={handleExerciseSelected}
           onCancel={() => setView({ kind: 'pool' })}
         />
-      )}
+      </View>
+    );
+  }
+
+  // Every other view scrolls, for two reasons. A long pool plus the warmup
+  // list is taller than a phone, and Save sits at the bottom. And the forms'
+  // number pads have no return key: the Done toolbar above the keyboard is
+  // one way to close it, but closing it must not depend on that toolbar
+  // alone (on a real iPhone there was no way to close it, issue #5). So a tap outside the
+  // fields closes the keyboard ("handled" still lets buttons take the tap),
+  // dragging the screen down closes it, and the keyboard's height is added
+  // to the scrollable area so Confirm can be scrolled into view above it.
+  return (
+    <ScrollView
+      testID="program-editor-scroll"
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets
+    >
+      {tierSummary}
 
       {view.kind === 'addForm' && (
         <WeeklyTargetForm
@@ -292,7 +316,7 @@ export default function WeeklyPlanEditor() {
           </Pressable>
         </>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -300,6 +324,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+    padding: 16,
+    gap: 16,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
     padding: 16,
     gap: 16,
   },
