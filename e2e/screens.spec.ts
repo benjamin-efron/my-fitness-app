@@ -41,6 +41,28 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'calibrate-list-muscle-filter',
+    path: '/calibrate',
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Muscles', exact: true }).click();
+      await page.getByRole('button', { name: 'Filter by Chest' }).click();
+      await page.getByRole('button', { name: 'Filter by Triceps' }).click();
+      await expect(page.getByRole('button', { name: 'Clear muscles filter' })).toBeVisible();
+    },
+  },
+  {
+    name: 'calibrate-list-filters-closed',
+    path: '/calibrate',
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Muscles', exact: true }).click();
+      await page.getByRole('button', { name: 'Filter by Glutes' }).click();
+      await page.getByRole('button', { name: 'Equipment', exact: true }).click();
+      await page.getByRole('button', { name: 'Filter by equipment: Dumbbell' }).click();
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
+      await expect(page.getByText('Secondary matches first')).toBeVisible();
+    },
+  },
+  {
     name: 'calibrate-form',
     path: '/calibrate',
     data: sampleData,
@@ -84,6 +106,17 @@ const screens: Screen[] = [
       await page.getByRole('button', { name: 'Add exercise' }).click();
       await page.getByPlaceholder('Search exercises').fill('Barbell Back Squat');
       await expect(page.getByText('In program').first()).toBeVisible();
+    },
+  },
+  {
+    name: 'program-picker-equipment-filter',
+    path: '/program/edit',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Add exercise' }).click();
+      await page.getByRole('button', { name: 'Equipment', exact: true }).click();
+      await page.getByRole('button', { name: 'Filter by equipment: Barbell' }).click();
+      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
     },
   },
   {

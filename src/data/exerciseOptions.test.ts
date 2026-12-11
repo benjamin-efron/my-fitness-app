@@ -45,3 +45,23 @@ describe('getEquipmentOptions', () => {
     expect(getEquipmentOptions([])).toEqual([]);
   });
 });
+
+describe('option order', () => {
+  it('lists muscle groups in MUSCLE_GROUPS order, with groups outside that list after them', () => {
+    const exercises = [
+      exercise({ primaryMuscles: ['calves', 'neck'], secondaryMuscles: ['biceps'] }),
+      exercise({ primaryMuscles: ['quads'], secondaryMuscles: ['chest', 'calves'] }),
+    ];
+
+    expect(getMuscleGroupOptions(exercises)).toEqual(['chest', 'quads', 'biceps', 'calves', 'neck']);
+  });
+
+  it('lists equipment alphabetically by readable name, whatever order the data has it in', () => {
+    const exercises = [
+      exercise({ equipment: ['smith_machine', 'none'] }),
+      exercise({ equipment: ['kettlebell', 'ez_bar', 'barbell'] }),
+    ];
+
+    expect(getEquipmentOptions(exercises)).toEqual(['barbell', 'ez_bar', 'kettlebell', 'none', 'smith_machine']);
+  });
+});

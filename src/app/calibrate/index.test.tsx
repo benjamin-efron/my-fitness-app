@@ -227,6 +227,7 @@ describe('CalibrateList', () => {
     it('narrows the list to exercises where the selected group appears in either muscle list', async () => {
       await renderSettledList();
 
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
       await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
@@ -240,6 +241,7 @@ describe('CalibrateList', () => {
     it('with a single group selected, renders a primary-match exercise above a secondary-match one', async () => {
       await renderSettledList();
 
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
       await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
 
       const names = screen
@@ -252,6 +254,7 @@ describe('CalibrateList', () => {
     it('flipping the tier-order toggle reverses primary/secondary-match order', async () => {
       await renderSettledList();
 
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
       await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
       await fireEvent(screen.getByLabelText('Secondary matches first'), 'valueChange', true);
 
@@ -265,6 +268,7 @@ describe('CalibrateList', () => {
     it('selecting a second group reverts to the default count-based sort', async () => {
       await renderSettledList();
 
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
       await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
       await fireEvent.press(screen.getByLabelText('Filter by Hamstrings'));
 
@@ -278,12 +282,26 @@ describe('CalibrateList', () => {
 
       expect(names).toEqual(['Target Secondary Exercise', 'Target Primary Exercise']);
     });
+
+    it('lists the excluded exercises again after the muscle filter is cleared', async () => {
+      await renderSettledList();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      expect(screen.queryByText('Non Target Exercise')).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Clear muscles filter' }));
+
+      expect(screen.getByText('Non Target Exercise')).toBeOnTheScreen();
+      expect(screen.getByText('Low Count Exercise')).toBeOnTheScreen();
+    });
   });
 
   describe('equipment filter', () => {
     it('narrows the list to exercises whose equipment includes the selected type', async () => {
       await renderSettledList();
 
+      await fireEvent.press(screen.getByRole('button', { name: 'Equipment' }));
       await fireEvent.press(screen.getByLabelText('Filter by equipment: Kettlebell'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
@@ -301,7 +319,9 @@ describe('CalibrateList', () => {
       // (cable) match the 'glutes' muscle group filter alone; adding
       // the 'kettlebell' equipment filter should narrow that down to
       // their intersection — target-primary only.
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
       await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Equipment' }));
       await fireEvent.press(screen.getByLabelText('Filter by equipment: Kettlebell'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();

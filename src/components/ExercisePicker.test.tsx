@@ -120,18 +120,19 @@ describe('ExercisePicker', () => {
   it('narrows the list by muscle group and by equipment, showing readable chip names', async () => {
     await renderSettledPicker();
 
+    await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
     await fireEvent.press(screen.getByLabelText('Filter by Chest'));
 
     expect(screen.getByText('Calibrated Exercise')).toBeOnTheScreen();
     expect(screen.queryByText('Uncalibrated Exercise')).not.toBeOnTheScreen();
+    expect(within(screen.getByLabelText('Filter by Upper back')).getByText('Upper back')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByLabelText('Filter by Chest'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Equipment' }));
     await fireEvent.press(screen.getByLabelText('Filter by equipment: Smith machine'));
 
     expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
     expect(screen.queryByText('Calibrated Exercise')).not.toBeOnTheScreen();
-
-    expect(within(screen.getByLabelText('Filter by Upper back')).getByText('Upper back')).toBeOnTheScreen();
     expect(
       within(screen.getByLabelText('Filter by equipment: Smith machine')).getByText('Smith machine')
     ).toBeOnTheScreen();
