@@ -4,14 +4,17 @@ import { StyleSheet, View } from 'react-native';
 import { colors, typography } from '@/constants/theme';
 
 /**
- * Home screen — entry point of the app (`spec.md`'s "0. Home screen
- * entry point"). Links into Exercise Calibration and Program Builder,
- * the two app sections built so far — no Workout Tracker or History
- * Viewer link yet, so this still isn't a full navigation menu.
+ * Home screen — entry point of the app. Links into the Workout Tracker,
+ * Exercise Calibration and Program Builder. "Start workout" comes first
+ * because it's the one used most; it also resumes an unfinished workout,
+ * since `/workout` opens straight into one when it's saved.
  */
 export default function Index() {
   return (
     <View style={styles.container}>
+      <Link href="/workout" style={styles.link}>
+        Start workout
+      </Link>
       <Link href="/calibrate" style={styles.link}>
         Start Exercise Calibration
       </Link>
