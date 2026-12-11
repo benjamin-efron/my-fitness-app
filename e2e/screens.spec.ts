@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { coverageSampleData, sampleData, splitSampleData } from './sample-data';
+import { coverageSampleData, sampleData, splitSampleData, workoutSampleData } from './sample-data';
 
 /**
  * Takes a picture of each screen below. Add an entry for any new screen or
@@ -24,7 +24,10 @@ const screens: Screen[] = [
   {
     name: 'home',
     path: '/',
-    steps: (page) => expect(page.getByText('Program Builder')).toBeVisible(),
+    steps: async (page) => {
+      await expect(page.getByText('Start workout')).toBeVisible();
+      await expect(page.getByText('Program Builder')).toBeVisible();
+    },
   },
   {
     name: 'calibrate-list',
@@ -219,6 +222,75 @@ const screens: Screen[] = [
       await page.getByRole('button', { name: 'One more set of Romanian Deadlift on Day 2' }).click();
       await page.getByRole('button', { name: 'One more set of Romanian Deadlift on Day 2' }).click();
       await expect(page.getByRole('button', { name: "Make Romanian Deadlift's weekly target 4" })).toBeVisible();
+    },
+  },
+  {
+    name: 'workout-no-program',
+    path: '/workout',
+    steps: (page) => expect(page.getByRole('button', { name: 'Program Builder' })).toBeVisible(),
+  },
+  {
+    name: 'workout-not-split',
+    path: '/workout',
+    data: sampleData,
+    steps: (page) => expect(page.getByRole('button', { name: 'Plan days' })).toBeVisible(),
+  },
+  {
+    name: 'workout-pick-day',
+    path: '/workout',
+    data: splitSampleData,
+    steps: (page) => expect(page.getByRole('button', { name: 'Start Day 3' })).toBeVisible(),
+  },
+  {
+    name: 'workout-logging',
+    path: '/workout',
+    data: splitSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Start Day 1' }).click();
+      await page.getByRole('button', { name: 'Log 9 reps of Barbell Bench Press' }).click();
+      await page.getByRole('button', { name: 'Log 9 reps of Barbell Bench Press' }).click();
+      await page.getByRole('button', { name: 'More weight for Barbell Bench Press' }).click();
+      await page.getByRole('button', { name: 'Log 8 reps of Barbell Bench Press' }).click();
+      await expect(page.getByTestId('workout-status-barbell_bench_press')).toHaveText('Done · 3 of 3 sets');
+    },
+  },
+  {
+    name: 'workout-type-weight',
+    path: '/workout',
+    data: splitSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Start Day 1' }).click();
+      await page.getByRole('button', { name: 'Type weight for Barbell Bench Press' }).click();
+      await expect(page.getByLabel('Weight for Barbell Bench Press', { exact: true })).toHaveValue('135');
+    },
+  },
+  {
+    name: 'workout-resumed',
+    path: '/workout',
+    data: workoutSampleData,
+    steps: async (page) => {
+      await expect(page.getByTestId('workout-progress')).toHaveText('Day 1 · 4 of 6 sets · 1 of 2 exercises done');
+      await expect(page.getByRole('button', { name: 'Log 10 reps of Barbell Back Squat' })).toBeVisible();
+    },
+  },
+  {
+    name: 'workout-finish-question',
+    path: '/workout',
+    data: workoutSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Finish workout' }).click();
+      await expect(page.getByRole('button', { name: 'Save workout' })).toBeVisible();
+      await page.getByRole('button', { name: 'Save workout' }).scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    name: 'workout-saved',
+    path: '/workout',
+    data: workoutSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Finish workout' }).click();
+      await page.getByRole('button', { name: 'Save workout' }).click();
+      await expect(page.getByText('Workout saved')).toBeVisible();
     },
   },
 ];

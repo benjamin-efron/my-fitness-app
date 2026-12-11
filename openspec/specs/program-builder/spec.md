@@ -14,7 +14,7 @@ Out of scope, and constraining future changes until a change says otherwise:
 - No supersets or other exercise grouping.
 - No goal-driven auto-targeting or exercise recommendation. The user picks exercises and set counts directly.
 - No low/standard/high effort week preview, and no set ranges (min/max, core/reach). A program is fixed weekly targets.
-- No workout execution. Tracking performed reps, weight, and time belongs to the unbuilt Workout Tracker.
+- No workout execution. Logging performed sets, reps and weight belongs to `workout-tracker`, which copies a day's plan when a workout starts.
 - No weight re-suggestion from logged workouts. Weight is pre-filled only from calibration.
 - Rest is editable at program-build time only.
 - Warmup exercises are not calibrated, do not count toward muscle-group tiers, and are not selectable as program exercises.
