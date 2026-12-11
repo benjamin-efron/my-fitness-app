@@ -90,6 +90,15 @@ const screens: Screen[] = [
     steps: (page) => expect(page.getByText('Barbell Back Squat')).toBeVisible(),
   },
   {
+    name: 'program-warmups',
+    path: '/program/edit',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Change warmups' }).click();
+      await expect(page.getByText('Shoulder Pass-Throughs')).toBeVisible();
+    },
+  },
+  {
     name: 'program-picker',
     path: '/program/edit',
     data: sampleData,

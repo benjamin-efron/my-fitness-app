@@ -6,35 +6,28 @@ import { loadWarmupExercises } from '@/data/warmupExercises';
 import type { WarmupExercise } from '@/data/warmupExercises';
 
 type Props = {
-  /** Seeds the initial selection (e.g. a saved program's `warmupExerciseIds`) once, on mount — a caller changing this after mount has no effect. To re-seed after new data arrives, remount via `key` instead (see `edit.tsx`'s `initialLoadComplete` comment for why). */
-  initialSelectedIds?: string[];
-  onSelectionChange?: (selectedIds: string[]) => void;
+  /** The warmup ids currently chosen. The parent owns the selection, so it survives this list closing and opening again. */
+  selectedIds: string[];
+  /** Called after every toggle with the whole new selection: a turned-on warmup is added at the end, a turned-off one is taken out. */
+  onSelectionChange: (selectedIds: string[]) => void;
 };
 
 /**
- * The warmup routine picker from `spec.md`'s "Warmup" section: the fixed
- * six-exercise menu (`data/warmupExercises.json`), rendered as multi-select
- * toggles (name plus its static `instructions` copy — no sets/reps/weight/rest
- * entry, since a warmup exercise's prescription never varies). Owns its
- * selection in-memory, optionally seeded from `initialSelectedIds`, and
- * reports the current set of chosen ids via `onSelectionChange` after every
- * toggle for a parent to fold into the saved program (`spec.md`'s
- * `warmupExerciseIds`) — this component only tracks the selection, it
- * doesn't persist it.
+ * The warmup menu from the program builder spec's "Warmup routine
+ * selection": the fixed six-exercise menu (`data/warmupExercises.json`),
+ * rendered as on/off toggles with each exercise's name and its static
+ * `instructions` copy. There's no sets/reps/weight/rest entry, since a
+ * warmup exercise's prescription never varies. Shown on the editor's
+ * warmups page. The selection is controlled by the parent, which folds it
+ * into the saved program's `warmupExerciseIds`; this component never
+ * persists anything.
  */
-export function WarmupSelector({ initialSelectedIds, onSelectionChange }: Props) {
+export function WarmupSelector({ selectedIds, onSelectionChange }: Props) {
   const [warmupExercises] = useState<WarmupExercise[]>(() => loadWarmupExercises());
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set(initialSelectedIds));
+  const selected = new Set(selectedIds);
 
   function toggle(id: string) {
-    const next = new Set(selectedIds);
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-    setSelectedIds(next);
-    onSelectionChange?.(Array.from(next));
+    onSelectionChange(selected.has(id) ? selectedIds.filter((selectedId) => selectedId !== id) : [...selectedIds, id]);
   }
 
   return (
@@ -47,7 +40,7 @@ export function WarmupSelector({ initialSelectedIds, onSelectionChange }: Props)
           </View>
           <Switch
             accessibilityLabel={warmupExercise.name}
-            value={selectedIds.has(warmupExercise.id)}
+            value={selected.has(warmupExercise.id)}
             onValueChange={() => toggle(warmupExercise.id)}
           />
         </View>
