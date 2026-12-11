@@ -1,3 +1,4 @@
+import { placedSets } from './dayPlan';
 import { displayName } from './displayNames';
 import type { Exercise } from './exercises';
 import { buildHistory, startOfWeek } from './history';
@@ -16,7 +17,7 @@ export type WeekKind = 'light' | 'big';
 
 /** This week's light or big week, as saved under the `week` key. */
 export type WeekAdjustment = {
-  /** This week's Monday at local midnight, as ISO 8601. */
+  /** This week's Monday as a local calendar date, `YYYY-MM-DD` (see `weekStartOf`). */
   weekStart: string;
   kind: WeekKind;
   /** The days to pick from this week, in the Day Plan's shape. */
@@ -35,9 +36,37 @@ function countOf(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
+function twoDigits(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+/**
+ * The Monday of the week `now` is in, as a local calendar date such as
+ * `2026-12-07`. A date rather than an instant, so the same week matches
+ * whatever time zone the phone is in when it's read.
+ */
+export function weekStartOf(now: Date): string {
+  const monday = startOfWeek(now);
+  return `${monday.getFullYear()}-${twoDigits(monday.getMonth() + 1)}-${twoDigits(monday.getDate())}`;
+}
+
+/** Whether `value` is a real calendar date written as `YYYY-MM-DD`. */
+export function isWeekStart(value: unknown): value is string {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    return false;
+  }
+  const [year, month, date] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const parsed = new Date(year, month - 1, date);
+  return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === date;
+}
+
 /** Whether a saved week's `weekStart` is the Monday of the week `now` is in. */
 export function isWeekOf(weekStart: string, now: Date): boolean {
-  return new Date(weekStart).getTime() === startOfWeek(now).getTime();
+  return weekStart === weekStartOf(now);
 }
 
 /**
@@ -55,6 +84,18 @@ export function usableProgram(
     exercises: day.exercises.filter((entry) => ids.has(entry.exerciseId) && entry.sets > 0),
   }));
   return { targets, days };
+}
+
+/**
+ * The usual week: the sets each weekly target has across the days, in
+ * program order, leaving out targets on no day. Light and big weeks start
+ * from this, since it's what the user actually does in a usual week.
+ */
+export function usualWeek(targets: ProgramExerciseTarget[], days: ProgramDay[]): WeeklySets[] {
+  return targets.flatMap((target) => {
+    const weeklySets = placedSets(days, target.exerciseId);
+    return weeklySets > 0 ? [{ exerciseId: target.exerciseId, weeklySets }] : [];
+  });
 }
 
 function isTrainingDay(day: ProgramDay): boolean {
@@ -82,12 +123,12 @@ export function combineSets(pool: WeeklySets[]): WeeklySets[] {
   return [...totals].map(([exerciseId, weeklySets]) => ({ exerciseId, weeklySets }));
 }
 
-/** What's left of each weekly target this week: its sets minus those logged, never below 0, rounded up to a whole set. In program order. */
-export function remainingSets(targets: ProgramExerciseTarget[], logged: WeeklySets[]): WeeklySets[] {
+/** What's left of each exercise of the usual week this week: its sets minus those logged, never below 0, rounded up to a whole set. In the usual week's order. */
+export function remainingSets(usual: WeeklySets[], logged: WeeklySets[]): WeeklySets[] {
   const loggedById = new Map(combineSets(logged).map((entry) => [entry.exerciseId, entry.weeklySets]));
-  return targets.map((target) => ({
-    exerciseId: target.exerciseId,
-    weeklySets: Math.max(0, Math.ceil(target.weeklySets - (loggedById.get(target.exerciseId) ?? 0))),
+  return usual.map((entry) => ({
+    exerciseId: entry.exerciseId,
+    weeklySets: Math.max(0, Math.ceil(entry.weeklySets - (loggedById.get(entry.exerciseId) ?? 0))),
   }));
 }
 
@@ -104,17 +145,17 @@ function exercisesIn(pools: WeeklySets[][], exerciseDb: Exercise[]): Exercise[] 
 
 /**
  * The light week: the fewest sets that keep every muscle group at the tier
- * the program plans for it, counting this week's logged sets. Starts from
- * what's left of each target, then takes one set at a time from the
- * exercise with the most left (the later one in program order on a tie),
- * skipping any that would drop a group below its planned tier, until no
- * single set can go. Returns each target's sets in program order, 0 for
- * one with nothing left.
+ * the usual week (see `usualWeek`) puts it at, counting this week's logged
+ * sets. Starts from what's left of each exercise of the usual week, then
+ * takes one set at a time from the exercise with the most left (the later
+ * one in program order on a tie), skipping any that would drop a group
+ * below its planned tier, until no single set can go. Returns each
+ * exercise's sets in the usual week's order, 0 for one with nothing left.
  */
-export function lightWeekSets(targets: ProgramExerciseTarget[], logged: WeeklySets[], exerciseDb: Exercise[]): WeeklySets[] {
-  const db = exercisesIn([targets, logged], exerciseDb);
-  const planned = tiersOf(targets, db);
-  let remaining = remainingSets(targets, logged);
+export function lightWeekSets(usual: WeeklySets[], logged: WeeklySets[], exerciseDb: Exercise[]): WeeklySets[] {
+  const db = exercisesIn([usual, logged], exerciseDb);
+  const planned = tiersOf(usual, db);
+  let remaining = remainingSets(usual, logged);
 
   const keepsEveryTier = (pool: WeeklySets[]) => {
     const tiers = tiersOf([...logged, ...pool], db);
@@ -189,83 +230,95 @@ export function placeInSessions(sets: WeeklySets[], programDays: ProgramDay[], s
   return placed.filter((exercises) => exercises.length > 0).map((exercises) => ({ exercises }));
 }
 
+/**
+ * The most sessions a light week of `sets` can take: no more than
+ * `maxSessions`, and no more than `placeInSessions` can fill, so every
+ * session it offers has something in it. At least 1.
+ */
+export function mostSessions(sets: WeeklySets[], programDays: ProgramDay[]): number {
+  for (let count = maxSessions(programDays); count > 1; count -= 1) {
+    if (placeInSessions(sets, programDays, count).length === count) {
+      return count;
+    }
+  }
+  return 1;
+}
+
 /** Whether a muscle group can be pushed up a tier in a big week, and why not. */
 export type PushStatus = 'pushable' | 'top' | 'no-exercise';
 
 export type PushOption = {
   muscleGroup: MuscleGroup;
-  /** The tier the program plans for the group. */
+  /** The group's tier in the usual week. */
   tier: number;
   status: PushStatus;
-  /** The pushing exercise: the most-set weekly target on a program day that works the group directly. */
+  /** The pushing exercise: the exercise of the usual week with the most sets that works the group directly. */
   exerciseId: string | null;
 };
 
-/** The exercise extra sets for a group go to, or `null` when no program exercise on a day works it directly. */
+/** The exercise extra sets for a group go to, or `null` when no exercise of the usual week on a day works it directly. */
 function pushingExercise(
   group: MuscleGroup,
-  targets: ProgramExerciseTarget[],
+  usual: WeeklySets[],
   days: ProgramDay[],
   exercisesById: Map<string, Exercise>
 ): string | null {
-  let best: ProgramExerciseTarget | null = null;
-  for (const target of targets) {
-    const exercise = exercisesById.get(target.exerciseId);
-    if (!exercise || !exercise.primaryMuscles.includes(group) || daysWith(days, target.exerciseId) === 0) {
+  let best: WeeklySets | null = null;
+  for (const entry of usual) {
+    const exercise = exercisesById.get(entry.exerciseId);
+    if (!exercise || !exercise.primaryMuscles.includes(group) || daysWith(days, entry.exerciseId) === 0) {
       continue;
     }
-    if (best === null || target.weeklySets > best.weeklySets) {
-      best = target;
+    if (best === null || entry.weeklySets > best.weeklySets) {
+      best = entry;
     }
   }
   return best?.exerciseId ?? null;
 }
 
-/** Every muscle group, in `MUSCLE_GROUPS` order, with its planned tier and whether a big week can push it. */
-export function pushOptions(targets: ProgramExerciseTarget[], days: ProgramDay[], exerciseDb: Exercise[]): PushOption[] {
+/** Every muscle group, in `MUSCLE_GROUPS` order, with its tier in the usual week and whether a big week can push it. */
+export function pushOptions(usual: WeeklySets[], days: ProgramDay[], exerciseDb: Exercise[]): PushOption[] {
   const exercisesById = new Map(exerciseDb.map((exercise) => [exercise.id, exercise]));
-  const tiers = tiersOf(targets, exerciseDb);
+  const tiers = tiersOf(usual, exerciseDb);
   return MUSCLE_GROUPS.map((muscleGroup) => {
     const tier = tiers.get(muscleGroup) ?? 1;
-    const exerciseId = pushingExercise(muscleGroup, targets, days, exercisesById);
+    const exerciseId = pushingExercise(muscleGroup, usual, days, exercisesById);
     const status: PushStatus = tier >= 5 ? 'top' : exerciseId === null ? 'no-exercise' : 'pushable';
     return { muscleGroup, tier, status, exerciseId };
   });
 }
 
-/** The weekly targets with extra sets added, as one pool. */
-export function withExtraSets(targets: ProgramExerciseTarget[], extras: WeeklySets[]): WeeklySets[] {
-  return combineSets([
-    ...targets.map((target) => ({ exerciseId: target.exerciseId, weeklySets: target.weeklySets })),
-    ...extras,
-  ]);
+/** The usual week with extra sets added, as one pool. */
+export function withExtraSets(usual: WeeklySets[], extras: WeeklySets[]): WeeklySets[] {
+  return combineSets([...usual.map((entry) => ({ exerciseId: entry.exerciseId, weeklySets: entry.weeklySets })), ...extras]);
 }
 
 /**
  * A big week's extra sets. For each ticked group that can be pushed, in
  * `MUSCLE_GROUPS` order, adds one set at a time to its pushing exercise
- * until the group, counting the weekly targets and every extra set so far,
- * is at least one tier above its planned tier. Returns the extra sets per
- * exercise in program order, leaving out exercises with none.
+ * until the group, counting the usual week (see `usualWeek`) and every
+ * extra set so far, is at least one tier above its tier in the usual week.
+ * Returns the extra sets per exercise in the usual week's order, leaving
+ * out exercises with none.
  */
 export function bigWeekExtraSets(
-  targets: ProgramExerciseTarget[],
+  usual: WeeklySets[],
   days: ProgramDay[],
   groups: MuscleGroup[],
   exerciseDb: Exercise[]
 ): WeeklySets[] {
-  const db = exercisesIn([targets], exerciseDb);
+  const db = exercisesIn([usual], exerciseDb);
   const ticked = new Set(groups);
   const extra = new Map<string, number>();
   const extras = () => [...extra].map(([exerciseId, weeklySets]) => ({ exerciseId, weeklySets }));
 
-  for (const option of pushOptions(targets, days, db)) {
+  for (const option of pushOptions(usual, days, db)) {
     if (!ticked.has(option.muscleGroup) || option.status !== 'pushable' || option.exerciseId === null) {
       continue;
     }
     const goal = option.tier + 1;
     for (let added = 0; added < MAX_EXTRA_SETS_PER_GROUP; added += 1) {
-      const tier = tiersOf(withExtraSets(targets, extras()), db).get(option.muscleGroup) ?? 1;
+      const tier = tiersOf(withExtraSets(usual, extras()), db).get(option.muscleGroup) ?? 1;
       if (tier >= goal) {
         break;
       }
@@ -273,9 +326,9 @@ export function bigWeekExtraSets(
     }
   }
 
-  return targets.flatMap((target) => {
-    const sets = extra.get(target.exerciseId) ?? 0;
-    return sets > 0 ? [{ exerciseId: target.exerciseId, weeklySets: sets }] : [];
+  return usual.flatMap((entry) => {
+    const sets = extra.get(entry.exerciseId) ?? 0;
+    return sets > 0 ? [{ exerciseId: entry.exerciseId, weeklySets: sets }] : [];
   });
 }
 

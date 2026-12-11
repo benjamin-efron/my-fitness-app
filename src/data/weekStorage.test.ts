@@ -9,8 +9,8 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 // Thursday, December 10, 2026, at midday local time, in the week that starts
 // on Monday, December 7.
 const now = new Date(2026, 11, 10, 12);
-const monday = new Date(2026, 11, 7).toISOString();
-const lastMonday = new Date(2026, 10, 30).toISOString();
+const monday = '2026-12-07';
+const lastMonday = '2026-11-30';
 
 const days = [{ exercises: [{ exerciseId: 'bench', sets: 3 }] }, { exercises: [{ exerciseId: 'pull', sets: 2 }] }];
 
@@ -30,11 +30,20 @@ describe('weekStorage', () => {
     await AsyncStorage.clear();
   });
 
-  it('saves a light week for this week, stamped with this week’s Monday at local midnight', async () => {
+  it('saves a light week for this week, stamped with this week’s Monday as a local YYYY-MM-DD date', async () => {
     const saved = await saveWeek({ kind: 'light', days, sessions: 2 }, now);
 
     expect(saved).toEqual(lightWeek);
     expect(await stored()).toEqual(lightWeek);
+  });
+
+  it('round-trips the YYYY-MM-DD Monday from Monday at midnight to Sunday night', async () => {
+    await saveWeek({ kind: 'light', days, sessions: 2 }, new Date(2026, 11, 7, 0, 0));
+
+    expect(await getWeek(new Date(2026, 11, 13, 23, 59))).toEqual({
+      ...lightWeek,
+      updatedAt: new Date(2026, 11, 7, 0, 0).toISOString(),
+    });
   });
 
   it('saves a big week with its pushed groups and no sessions', async () => {
@@ -85,7 +94,18 @@ describe('weekStorage', () => {
     ['text that is not JSON', 'not json'],
     ['a list', [lightWeek]],
     ['an unknown kind', { ...lightWeek, kind: 'huge' }],
-    ['a weekStart that is not a time', { ...lightWeek, weekStart: 'Monday' }],
+    ['a weekStart that is not a date', { ...lightWeek, weekStart: 'Monday' }],
+    ['a weekStart saved as a time rather than a date', { ...lightWeek, weekStart: new Date(2026, 11, 7).toISOString() }],
+    ['a weekStart without leading zeros', { ...lightWeek, weekStart: '2026-12-7' }],
+    ['a weekStart that is not a real date', { ...lightWeek, weekStart: '2026-02-30' }],
+    ['a weekStart that is a number', { ...lightWeek, weekStart: 20261207 }],
+    ['no days', { ...lightWeek, days: [] }],
+    ['a light week without sessions', { ...lightWeek, sessions: undefined }],
+    ['a light week with pushed groups', { ...lightWeek, pushedGroups: ['chest'] }],
+    ['a big week without pushed groups', { ...lightWeek, kind: 'big', sessions: undefined }],
+    ['a big week with no pushed groups', { ...lightWeek, kind: 'big', sessions: undefined, pushedGroups: [] }],
+    ['a big week with an unknown muscle group', { ...lightWeek, kind: 'big', sessions: undefined, pushedGroups: ['neck'] }],
+    ['a big week with sessions', { ...lightWeek, kind: 'big', pushedGroups: ['chest'] }],
     ['a missing updatedAt', { ...lightWeek, updatedAt: undefined }],
     ['days that are not a list', { ...lightWeek, days: {} }],
     ['a day entry with 0 sets', { ...lightWeek, days: [{ exercises: [{ exerciseId: 'bench', sets: 0 }] }] }],

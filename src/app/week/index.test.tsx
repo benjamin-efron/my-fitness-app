@@ -15,7 +15,7 @@ jest.mock('@/data/clock', () => ({
   currentTime: () => new Date(2026, 11, 10, 12),
 }));
 
-const MONDAY = new Date(2026, 11, 7).toISOString();
+const MONDAY = '2026-12-07';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -272,6 +272,40 @@ describe('WeekScreen (/week)', () => {
       expect(screen.getByText('12 sets in 1 session, down from 15.')).toBeOnTheScreen();
     });
 
+    it('trims from the sets on the days when the weekly targets ask for more', async () => {
+      // Bench Press 10 and Pull-Up 6 as targets, but the days place 7 and 3.
+      await storeProgram(program(DAYS, [target('bench-press', 10), target('squat', 5), target('pull-up', 6)]));
+      await renderChoices();
+
+      await choose('Light week');
+
+      expect(screen.getByText('12 sets in 2 sessions, down from 15.')).toBeOnTheScreen();
+      expect(dayCard(1).getByText('Bench Press · 3 sets')).toBeOnTheScreen();
+      expect(dayCard(1).getByText('Pull-Up · 2 sets')).toBeOnTheScreen();
+    });
+
+    it('offers no more sessions than what is left can fill, and saves the sessions it shows', async () => {
+      // Bench Press and Squat are done, so only Pull-Up, on one program day, is left.
+      await storeProgram(program());
+      await storeFinished([finished(new Date(2026, 11, 8, 18), [['bench-press', 7], ['squat', 5]])]);
+      await renderChoices();
+
+      await choose('Light week');
+
+      expect(screen.getByTestId('light-sessions')).toHaveTextContent('1');
+      expect(screen.getByRole('button', { name: 'More sessions' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Fewer sessions' })).toBeDisabled();
+      expect(screen.getByText('2 sets in 1 session, down from 3.')).toBeOnTheScreen();
+      expect(dayCard(1).getByText('Pull-Up · 2 sets')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Use this light week' }));
+
+      await waitFor(() => {
+        expect(mockBack).toHaveBeenCalled();
+      });
+      expect(await storedJson('week')).toMatchObject({ kind: 'light', sessions: 1, days: [day(['pull-up', 2])] });
+    });
+
     it('counts the sets logged this week, and says so', async () => {
       await storeProgram(program());
       await storeFinished([finished(new Date(2026, 11, 7, 18), [['bench-press', 3]])]);
@@ -295,7 +329,8 @@ describe('WeekScreen (/week)', () => {
     });
 
     it('says when no set can go without dropping a tier', async () => {
-      await storeProgram(program(DAYS, [target('bench-press', 6), target('squat', 4), target('pull-up', 2)]));
+      const bottomDays = [day(['bench-press', 3], ['squat', 2]), day(['pull-up', 2]), day(['bench-press', 3], ['squat', 2])];
+      await storeProgram(program(bottomDays, [target('bench-press', 6), target('squat', 4), target('pull-up', 2)]));
       await renderChoices();
 
       await choose('Light week');
@@ -422,6 +457,21 @@ describe('WeekScreen (/week)', () => {
       await tick('Quads');
 
       expect(screen.getByRole('checkbox', { name: 'Quads' })).not.toBeChecked();
+    });
+
+    it('measures tiers from the sets on the days, not the weekly targets', async () => {
+      // Bench Press 10 as a target would put chest at the top tier; the days' 7 sets put it at tier 4.
+      await storeProgram(program(DAYS, [target('bench-press', 10), target('squat', 5), target('pull-up', 6)]));
+      await renderChoices();
+      await choose('Big week');
+
+      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 4 now')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('push-row-lats')).getByText('Tier 2 now')).toBeOnTheScreen();
+      await tick('Chest');
+
+      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 4 → 5')).toBeOnTheScreen();
+      expect(screen.getByText('1 extra set this week.')).toBeOnTheScreen();
+      expect(dayCard(3).getByText('Bench Press · 4 sets · +1')).toBeOnTheScreen();
     });
 
     it('ticks a group, showing the tier it reaches, and unticks it again', async () => {
@@ -571,7 +621,7 @@ describe('WeekScreen (/week)', () => {
     it('ignores a week saved last week', async () => {
       await storeProgram(program());
       await storeWeek({
-        weekStart: new Date(2026, 10, 30).toISOString(),
+        weekStart: '2026-11-30',
         kind: 'big',
         days: DAYS,
         pushedGroups: ['chest'],

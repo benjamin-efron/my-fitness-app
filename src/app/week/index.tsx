@@ -12,13 +12,14 @@ import {
   combineSets,
   lightWeekSets,
   loggedThisWeek,
-  maxSessions,
+  mostSessions,
   placeExtraSets,
   placeInSessions,
   pushOptions,
   remainingSets,
   savedWeekLine,
   usableProgram,
+  usualWeek,
   withExtraSets,
 } from '@/data/flexibleWeek';
 import type { PushOption, WeekAdjustment, WeekKind } from '@/data/flexibleWeek';
@@ -148,6 +149,9 @@ export default function WeekScreen() {
   const [sessions, setSessions] = useState<number | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<MuscleGroup>>(() => new Set());
   const [saving, setSaving] = useState(false);
+  // Set before the first await of a save or a clear, so a second tap that
+  // lands before the screen re-renders with `saving` does nothing.
+  const inFlight = useRef(false);
   // The saved week picks the starting choice once, on the first read; later
   // reads (coming back from the Day Plan) keep what the user has chosen since.
   const started = useRef(false);
@@ -190,14 +194,16 @@ export default function WeekScreen() {
     [data, exercisesById]
   );
   const logged = useMemo(() => (data ? loggedThisWeek(data.workouts, data.now) : []), [data]);
+  // What the days place: both weeks start from this, not the weekly targets.
+  const usual = useMemo(() => (usable ? usualWeek(usable.targets, usable.days) : []), [usable]);
 
   const light = useMemo(() => {
     if (!usable || choice !== 'light') {
       return null;
     }
-    const most = maxSessions(usable.days);
+    const trimmed = lightWeekSets(usual, logged, exercises);
+    const most = mostSessions(trimmed, usable.days);
     const count = Math.min(most, Math.max(1, sessions ?? most));
-    const trimmed = lightWeekSets(usable.targets, logged, exercises);
     const days = placeInSessions(trimmed, usable.days, count);
     const pool = combineSets([...logged, ...trimmed]).filter((entry) => entry.weeklySets > 0);
     return {
@@ -205,23 +211,23 @@ export default function WeekScreen() {
       count,
       days,
       sets: total(trimmed),
-      before: total(remainingSets(usable.targets, logged)),
+      before: total(remainingSets(usual, logged)),
       pool,
       tiers: computeMuscleGroupTiers(pool, exercises),
     };
-  }, [usable, choice, sessions, logged, exercises]);
+  }, [usable, usual, choice, sessions, logged, exercises]);
 
   const big = useMemo(() => {
     if (!usable || choice !== 'big') {
       return null;
     }
-    const options = pushOptions(usable.targets, usable.days, exercises);
+    const options = pushOptions(usual, usable.days, exercises);
     const groups = options
       .filter((option) => option.status === 'pushable' && ticked.has(option.muscleGroup))
       .map((option) => option.muscleGroup);
-    const extras = bigWeekExtraSets(usable.targets, usable.days, groups, exercises);
+    const extras = bigWeekExtraSets(usual, usable.days, groups, exercises);
     const days = placeExtraSets(usable.days, extras);
-    const pool = withExtraSets(usable.targets, extras);
+    const pool = withExtraSets(usual, extras);
     const reached = new Map(computeMuscleGroupTiers(pool, exercises).map((tier) => [tier.muscleGroup, tier.currentTier]));
     const deltas: Partial<Record<MuscleGroup, ProposedDelta>> = {};
     for (const { exerciseId, weeklySets } of extras) {
@@ -247,9 +253,9 @@ export default function WeekScreen() {
       pool,
       reached,
       deltas,
-      tiers: computeMuscleGroupTiers(usable.targets, exercises),
+      tiers: computeMuscleGroupTiers(usual, exercises),
     };
-  }, [usable, choice, ticked, exercises, exercisesById]);
+  }, [usable, usual, choice, ticked, exercises, exercisesById]);
 
   const header = <Stack.Screen options={{ title: TITLE }} />;
 
@@ -296,24 +302,28 @@ export default function WeekScreen() {
   }
 
   async function saveThisWeek(week: WeekChoice) {
-    if (saving) {
+    if (inFlight.current) {
       return;
     }
+    inFlight.current = true;
     setSaving(true);
     try {
       await saveWeek(week, currentTime());
     } catch {
       // Nothing was saved, so the screen stays open and it can be tried again.
+      inFlight.current = false;
       setSaving(false);
       return;
     }
+    // Stays in flight: the screen is going away, so nothing more is saved from it.
     leave();
   }
 
   async function backToUsual() {
-    if (saving) {
+    if (inFlight.current) {
       return;
     }
+    inFlight.current = true;
     setSaving(true);
     try {
       await clearWeek();
@@ -322,6 +332,7 @@ export default function WeekScreen() {
       setSessions(null);
       setTicked(new Set());
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   }
@@ -443,7 +454,7 @@ export default function WeekScreen() {
                 nothingText={NOTHING_TEXT}
               />
               <Pressable
-                onPress={() => saveThisWeek({ kind: 'light', days: light.days, sessions: light.count })}
+                onPress={() => saveThisWeek({ kind: 'light', days: light.days, sessions: light.days.length })}
                 disabled={saving}
                 accessibilityRole="button"
                 accessibilityLabel="Use this light week"

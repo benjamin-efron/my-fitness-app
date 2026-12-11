@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import WorkoutScreen from './index';
-import { startOfWeek } from '@/data/history';
+import { weekStartOf } from '@/data/flexibleWeek';
 import type { Program, ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
 import type { Workout, WorkoutExercise } from '@/data/workout';
 import { getCurrentWorkout, getFinishedWorkouts } from '@/data/workoutStorage';
@@ -231,11 +231,11 @@ describe('WorkoutScreen (/workout)', () => {
   });
 
   describe("choosing from this week's days", () => {
-    /** A saved week, for this week unless told otherwise. */
-    async function storeWeek(week: Record<string, unknown>, weekStart: Date = startOfWeek(new Date())) {
+    /** A saved week, for the week `when` is in: this week unless told otherwise. */
+    async function storeWeek(week: Record<string, unknown>, when: Date = new Date()) {
       await AsyncStorage.setItem(
         'week',
-        JSON.stringify({ weekStart: weekStart.toISOString(), updatedAt: new Date().toISOString(), ...week })
+        JSON.stringify({ weekStart: weekStartOf(when), updatedAt: new Date().toISOString(), ...week })
       );
     }
 
@@ -306,7 +306,7 @@ describe('WorkoutScreen (/workout)', () => {
 
     it('shows the program days when the saved week is from an earlier week', async () => {
       await storeProgram(seededProgram());
-      const lastWeek = startOfWeek(new Date());
+      const lastWeek = new Date();
       lastWeek.setDate(lastWeek.getDate() - 7);
       await storeWeek({ kind: 'light', days: lightDays, sessions: 1 }, lastWeek);
 

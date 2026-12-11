@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { MAX_DAYS } from './dayPlan';
-import { isWeekOf } from './flexibleWeek';
+import { isWeekOf, isWeekStart, weekStartOf } from './flexibleWeek';
 import type { WeekAdjustment, WeekKind } from './flexibleWeek';
-import { startOfWeek } from './history';
 import type { ProgramDay, ProgramDayExercise } from './programStorage';
+import { MUSCLE_GROUPS } from '@/muscleGroupTiers';
 
 const WEEK_KEY = 'week';
 
@@ -18,7 +18,7 @@ export type WeekChoice =
  * replacing any before it. The program is never touched. Returns what was saved.
  */
 export async function saveWeek(choice: WeekChoice, now: Date): Promise<WeekAdjustment> {
-  const base = { weekStart: startOfWeek(now).toISOString(), kind: choice.kind, days: choice.days };
+  const base = { weekStart: weekStartOf(now), kind: choice.kind, days: choice.days };
   const week: WeekAdjustment =
     choice.kind === 'light'
       ? { ...base, sessions: choice.sessions, updatedAt: now.toISOString() }
@@ -83,19 +83,29 @@ function readKind(value: unknown): WeekKind | null {
   return value === 'light' || value === 'big' ? value : null;
 }
 
+function isMuscleGroupId(value: unknown): value is string {
+  return typeof value === 'string' && (MUSCLE_GROUPS as readonly string[]).includes(value);
+}
+
+/**
+ * A saved week, or `null` when it doesn't fit: `weekStart` a `YYYY-MM-DD`
+ * date, at least one day, and a light week with its sessions and no
+ * groups, or a big week with at least one known muscle group and no
+ * sessions.
+ */
 function readWeek(value: unknown): WeekAdjustment | null {
   if (!isRecord(value)) {
     return null;
   }
   const { weekStart, days, sessions, pushedGroups, updatedAt } = value;
   const kind = readKind(value.kind);
-  if (typeof weekStart !== 'string' || Number.isNaN(new Date(weekStart).getTime())) {
+  if (!isWeekStart(weekStart)) {
     return null;
   }
   if (kind === null || typeof updatedAt !== 'string') {
     return null;
   }
-  if (!Array.isArray(days) || days.length > MAX_DAYS) {
+  if (!Array.isArray(days) || days.length === 0 || days.length > MAX_DAYS) {
     return null;
   }
   const readDays = days.map(readDay);
@@ -109,14 +119,18 @@ function readWeek(value: unknown): WeekAdjustment | null {
     days: readDays.filter((day): day is ProgramDay => day !== null),
     updatedAt,
   };
-  if (sessions !== undefined) {
-    if (!isWholeNumber(sessions, 1)) {
+  if (kind === 'light') {
+    if (!isWholeNumber(sessions, 1) || pushedGroups !== undefined) {
       return null;
     }
     week.sessions = sessions;
-  }
-  if (pushedGroups !== undefined) {
-    if (!Array.isArray(pushedGroups) || !pushedGroups.every((group): group is string => typeof group === 'string')) {
+  } else {
+    if (
+      sessions !== undefined ||
+      !Array.isArray(pushedGroups) ||
+      pushedGroups.length === 0 ||
+      !pushedGroups.every(isMuscleGroupId)
+    ) {
       return null;
     }
     week.pushedGroups = pushedGroups;

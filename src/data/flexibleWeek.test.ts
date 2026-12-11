@@ -1,15 +1,20 @@
 import {
   bigWeekExtraSets,
+  isWeekOf,
+  isWeekStart,
   lightWeekSets,
   loggedThisWeek,
   maxSessions,
+  mostSessions,
   placeExtraSets,
   placeInSessions,
   pushOptions,
   remainingSets,
   savedWeekLine,
   usableProgram,
+  usualWeek,
   weekLine,
+  weekStartOf,
   withExtraSets,
 } from './flexibleWeek';
 import type { Exercise } from './exercises';
@@ -56,7 +61,33 @@ function tierOf(pool: WeeklySets[], group: MuscleGroup): number {
   return computeMuscleGroupTiers(pool, DB).find((tier) => tier.muscleGroup === group)!.currentTier;
 }
 
+/** Weekly targets above what the days place: Bench Press 10 (7 on the days), Pull-Up 6 (3 on the days), and a chest fly on no day. */
+const TARGETS_ABOVE_DAYS = [target('bench', 10), target('squat', 5), target('pull', 6), target('fly', 4)];
+
+function totalOf(pool: WeeklySets[]): number {
+  return pool.reduce((total, entry) => total + entry.weeklySets, 0);
+}
+
+describe('usualWeek', () => {
+  it('is the sets each target has across the days, in program order', () => {
+    expect(usualWeek(TARGETS, DAYS)).toEqual([sets('bench', 7), sets('squat', 5), sets('pull', 3)]);
+  });
+
+  it('follows the days, not the weekly targets, and leaves out a target on no day', () => {
+    expect(usualWeek(TARGETS_ABOVE_DAYS, DAYS)).toEqual([sets('bench', 7), sets('squat', 5), sets('pull', 3)]);
+  });
+});
+
 describe('lightWeekSets', () => {
+  it('starts from the sets on the days when a target asks for more, and adds no target that is on no day', () => {
+    const usual = usualWeek(TARGETS_ABOVE_DAYS, DAYS);
+    const light = lightWeekSets(usual, [], DB);
+
+    expect(light).toEqual([sets('bench', 6), sets('squat', 4), sets('pull', 2)]);
+    expect(totalOf(light)).toBeLessThanOrEqual(totalOf(usual));
+    expect(light.map((entry) => entry.exerciseId)).not.toContain('fly');
+  });
+
   it('trims each exercise to the bottom of the tiers the program plans, taking from the biggest first', () => {
     const light = lightWeekSets(TARGETS, [], DB);
 
@@ -181,6 +212,22 @@ describe('maxSessions', () => {
   });
 });
 
+describe('mostSessions', () => {
+  it('is the most sessions the light week can fill, never more than maxSessions', () => {
+    expect(mostSessions([sets('bench', 6), sets('squat', 4), sets('pull', 2)], DAYS)).toBe(2);
+  });
+
+  it('is fewer than maxSessions when what is left can only fill fewer', () => {
+    // Only Pull-Up is left, and it is on one program day.
+    expect(maxSessions(DAYS)).toBe(2);
+    expect(mostSessions([sets('bench', 0), sets('squat', 0), sets('pull', 2)], DAYS)).toBe(1);
+  });
+
+  it('is at least 1', () => {
+    expect(mostSessions([], DAYS)).toBe(1);
+  });
+});
+
 describe('placeInSessions', () => {
   const light = [sets('bench', 6), sets('squat', 4), sets('pull', 2)];
 
@@ -258,6 +305,29 @@ describe('pushOptions', () => {
 
     expect(options[0]).toMatchObject({ exerciseId: 'bench' });
     expect(pushOptions([target('fly', 3)], [day()], DB)[0]).toMatchObject({ status: 'no-exercise', exerciseId: null });
+  });
+});
+
+describe('pushOptions and bigWeekExtraSets from the sets on the days', () => {
+  it('measures tiers from the sets on the days, not the weekly targets', () => {
+    const usual = usualWeek(TARGETS_ABOVE_DAYS, DAYS);
+    const chest = pushOptions(usual, DAYS, DB)[0];
+
+    // Bench Press 10 would put chest at the top tier; the days' 7 sets put it at tier 4.
+    expect(chest).toMatchObject({ muscleGroup: 'chest', tier: 4, status: 'pushable', exerciseId: 'bench' });
+    const extras = bigWeekExtraSets(usual, DAYS, ['chest'], DB);
+    expect(extras).toEqual([sets('bench', 1)]);
+    expect(tierOf(withExtraSets(usual, extras), 'chest')).toBe(5);
+    expect(placeExtraSets(DAYS, extras)).toEqual([day(['bench', 4], ['squat', 3]), day(['pull', 3]), day(['bench', 4], ['squat', 2])]);
+  });
+
+  it('gives the extra sets to the exercise with the most sets on the days', () => {
+    // A has the bigger weekly target, but B has more sets on the days.
+    const days = [day(['a', 3], ['b', 4])];
+    const usual = usualWeek([target('a', 6), target('b', 4)], days);
+
+    expect(pushOptions(usual, days, DB)[0]).toMatchObject({ exerciseId: 'b' });
+    expect(bigWeekExtraSets(usual, days, ['chest'], DB)).toEqual([sets('b', 1)]);
   });
 });
 
@@ -341,6 +411,29 @@ describe('usableProgram', () => {
 
     expect(usable.targets.map((entry) => entry.exerciseId)).toEqual(['bench', 'pull']);
     expect(usable.days).toEqual([day(['bench', 3]), day(['pull', 4])]);
+  });
+});
+
+describe('weekStartOf, isWeekStart and isWeekOf', () => {
+  it("writes this week's Monday as a local date", () => {
+    expect(weekStartOf(new Date(2026, 11, 10, 12))).toBe('2026-12-07');
+    expect(weekStartOf(new Date(2026, 11, 7, 0, 0))).toBe('2026-12-07');
+    expect(weekStartOf(new Date(2026, 11, 13, 23, 59))).toBe('2026-12-07');
+    expect(weekStartOf(new Date(2027, 0, 1, 9))).toBe('2026-12-28');
+  });
+
+  it('accepts only real dates written as YYYY-MM-DD', () => {
+    expect(isWeekStart('2026-12-07')).toBe(true);
+    expect(isWeekStart(new Date(2026, 11, 7).toISOString())).toBe(false);
+    expect(isWeekStart('2026-12-7')).toBe(false);
+    expect(isWeekStart('2026-02-30')).toBe(false);
+    expect(isWeekStart('Monday')).toBe(false);
+    expect(isWeekStart(20261207)).toBe(false);
+  });
+
+  it("matches a week only by its Monday's date", () => {
+    expect(isWeekOf('2026-12-07', new Date(2026, 11, 10, 12))).toBe(true);
+    expect(isWeekOf('2026-11-30', new Date(2026, 11, 10, 12))).toBe(false);
   });
 });
 
