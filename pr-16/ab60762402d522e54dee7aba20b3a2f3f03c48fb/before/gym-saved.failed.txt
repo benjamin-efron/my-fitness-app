@@ -1,0 +1,8 @@
+expect(locator).toBeChecked() failed
+Locator: getByRole('checkbox', { name: 'Dumbbell', exact: true })
+Expected: checked
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toBeChecked" getByRole('checkbox', { name: 'Dumbbell', exact: true }) with timeout 5000ms
+  - waiting for getByRole('checkbox', { name: 'Dumbbell', exact: true })
