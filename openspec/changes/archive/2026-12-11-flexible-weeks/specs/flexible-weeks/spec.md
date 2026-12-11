@@ -22,7 +22,7 @@ The home screen (`/`) SHALL show a "This week" link, directly below "History", t
 - **Not split into days**: when no day has an exercise that is in the exercise database and in the weekly targets, the message "Your program isn't split into days yet. Split it into days to plan this week." and a "Plan days" action that pushes `/program/days`.
 - **Choices**: the line "Change this week only. Your program stays as it is, and next week goes back to it." and two choices, "Light week" ("Fewer sessions, every muscle group kept at its tier.") and "Big week" ("Extra sets to push muscle groups up a tier."), each a button showing whether it is selected. Neither is selected when no week is saved. Tapping one selects it and shows its options and preview (see "Light week preview" and "Big week preview").
 
-Throughout this capability, weekly targets whose exercise is not in the exercise database are left out, and so are day entries whose exercise is not one of the remaining weekly targets. A **training day** is a program day with at least one remaining entry.
+Throughout this capability, weekly targets whose exercise is not in the exercise database are left out, and so are day entries whose exercise is not one of the remaining weekly targets. A **training day** is a program day with at least one remaining entry. The **usual week** (`usualWeek`) is, for each remaining weekly target in program order, the sets its entries place across the days; a target on no day is not part of it. Light and big weeks start from the usual week, not from the weekly targets' set counts, since the days are what the user does; a weekly target above or below its days' sets changes nothing here. A muscle group's **planned tier** is its tier from the usual week (see `muscle-group-tiers`).
 
 #### Scenario: No program
 
@@ -41,23 +41,28 @@ Throughout this capability, weekly targets whose exercise is not in the exercise
 
 ### Requirement: Light week sets
 
-A light week SHALL be the fewest sets that keep every muscle group at the tier the program plans for it, counting the sets already logged this week. It SHALL be computed as follows, deterministically, by `lightWeekSets`:
+A light week SHALL be the fewest sets that keep every muscle group at its planned tier, counting the sets already logged this week. It SHALL be computed as follows, deterministically, by `lightWeekSets` from the usual week:
 
 1. **Logged this week**: every logged set of every finished workout that started this week, Monday at midnight to the end of Sunday in local time (as `history` defines weeks), counted per exercise.
-2. **Planned tier**: each muscle group's tier from the full weekly targets (see `muscle-group-tiers`).
-3. **Remaining**: for each weekly target, its weekly sets minus its logged sets this week, never below 0, rounded up to a whole set.
+2. **Planned tier**: each muscle group's tier from the usual week.
+3. **Remaining**: for each exercise of the usual week, its sets on the days minus its logged sets this week, never below 0, rounded up to a whole set.
 4. **Trim**: repeatedly take one set from a remaining exercise, trying exercises with the most remaining sets first and, on a tie, the one later in program order first, and skipping any exercise whose loss of one set would leave some muscle group's tier, computed from the logged sets plus the remaining sets, below its planned tier. Stop when no single set can be taken.
 
-Logged sets of exercises that are not in the program SHALL count towards the tiers, but SHALL NOT be part of the light week.
+Logged sets of exercises that are not in the program SHALL count towards the tiers, but SHALL NOT be part of the light week. Neither SHALL a weekly target that is on no day. A light week SHALL never hold more sets than the usual week.
 
 #### Scenario: Trimming to the bottom of each tier
 
-- **WHEN** the program has Bench Press (primary chest, secondary triceps) at 7 weekly sets, Squat (primary quads, secondary glutes) at 5 and Pull-Up (primary lats, secondary biceps) at 3, and nothing is logged this week
+- **WHEN** the program's days place Bench Press (primary chest, secondary triceps) 7 sets, Squat (primary quads, secondary glutes) 5 and Pull-Up (primary lats, secondary biceps) 3, and nothing is logged this week
 - **THEN** the light week is Bench Press 6, Squat 4 and Pull-Up 2, and chest stays at tier 4, quads at tier 3 and lats at tier 2
+
+#### Scenario: A target above the sets on its days
+
+- **WHEN** the days place Bench Press 7, Squat 5 and Pull-Up 3, as in "Trimming to the bottom of each tier", but the weekly targets are Bench Press 10, Squat 5 and Pull-Up 6, plus a chest exercise with 4 weekly sets on no day
+- **THEN** the light week is Bench Press 6, Squat 4 and Pull-Up 2, 12 sets, no more than the days' 15, and the exercise on no day is not in it
 
 #### Scenario: A tie goes to the later exercise
 
-- **WHEN** three chest-only exercises have 4, 4 and 1 weekly sets, in that order
+- **WHEN** three chest-only exercises have 4, 4 and 1 sets on the days, in that order
 - **THEN** the light week takes one set from the second, leaving 4, 3 and 1
 
 #### Scenario: Sets already logged this week
@@ -72,12 +77,12 @@ Logged sets of exercises that are not in the program SHALL count towards the tie
 
 #### Scenario: Part sets
 
-- **WHEN** an exercise has 2.5 weekly sets and nothing is logged
+- **WHEN** an exercise of the usual week has 2.5 sets and nothing is logged
 - **THEN** its remaining sets start at 3
 
 ### Requirement: Light week sessions
 
-The user SHALL choose how many sessions the light week takes, from 1 up to one fewer than the number of training days, at least 1, with the most allowed as the default. Fewer and more SHALL be "Fewer sessions" and "More sessions" buttons beside the number, each disabled at its limit.
+The user SHALL choose how many sessions the light week takes, from 1 up to the most allowed, with the most allowed as the default. The most allowed (`mostSessions`) SHALL be the largest number, no more than one fewer than the number of training days, for which `placeInSessions` leaves no session empty, and at least 1, so every session offered has something in it. Fewer and more SHALL be "Fewer sessions" and "More sessions" buttons beside the number, each disabled at its limit.
 
 The light week's sets SHALL be placed by `placeInSessions`: going through the exercises in program order, each exercise's sets are split as evenly as possible, bigger pieces first, into as many pieces as the smallest of the number of sessions, the number of program days it is on, and its own sets, and at least one. Each piece SHALL go to the session with the fewest sets so far that does not already have that exercise, the lowest-numbered on a tie. Sessions left with nothing SHALL be dropped. Within a session, exercises are in program order.
 
@@ -103,8 +108,13 @@ The light week's sets SHALL be placed by `placeInSessions`: going through the ex
 
 #### Scenario: An exercise on no program day
 
-- **WHEN** an exercise has sets in the light week but is on none of the program's days
+- **WHEN** `placeInSessions` is given an exercise with sets that is on none of the program's days
 - **THEN** all its sets go to one session
+
+#### Scenario: What's left fills fewer sessions
+
+- **WHEN** the program has three training days, and Bench Press and Squat are already done this week so only Pull-Up, on one program day, is left
+- **THEN** it shows 1 session with both buttons disabled, and one card with Pull-Up
 
 #### Scenario: A program with one training day
 
@@ -118,7 +128,7 @@ With "Light week" selected, `/week` SHALL show:
 - the line "Keeps every muscle group at its planned tier with the fewest sets.";
 - when sets are logged this week, "Counts the N sets logged since Monday." ("1 set" for one);
 - the sessions number with its buttons;
-- "<total> sets in <count> sessions, down from <remaining>." where `<remaining>` is the remaining sets before the trim, or "<total> sets in <count> sessions. No set can go without dropping a tier." when the trim takes nothing ("1 set" and "1 session" for one);
+- "<total> sets in <count> sessions, down from <remaining>." where `<remaining>` is the usual week's remaining sets before the trim (the days' sets less those logged this week), or "<total> sets in <count> sessions. No set can go without dropping a tier." when the trim takes nothing ("1 set" and "1 session" for one);
 - one card per session, "Day N" with its total sets and one line per exercise reading `<name> · <sets> sets` ("1 set" for one);
 - the tappable tier summary (see `muscle-group-tiers`) of the logged sets plus the light week's sets, labeled "Show muscle groups for the light week", whose drill-in is titled "Light week" and reads "Nothing this week works this." for a group with nothing;
 - a "Use this light week" button.
@@ -130,6 +140,11 @@ When the light week has no sets left, it SHALL instead read "Nothing left this w
 - **WHEN** the program is Bench Press 7, Squat 5 and Pull-Up 3 over three training days, nothing is logged, and the user selects "Light week"
 - **THEN** it reads "12 sets in 2 sessions, down from 15.", Day 1 reads "7 sets", "Bench Press · 3 sets", "Squat · 2 sets" and "Pull-Up · 2 sets", Day 2 reads "5 sets", and "Use this light week" is shown
 
+#### Scenario: Previewing a light week whose targets are above its days
+
+- **WHEN** the weekly targets are Bench Press 10, Squat 5 and Pull-Up 6 but the days place 7, 5 and 3, and the user selects "Light week"
+- **THEN** it reads "12 sets in 2 sessions, down from 15."
+
 #### Scenario: Logged sets are mentioned
 
 - **WHEN** 3 sets of Bench Press are logged this week and the user selects "Light week"
@@ -137,17 +152,17 @@ When the light week has no sets left, it SHALL instead read "Nothing left this w
 
 #### Scenario: Nothing to trim
 
-- **WHEN** every weekly target sits exactly at the bottom of its tier
+- **WHEN** the sets on the days sit exactly at the bottom of every tier
 - **THEN** it reads that no set can go without dropping a tier
 
 #### Scenario: Nothing left this week
 
-- **WHEN** this week's logged sets already cover every weekly target
+- **WHEN** this week's logged sets already cover every exercise of the usual week
 - **THEN** it reads "Nothing left this week: what you've logged already keeps every muscle group at its planned tier." and offers no "Use this light week"
 
 ### Requirement: Big week choices
 
-With "Big week" selected, `/week` SHALL show the line "Tick the muscle groups to push up a tier. Extra sets go on days that already have the exercise." and one checkbox row for each of the 12 muscle groups, in `MUSCLE_GROUPS` order, named by its readable name (see `displayName` in `exercise-calibration`). A group's **pushing exercise** is the weekly target that lists the group as a primary muscle, is on at least one program day, and has the most weekly sets, the first in program order on a tie.
+With "Big week" selected, `/week` SHALL show the line "Tick the muscle groups to push up a tier. Extra sets go on days that already have the exercise." and one checkbox row for each of the 12 muscle groups, in `MUSCLE_GROUPS` order, named by its readable name (see `displayName` in `exercise-calibration`). A group's **pushing exercise** is the exercise of the usual week that lists the group as a primary muscle and has the most sets on the days, the first in program order on a tie. Tiers here are from the usual week.
 
 - A group at tier 5 SHALL NOT be tickable, and its row SHALL read "Already at the top tier."
 - A group with no pushing exercise SHALL NOT be tickable, and its row SHALL read "No exercise in your program works this directly."
@@ -162,7 +177,7 @@ Tapping a tickable row SHALL tick it, or untick it if it was ticked.
 
 #### Scenario: A group already at the top tier
 
-- **WHEN** the program has 12 weekly sets of Squat
+- **WHEN** the program's days place 12 sets of Squat
 - **THEN** the Quads row reads "Already at the top tier." and can't be ticked
 
 #### Scenario: Ticking a group
@@ -174,7 +189,7 @@ Tapping a tickable row SHALL tick it, or untick it if it was ticked.
 
 The big week SHALL be computed by `bigWeekExtraSets` and `placeExtraSets`, deterministically:
 
-1. For each ticked group, in `MUSCLE_GROUPS` order, add one set at a time to its pushing exercise until the group's tier, computed from the full weekly targets plus all extra sets so far, is at least one more than its planned tier.
+1. For each ticked group, in `MUSCLE_GROUPS` order, add one set at a time to its pushing exercise until the group's tier, computed from the usual week plus all extra sets so far, is at least one more than its planned tier.
 2. Place each extra set, exercise by exercise in program order, one set at a time, on the program day that already has that exercise and has the fewest total sets so far, the lowest-numbered on a tie.
 
 No day SHALL be added, removed or reordered, and a day without the exercise SHALL NOT get it.
@@ -184,10 +199,15 @@ No day SHALL be added, removed or reordered, and a day without the exercise SHAL
 - **WHEN** the program is Bench Press 7, Squat 5 and Pull-Up 3, with Day 1 Bench Press 4 and Squat 3, Day 2 Pull-Up 3, and Day 3 Bench Press 3 and Squat 2, and the user ticks Chest and Lats
 - **THEN** Bench Press gets 1 extra set on Day 3 and Pull-Up 1 extra set on Day 2, and chest reaches tier 5 and lats tier 3
 
+#### Scenario: Tiers from the days, not the targets
+
+- **WHEN** the days of "Pushing chest and lats" stay as they are but Bench Press's weekly target is 10, which alone would put chest at tier 5, and the user ticks Chest
+- **THEN** the Chest row reads "Tier 4 now" before ticking and "Tier 4 → 5" after, and Bench Press gets 1 extra set on Day 3
+
 #### Scenario: The exercise with the most sets takes the extra sets
 
-- **WHEN** two exercises work chest as a primary muscle, with 3 and 4 weekly sets, and the user ticks Chest
-- **THEN** the extra sets go to the one with 4
+- **WHEN** two exercises work chest as a primary muscle, with 3 and 4 sets on the days, and the user ticks Chest
+- **THEN** the extra sets go to the one with 4, even when the other's weekly target is bigger
 
 #### Scenario: Several extra sets spread over the days
 
@@ -206,7 +226,7 @@ No day SHALL be added, removed or reordered, and a day without the exercise SHAL
 
 ### Requirement: Big week preview
 
-With "Big week" selected and at least one group ticked, `/week` SHALL show "<N> extra sets this week." ("1 extra set" for one), one card per program day, "Day N" with its total sets and one line per exercise reading `<name> · <sets> sets`, followed by ` · +<extra>` when it has extra sets, "Nothing on this day." for a day with nothing, the tappable tier summary with the program's tiers and the extra sets drawn as the proposal overlay (see `muscle-group-tiers`), labeled "Show muscle groups for the big week", whose drill-in is titled "Big week", describes the program plus the extra sets and reads "Nothing this week works this." for a group with nothing, and a "Use this big week" button. With nothing ticked it SHALL read "Tick a muscle group to see the extra sets." with no cards and no button.
+With "Big week" selected and at least one group ticked, `/week` SHALL show "<N> extra sets this week." ("1 extra set" for one), one card per program day, "Day N" with its total sets and one line per exercise reading `<name> · <sets> sets`, followed by ` · +<extra>` when it has extra sets, "Nothing on this day." for a day with nothing, the tappable tier summary with the usual week's tiers and the extra sets drawn as the proposal overlay (see `muscle-group-tiers`), labeled "Show muscle groups for the big week", whose drill-in is titled "Big week", describes the usual week plus the extra sets and reads "Nothing this week works this." for a group with nothing, and a "Use this big week" button. With nothing ticked it SHALL read "Tick a muscle group to see the extra sets." with no cards and no button.
 
 #### Scenario: Previewing a big week
 
@@ -220,7 +240,7 @@ With "Big week" selected and at least one group ticked, `/week` SHALL show "<N> 
 
 ### Requirement: Saving this week
 
-"Use this light week" SHALL save `{ weekStart, kind: 'light', days, sessions, updatedAt }` and "Use this big week" SHALL save `{ weekStart, kind: 'big', days, pushedGroups, updatedAt }` under the AsyncStorage key `week`, through `src/data/weekStorage.ts`, replacing any saved week. `weekStart` is the ISO time of this week's Monday at local midnight, `days` are the previewed days, `sessions` is the number chosen, `pushedGroups` are the ticked groups in `MUSCLE_GROUPS` order, and `updatedAt` is when it was saved. After saving, the screen SHALL go back, or replace itself with home (`/`) when there is nothing to go back to. Nothing on this screen SHALL write the program.
+"Use this light week" SHALL save `{ weekStart, kind: 'light', days, sessions, updatedAt }` and "Use this big week" SHALL save `{ weekStart, kind: 'big', days, pushedGroups, updatedAt }` under the AsyncStorage key `week`, through `src/data/weekStorage.ts`, replacing any saved week. `weekStart` is this week's Monday as a local calendar date written `YYYY-MM-DD` (`weekStartOf`, for example `2026-12-07`), so the same week matches in any time zone, `days` are the previewed days, `sessions` is the number of sessions saved, which is the number of days, `pushedGroups` are the ticked groups in `MUSCLE_GROUPS` order, and `updatedAt` is when it was saved. After saving, the screen SHALL go back, or replace itself with home (`/`) when there is nothing to go back to. Nothing on this screen SHALL write the program.
 
 When a week is saved, `/week` SHALL show "Using a light week, N sessions." or "Using a big week for <groups>." with a "Back to my usual plan" button, and SHALL start with that week's choice selected, with its sessions or ticked groups, where they are still allowed. "Back to my usual plan" SHALL remove the `week` key and show the choices with neither selected.
 
@@ -246,7 +266,7 @@ When a week is saved, `/week` SHALL show "Using a light week, N sessions." or "U
 
 ### Requirement: Saved week
 
-`getWeek(now)` SHALL return the saved week only when its `weekStart` is the Monday of the week `now` is in; any other saved week SHALL read as none, so each week starts on the usual plan. Anything saved under `week` that doesn't fit the shape above, including text that isn't JSON, a kind other than `light` or `big`, or a day entry without an exercise id or a whole number of sets above 0, SHALL read as none rather than as part of a week.
+`getWeek(now)` SHALL return the saved week only when its `weekStart` is the date of the Monday of the week `now` is in, in local time; any other saved week SHALL read as none, so each week starts on the usual plan. Anything saved under `week` that doesn't fit the shape above SHALL read as none rather than as part of a week, including text that isn't JSON, a `weekStart` that isn't a real date written `YYYY-MM-DD` (such as an ISO time), a kind other than `light` or `big`, no days, a day entry without an exercise id or a whole number of sets above 0, a light week without a whole number of sessions above 0 or with pushed groups, and a big week with sessions or without at least one pushed group that is a known muscle group id.
 
 `weekLine(week)` SHALL describe a saved week as "Light week: N sessions" ("1 session" for one), counting days with an exercise, or "Big week: <groups>" with the pushed groups' readable names joined by ", ".
 
@@ -255,9 +275,14 @@ When a week is saved, `/week` SHALL show "Using a light week, N sessions." or "U
 - **WHEN** a light week saved on Thursday of last week is read on Monday
 - **THEN** it reads as none
 
+#### Scenario: A week saved and read in the same week
+
+- **WHEN** a light week is saved on Monday, December 7, 2026 at midnight and read on Sunday night
+- **THEN** its `weekStart` is `2026-12-07` and it reads back as saved
+
 #### Scenario: A broken saved week
 
-- **WHEN** `week` holds a day entry with 0 sets, or isn't JSON
+- **WHEN** `week` holds a day entry with 0 sets, isn't JSON, has a `weekStart` that is an ISO time or not a real date, has no days, is a light week without sessions, or is a big week with no pushed groups or an unknown one
 - **THEN** it reads as none
 
 #### Scenario: Describing a week
