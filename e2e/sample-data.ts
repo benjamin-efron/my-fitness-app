@@ -10,8 +10,34 @@ const program: Program = {
     { exerciseId: 'barbell_back_squat', weeklySets: 5, reps: 10, weight: 185, restSeconds: 120 },
     { exerciseId: 'romanian_deadlift', weeklySets: 3, reps: null, weight: null, restSeconds: 90 },
   ],
+  days: [],
   warmupExerciseIds: ['arm_circles', 'cat_cow'],
   updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+/** The same program split into three days, with Romanian Deadlift placed one set short of its weekly target. */
+const splitProgram: Program = {
+  ...program,
+  days: [
+    {
+      exercises: [
+        { exerciseId: 'barbell_bench_press', sets: 3 },
+        { exerciseId: 'barbell_back_squat', sets: 3 },
+      ],
+    },
+    {
+      exercises: [
+        { exerciseId: 'pull_up', sets: 4 },
+        { exerciseId: 'romanian_deadlift', sets: 2 },
+      ],
+    },
+    {
+      exercises: [
+        { exerciseId: 'barbell_bench_press', sets: 3 },
+        { exerciseId: 'barbell_back_squat', sets: 2 },
+      ],
+    },
+  ],
 };
 
 const calibration: CalibrationResult = {
@@ -27,4 +53,9 @@ const calibration: CalibrationResult = {
 export const sampleData: Record<string, unknown> = {
   program,
   'calibration:barbell_bench_press': calibration,
+};
+
+export const splitSampleData: Record<string, unknown> = {
+  ...sampleData,
+  program: splitProgram,
 };

@@ -25,6 +25,8 @@ export const colors = {
   cardBackground: '#FFFFFF',
   text: '#1C1C1E',
   textMuted: '#6B6B70',
+  /** Text that needs attention but isn't an error, such as Day Plan sets that don't add up. */
+  warning: '#B54708',
   primaryMuscle: {
     background: '#FFE1D6',
     text: '#C2410C',

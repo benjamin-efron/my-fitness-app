@@ -10,9 +10,10 @@ import { WeeklyTargetForm } from '@/components/WeeklyTargetForm';
 import { colors, typography } from '@/constants/theme';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
+import { withoutUnknownExercises } from '@/data/dayPlan';
 import { computeExerciseDelta, computeMuscleGroupTiers } from '@/data/muscleGroupTiers';
 import { getProgram, saveProgram } from '@/data/programStorage';
-import type { ProgramExerciseTarget } from '@/data/programStorage';
+import type { ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
 
 /**
  * Which of the editor's four mutually-exclusive views is showing.
@@ -77,6 +78,9 @@ export default function WeeklyPlanEditor() {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
   const [pool, setPool] = useState<ProgramExerciseTarget[]>([]);
   const [warmupExerciseIds, setWarmupExerciseIds] = useState<string[]>([]);
+  // The Day Plan isn't edited here, but Save rewrites the whole program, so
+  // the stored days are carried through untouched.
+  const [days, setDays] = useState<ProgramDay[]>([]);
   const [view, setView] = useState<EditorView>({ kind: 'pool' });
   // The add form's current in-progress weekly-sets value, reported live via
   // WeeklyTargetForm's onWeeklySetsChange — the only field the tier-proposal
@@ -100,6 +104,7 @@ export default function WeeklyPlanEditor() {
         if (program) {
           setPool(program.exercises);
           setWarmupExerciseIds(program.warmupExerciseIds);
+          setDays(program.days);
         }
         setInitialLoadComplete(true);
       }
@@ -201,6 +206,9 @@ export default function WeeklyPlanEditor() {
   async function handleSave() {
     await saveProgram({
       exercises: pool,
+      // A removed exercise comes off every day too. Changed weekly targets
+      // leave the days alone; the Day Plan shows where they no longer add up.
+      days: withoutUnknownExercises(days, pool),
       warmupExerciseIds,
       // Overwritten by saveProgram itself, which always stamps the
       // current time on save — see src/data/programStorage.ts.

@@ -2,10 +2,14 @@ import { useCallback, useMemo, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DaySummary } from '@/components/DaySummary';
 import { MuscleGroupTierDetail } from '@/components/MuscleGroupTierDetail';
 import { MuscleGroupTierSummary } from '@/components/MuscleGroupTierSummary';
 import { ProgramExerciseRow } from '@/components/ProgramExerciseRow';
 import { colors, typography } from '@/constants/theme';
+import { getCalibrations } from '@/data/calibrationStorage';
+import type { CalibrationResult } from '@/data/calibrationStorage';
+import { hasPlacedSets, mismatchedTargets, reconcile, summarizeDay } from '@/data/dayPlan';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
 import { computeMuscleGroupTiers } from '@/data/muscleGroupTiers';
@@ -62,6 +66,7 @@ export default function ProgramOverview() {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
   const [warmupExercises] = useState<WarmupExercise[]>(() => loadWarmupExercises());
   const [program, setProgram] = useState<Program | null>(null);
+  const [calibrations, setCalibrations] = useState<Map<string, CalibrationResult>>(new Map());
 
   // `useFocusEffect` rather than a mount-only effect: the Stack keeps this
   // screen mounted while `/program/edit` sits on top of it, so the program
@@ -73,8 +78,15 @@ export default function ProgramOverview() {
 
       async function loadProgram() {
         const result = await getProgram();
-        if (!cancelled) {
-          setProgram(result);
+        if (cancelled) {
+          return;
+        }
+        setProgram(result);
+        if (result) {
+          const found = await getCalibrations(result.exercises.map((target) => target.exerciseId));
+          if (!cancelled) {
+            setCalibrations(found);
+          }
         }
       }
 
@@ -92,6 +104,28 @@ export default function ProgramOverview() {
     () => (program ? resolveTargets(program.exercises, exercisesById) : []),
     [program, exercisesById]
   );
+  const isSplit = program ? hasPlacedSets(program.days) : false;
+  const dayCards = useMemo(() => {
+    if (!program || !hasPlacedSets(program.days)) {
+      return [];
+    }
+    return program.days.map((day) => ({
+      summary: summarizeDay(day, program.exercises, exercisesById, calibrations),
+      entries: day.exercises.flatMap((entry) => {
+        const exercise = exercisesById.get(entry.exerciseId);
+        return exercise ? [{ exercise, sets: entry.sets }] : [];
+      }),
+    }));
+  }, [program, exercisesById, calibrations]);
+  const mismatches = useMemo(() => {
+    if (!program || !hasPlacedSets(program.days)) {
+      return [];
+    }
+    return mismatchedTargets(program.days, program.exercises).flatMap((target) => {
+      const exercise = exercisesById.get(target.exerciseId);
+      return exercise ? [{ exercise, ...reconcile(program.days, target) }] : [];
+    });
+  }, [program, exercisesById]);
   const selectedWarmups = useMemo(() => {
     if (!program) {
       return [];
@@ -124,7 +158,46 @@ export default function ProgramOverview() {
         <Text style={styles.sectionHint}>Pick muscle groups to see their exact weekly sets.</Text>
         <MuscleGroupTierDetail tiers={tiers} />
       </View>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Days</Text>
+        {isSplit ? (
+          dayCards.map(({ summary, entries }, index) => (
+            <View key={index} style={styles.dayCard} testID={`overview-day-${index + 1}`}>
+              <Text style={styles.dayTitle}>{`Day ${index + 1}`}</Text>
+              <DaySummary summary={summary} compact />
+              {entries.length === 0 ? (
+                <Text style={styles.sectionHint}>Nothing on this day yet.</Text>
+              ) : (
+                entries.map(({ exercise, sets }) => (
+                  <Text key={exercise.id} style={styles.dayEntry}>{`${exercise.name} · ${sets} ${sets === 1 ? 'set' : 'sets'}`}</Text>
+                ))
+              )}
+            </View>
+          ))
+        ) : (
+          <Text style={styles.sectionHint}>Not split into days yet.</Text>
+        )}
+        {mismatches.length > 0 && (
+          <View style={styles.mismatchBox} testID="overview-mismatches">
+            <Text style={styles.mismatchTitle}>{"These don't add up to their weekly target:"}</Text>
+            {mismatches.map(({ exercise, placed, weekly }) => (
+              <Text key={exercise.id} style={styles.mismatchLine}>
+                {`${exercise.name}: ${placed} of ${weekly} sets placed`}
+              </Text>
+            ))}
+          </View>
+        )}
+        <Pressable
+          onPress={() => router.push('/program/days')}
+          accessibilityRole="button"
+          accessibilityLabel="Plan days"
+          style={styles.secondaryButton}
+        >
+          <Text style={styles.secondaryButtonText}>Plan days</Text>
+        </Pressable>
+      </View>
       <View style={styles.list}>
+        <Text style={styles.sectionTitle}>Weekly targets</Text>
         {rows.map(({ target, exercise }) => (
           <ProgramExerciseRow key={target.exerciseId} exercise={exercise} target={target} />
         ))}
@@ -199,6 +272,45 @@ const styles = StyleSheet.create({
   warmupInstructions: {
     ...typography.label,
     color: colors.textMuted,
+  },
+  dayCard: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 12,
+    padding: 16,
+    gap: 6,
+  },
+  dayTitle: {
+    ...typography.label,
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  dayEntry: {
+    ...typography.label,
+    color: colors.text,
+  },
+  mismatchBox: {
+    gap: 2,
+  },
+  mismatchTitle: {
+    ...typography.label,
+    color: colors.warning,
+    fontWeight: '600',
+  },
+  mismatchLine: {
+    ...typography.label,
+    color: colors.warning,
+  },
+  secondaryButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.filterChip.background,
+    borderRadius: 10,
+    paddingVertical: 12,
+  },
+  secondaryButtonText: {
+    ...typography.label,
+    color: colors.text,
+    fontWeight: '600',
   },
   primaryButton: {
     alignItems: 'center',

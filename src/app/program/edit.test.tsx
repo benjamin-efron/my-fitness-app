@@ -59,6 +59,7 @@ function seededTarget(overrides: Partial<ProgramExerciseTarget> & { exerciseId: 
 function seededProgram(exercises: ProgramExerciseTarget[]): Program {
   return {
     exercises,
+    days: [],
     warmupExerciseIds: [],
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
@@ -516,6 +517,36 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       expect(mockSaveProgram).toHaveBeenCalledWith(
         expect.objectContaining({
           exercises: [{ exerciseId: 'bench-press', weeklySets: 3, reps: 8, weight: 135, restSeconds: 120 }],
+        })
+      );
+    });
+  });
+
+  it('keeps the stored days on Save, taking a removed exercise off every day', async () => {
+    mockGetProgram.mockResolvedValue({
+      ...seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 }), seededTarget({ exerciseId: 'squat' })]),
+      days: [
+        { exercises: [{ exerciseId: 'bench-press', sets: 3 }, { exerciseId: 'squat', sets: 2 }] },
+        { exercises: [{ exerciseId: 'bench-press', sets: 3 }] },
+      ],
+    });
+    mockSaveProgram.mockResolvedValue(undefined);
+
+    await render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    // 'squat' isn't in this test's exercise database, so it has no row, but
+    // removing Bench Press still has to leave squat's day entry alone.
+    await fireEvent.press(screen.getByLabelText('Remove Bench Press'));
+    await fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(mockSaveProgram).toHaveBeenCalledWith(
+        expect.objectContaining({
+          days: [{ exercises: [{ exerciseId: 'squat', sets: 2 }] }, { exercises: [] }],
         })
       );
     });

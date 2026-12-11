@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { saveCalibration, getCalibration, isCalibrated } from './calibrationStorage';
+import { saveCalibration, getCalibration, getCalibrations, isCalibrated } from './calibrationStorage';
 import type { CalibrationResult } from './calibrationStorage';
 
 // jest.mock calls are hoisted above imports by the babel-jest transform,
@@ -97,5 +97,16 @@ describe('isCalibrated', () => {
     await saveCalibration(precise);
 
     expect(await isCalibrated(precise.exerciseId)).toBe(true);
+  });
+});
+
+describe('getCalibrations', () => {
+  it('returns the stored results by exercise id, leaving out exercises with none', async () => {
+    await saveCalibration(precise);
+
+    const found = await getCalibrations([precise.exerciseId, 'never-calibrated-exercise']);
+
+    expect([...found.keys()]).toEqual([precise.exerciseId]);
+    expect(found.get(precise.exerciseId)?.repsCompleted).toBe(precise.repsCompleted);
   });
 });

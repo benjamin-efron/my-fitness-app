@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { sampleData } from './sample-data';
+import { sampleData, splitSampleData } from './sample-data';
 
 /**
  * Takes a picture of each screen below. Add an entry for any new screen or
@@ -138,6 +138,32 @@ const screens: Screen[] = [
       await page.getByTestId(/^exercise-card-/).first().click();
       await page.getByLabel('Weekly sets').fill('4');
       await expect(page.getByTestId(/^tier-proposed-/).first()).toBeVisible();
+    },
+  },
+  {
+    name: 'program-overview-days',
+    path: '/program',
+    data: splitSampleData,
+    steps: async (page) => {
+      await expect(page.getByTestId('overview-day-3')).toBeVisible();
+      await page.getByTestId('overview-day-1').scrollIntoViewIfNeeded();
+    },
+  },
+  {
+    name: 'day-plan-new',
+    path: '/program/days',
+    data: sampleData,
+    steps: (page) => expect(page.getByRole('button', { name: 'Day 3', exact: true })).toBeVisible(),
+  },
+  {
+    name: 'day-plan-placing',
+    path: '/program/days',
+    data: splitSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Day 2', exact: true }).click();
+      await page.getByRole('button', { name: 'One more set of Romanian Deadlift on Day 2' }).click();
+      await page.getByRole('button', { name: 'One more set of Romanian Deadlift on Day 2' }).click();
+      await expect(page.getByRole('button', { name: "Make Romanian Deadlift's weekly target 4" })).toBeVisible();
     },
   },
 ];
