@@ -332,6 +332,9 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     await fireEvent.press(screen.getByLabelText('Change warmups'));
 
     expect(screen.getByText('Choose warmups')).toBeOnTheScreen();
+    // The page scrolls on its own, outside the editor's scrolling page.
+    expect(screen.getByTestId('warmup-picker-scroll')).toBeOnTheScreen();
+    expect(screen.queryByTestId('program-editor-scroll')).not.toBeOnTheScreen();
     expect(screen.getByLabelText('Hip Circles / Leg Swings').props.value).toBe(true);
     expect(screen.getByLabelText('Arm Circles').props.value).toBe(false);
     // Warmups don't count toward the muscle group bars, so the page leaves them out.

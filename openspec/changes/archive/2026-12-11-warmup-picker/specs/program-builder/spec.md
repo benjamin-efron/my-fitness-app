@@ -78,7 +78,7 @@ Opening the warmup page, changing warmups and returning SHALL leave the pool, an
 #### Scenario: Stored selection restored
 
 - **WHEN** the editor opens with a stored program whose warmups include `hip_circles`
-- **THEN** the Warmup section lists "Hip Circles / Leg Swings", its action reads "Change warmups", and on the warmup page the "Hip Circles / Leg Swings" toggle is on
+- **THEN** the Warmup section lists "Hip Circles / Leg Swings", its action reads "Change warmups", and on the warmup page, which scrolls on its own without the muscle group bars, the "Hip Circles / Leg Swings" toggle is on
 
 #### Scenario: No warmups chosen
 
