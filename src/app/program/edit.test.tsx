@@ -1,8 +1,14 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import WeeklyPlanEditor from './edit';
 import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
+
+// The picker reads the saved gym; the program and calibrations are mocked below.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
 
 const mockGetProgram = jest.fn<Promise<Program | null>, []>();
 const mockSaveProgram = jest.fn<Promise<void>, [Program]>();
@@ -66,7 +72,8 @@ function seededProgram(exercises: ProgramExerciseTarget[]): Program {
 }
 
 describe('WeeklyPlanEditor (/program/edit)', () => {
-  afterEach(() => {
+  afterEach(async () => {
+    await AsyncStorage.clear();
     mockGetProgram.mockReset();
     mockGetCalibration.mockReset();
     mockIsCalibrated.mockReset();
@@ -812,6 +819,64 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       expect(screen.queryAllByTestId(/^drill-in-row-/)).toHaveLength(0);
       expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
       expect(screen.getByLabelText('Search exercises')).toBeOnTheScreen();
+    });
+  });
+
+  describe('my gym', () => {
+    async function storeGym(equipment: string[]) {
+      await AsyncStorage.setItem('gym', JSON.stringify({ equipment, updatedAt: '2026-12-11T00:00:00.000Z' }));
+    }
+
+    it("keeps a program exercise the gym can't do in the pool, while the picker leaves it out until My gym only is off", async () => {
+      mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+      mockIsCalibrated.mockResolvedValue(false);
+      // Nothing ticked: only exercises that need no gear, and Bench Press needs a barbell.
+      await storeGym([]);
+
+      await render(<WeeklyPlanEditor />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+      });
+      expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(1);
+
+      await fireEvent.press(screen.getByLabelText('Add exercise'));
+      await waitFor(() => {
+        expect(screen.getByLabelText('My gym only')).toBeOnTheScreen();
+      });
+
+      expect(screen.queryByTestId('exercise-card-bench-press')).not.toBeOnTheScreen();
+
+      await fireEvent(screen.getByLabelText('My gym only'), 'valueChange', false);
+
+      expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+    });
+
+    it('starts the picker with My gym only on each time it opens', async () => {
+      mockGetProgram.mockResolvedValue(null);
+      mockIsCalibrated.mockResolvedValue(false);
+      await storeGym(['barbell']);
+
+      await render(<WeeklyPlanEditor />);
+
+      await waitFor(() => {
+        expect(mockGetProgram).toHaveBeenCalled();
+      });
+
+      await fireEvent.press(screen.getByLabelText('Add exercise'));
+      await waitFor(() => {
+        expect(screen.getByLabelText('My gym only')).toBeOnTheScreen();
+      });
+      await fireEvent(screen.getByLabelText('My gym only'), 'valueChange', false);
+      expect(screen.getByLabelText('My gym only').props.value).toBe(false);
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+      await fireEvent.press(screen.getByLabelText('Add exercise'));
+      await waitFor(() => {
+        expect(screen.getByLabelText('My gym only')).toBeOnTheScreen();
+      });
+
+      expect(screen.getByLabelText('My gym only').props.value).toBe(true);
     });
   });
 });

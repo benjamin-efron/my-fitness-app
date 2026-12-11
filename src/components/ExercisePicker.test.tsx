@@ -1,6 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { ExercisePicker } from './ExercisePicker';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
 
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => [
@@ -41,13 +46,16 @@ async function renderSettledPicker(
   await render(<ExercisePicker onSelect={onSelect} onCancel={onCancel} inProgramIds={inProgramIds} />);
 
   await waitFor(() => {
-    expect(screen.getByTestId('exercise-card-calibrated-exercise')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('exercise-card-calibrated-exercise')).getByText('Calibrated')
+    ).toBeOnTheScreen();
   });
 }
 
 describe('ExercisePicker', () => {
-  afterEach(() => {
+  afterEach(async () => {
     mockIsCalibrated.mockClear();
+    await AsyncStorage.clear();
   });
 
   it('renders both calibrated and uncalibrated exercises with the toggle off by default', async () => {
@@ -56,6 +64,7 @@ describe('ExercisePicker', () => {
     expect(screen.getByText('Calibrated Exercise')).toBeOnTheScreen();
     expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
     expect(screen.getByLabelText('Calibrated only').props.value).toBe(false);
+    expect(screen.queryByLabelText('My gym only')).not.toBeOnTheScreen();
   });
 
   it('narrows to only calibrated exercises when the toggle is enabled, keeping the calibrated one visible', async () => {
@@ -162,5 +171,26 @@ describe('ExercisePicker', () => {
     expect(
       within(screen.getByTestId('exercise-card-calibrated-exercise')).queryByText('In program')
     ).not.toBeOnTheScreen();
+  });
+
+  it('with a gym saved, starts with "My gym only" on and leaves out what the gym lacks until it is turned off', async () => {
+    await AsyncStorage.setItem(
+      'gym',
+      JSON.stringify({ equipment: ['smith_machine'], updatedAt: '2026-12-11T00:00:00.000Z' })
+    );
+
+    await render(<ExercisePicker onSelect={jest.fn()} onCancel={jest.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('My gym only')).toBeOnTheScreen();
+    });
+    expect(screen.getByLabelText('My gym only').props.value).toBe(true);
+    expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
+    expect(screen.queryByText('Calibrated Exercise')).not.toBeOnTheScreen();
+
+    await fireEvent(screen.getByLabelText('My gym only'), 'valueChange', false);
+
+    expect(screen.getByText('Calibrated Exercise')).toBeOnTheScreen();
+    expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
   });
 });

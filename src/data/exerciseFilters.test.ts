@@ -57,6 +57,63 @@ describe('applyExerciseFilters', () => {
   });
 });
 
+describe('applyExerciseFilters with a gym', () => {
+  const pushUp = exercise('push-up', ['chest'], ['triceps'], ['bodyweight']);
+  const plank = exercise('plank', ['core'], [], ['none']);
+  const withGear = [...all, pushUp, plank];
+  // What a gym with only a machine and dumbbells makes available, including what needs no gear.
+  const machineAndDumbbells: ReadonlySet<string> = new Set(['machine', 'dumbbell', 'bodyweight', 'none']);
+
+  it('starts with gymOnly on', () => {
+    expect(EMPTY_FILTERS.gymOnly).toBe(true);
+  });
+
+  it('with gymOnly on, keeps only exercises whose equipment the gym has, in the same order', () => {
+    expect(ids(applyExerciseFilters(withGear, EMPTY_FILTERS, machineAndDumbbells))).toEqual([
+      'leg-curl',
+      'dumbbell-curl',
+      'push-up',
+      'plank',
+    ]);
+  });
+
+  it('with gymOnly off, keeps everything', () => {
+    expect(ids(applyExerciseFilters(withGear, filters({ gymOnly: false }), machineAndDumbbells))).toEqual(
+      ids(withGear)
+    );
+  });
+
+  it('narrows nothing when there is no gym, even with gymOnly on', () => {
+    expect(ids(applyExerciseFilters(withGear, EMPTY_FILTERS, null))).toEqual(ids(withGear));
+    expect(ids(applyExerciseFilters(withGear, EMPTY_FILTERS))).toEqual(ids(withGear));
+  });
+
+  it("needs every piece of an exercise's equipment to be in the gym", () => {
+    const barbellAndDumbbell = exercise('bench-press', ['chest'], [], ['barbell', 'dumbbell']);
+
+    expect(ids(applyExerciseFilters([barbellAndDumbbell, curl], EMPTY_FILTERS, machineAndDumbbells))).toEqual([
+      'dumbbell-curl',
+    ]);
+  });
+
+  it('combines with the equipment filter, which narrows within the gym', () => {
+    const equipment = new Set(['dumbbell', 'barbell']);
+
+    expect(ids(applyExerciseFilters(withGear, filters({ equipment }), machineAndDumbbells))).toEqual(['dumbbell-curl']);
+    expect(ids(applyExerciseFilters(withGear, filters({ equipment, gymOnly: false }), machineAndDumbbells))).toEqual([
+      'back-squat',
+      'hip-thrust',
+      'dumbbell-curl',
+    ]);
+  });
+
+  it('keeps the target muscle split when narrowing to the gym', () => {
+    const result = applyExerciseFilters(withGear, filters({ muscleGroups: new Set(['hamstrings']) }), machineAndDumbbells);
+
+    expect(ids(result)).toEqual(['leg-curl']);
+  });
+});
+
 describe('sortByMuscleCountDesc', () => {
   it('orders by total muscles worked, most first, keeping ties in their original order', () => {
     expect(ids(sortByMuscleCountDesc([curl, hipThrust, legCurl, squat]))).toEqual([

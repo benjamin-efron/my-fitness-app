@@ -10,6 +10,8 @@ import { EMPTY_FILTERS, applyExerciseFilters, sortByMuscleCountDesc } from '@/da
 import type { ExerciseFilters } from '@/data/exerciseFilters';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
+import { availableEquipment } from '@/data/gym';
+import { getGym } from '@/data/gymStorage';
 import { CalibrationCoverage } from '@/muscleGroupTiers';
 import type { MuscleGroup } from '@/muscleGroupTiers';
 
@@ -24,15 +26,16 @@ import type { MuscleGroup } from '@/muscleGroupTiers';
  * group picked in its sheet becomes the list's only muscle group filter.
  * Rendering itself ("how to render it") is `ExerciseList`, which only
  * ever sees the already-filtered/sorted list — it stays unaware that
- * filtering exists. The equipment filter is transient/derived only —
- * per spec.md's non-goals, there's no persisted record of what
- * equipment the user actually owns.
+ * filtering exists. The equipment filter is transient/derived only;
+ * the equipment the user actually has is the saved gym (see
+ * `openspec/specs/my-gym/spec.md`), which "My gym only" narrows to.
  */
 export default function CalibrateList() {
   const [exercises] = useState<Exercise[]>(() => sortByMuscleCountDesc(loadExercises()));
   const [calibratedIds, setCalibratedIds] = useState<ReadonlySet<string>>(new Set());
   const [hideCalibrated, setHideCalibrated] = useState(false);
   const [filters, setFilters] = useState<ExerciseFilters>(EMPTY_FILTERS);
+  const [gymEquipment, setGymEquipment] = useState<ReadonlySet<string> | null | undefined>(undefined);
 
   // `useFocusEffect` (not a plain `useEffect`) is required here: the
   // root layout's Stack keeps this screen mounted (not unmounted)
@@ -42,22 +45,28 @@ export default function CalibrateList() {
   // calibrated *before* the user entered the calibration flow. Focus
   // fires on every return to this screen regardless of `exercises`'s
   // (stable) identity, so this re-queries AsyncStorage each time the
-  // list becomes visible again — including right after a save.
+  // list becomes visible again — including right after a save. The gym
+  // is read here too, so one saved on the My Gym screen takes effect on
+  // return, and set in the same update. Until the first read finishes,
+  // `gymEquipment` is `undefined` and the list is empty, so it never shows
+  // every exercise and then narrows; on later visits the last value stays.
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
 
-      async function loadCalibrationStatus() {
-        const entries = await Promise.all(
-          exercises.map(async (exercise) => [exercise.id, await isCalibrated(exercise.id)] as const)
-        );
+      async function loadCalibrationStatusAndGym() {
+        const [entries, gym] = await Promise.all([
+          Promise.all(exercises.map(async (exercise) => [exercise.id, await isCalibrated(exercise.id)] as const)),
+          getGym(),
+        ]);
 
         if (!cancelled) {
           setCalibratedIds(new Set(entries.filter(([, calibrated]) => calibrated).map(([id]) => id)));
+          setGymEquipment(gym ? availableEquipment(gym) : null);
         }
       }
 
-      loadCalibrationStatus();
+      loadCalibrationStatusAndGym();
 
       return () => {
         cancelled = true;
@@ -68,9 +77,9 @@ export default function CalibrateList() {
   // Exactly the picked group, replacing any groups already selected, with
   // direct matches first, since filling a gap means calibrating an exercise
   // that works the group directly. The search is cleared, because leftover
-  // text could hide the group's exercises with no hint why. Equipment and
-  // hide-calibrated stay as they were: both still fit "what can I calibrate
-  // next".
+  // text could hide the group's exercises with no hint why. Equipment,
+  // hide-calibrated and "My gym only" stay as they were: they all still fit
+  // "what can I calibrate next".
   function showGroup(muscleGroup: MuscleGroup) {
     setFilters((current) => ({
       ...current,
@@ -85,17 +94,22 @@ export default function CalibrateList() {
   // single-target split inside `applyExerciseFilters`.
   const visibleExercises = useMemo(
     () =>
-      applyExerciseFilters(exercises, filters).filter(
+      (gymEquipment === undefined ? ([] as Exercise[]) : applyExerciseFilters(exercises, filters, gymEquipment)).filter(
         (exercise) => !(hideCalibrated && calibratedIds.has(exercise.id))
       ),
-    [exercises, filters, hideCalibrated, calibratedIds]
+    [exercises, filters, gymEquipment, hideCalibrated, calibratedIds]
   );
 
   return (
     <View style={styles.container}>
       <View style={styles.controls}>
         <CalibrationCoverage calibratedIds={calibratedIds} exercises={exercises} onShowGroup={showGroup} />
-        <ExerciseFilterControls exercises={exercises} filters={filters} onChange={setFilters}>
+        <ExerciseFilterControls
+          exercises={exercises}
+          filters={filters}
+          onChange={setFilters}
+          hasGym={gymEquipment != null}
+        >
           <View style={styles.toggleRow}>
             <Text style={styles.toggleLabel}>Hide calibrated</Text>
             <Switch accessibilityLabel="Hide calibrated" value={hideCalibrated} onValueChange={setHideCalibrated} />

@@ -8,7 +8,7 @@ Out of scope, and constraining future changes until a change says otherwise:
 
 - No calibration history. Only the latest result per exercise is kept.
 - No per-muscle-group color coding. Muscle display is a two-level primary/secondary distinction only.
-- No persisted equipment inventory. The equipment filter is transient and derived from the exercise database; tracking owned equipment is the separate, unbuilt "My Gym" idea.
+- No equipment inventory here. The equipment filter is transient and derived from the exercise database; the equipment the user has is saved by `my-gym`, which adds the "My gym only" filter to this list.
 - No weight unit picker. Pounds are the only unit.
 - No ranking or selection of exercises for a program. This capability only captures and stores data.
 - iOS only.
@@ -166,7 +166,7 @@ The list SHALL provide a multi-select equipment filter whose options are every d
 
 ### Requirement: Filters combine and are transient
 
-Search, hide-calibrated, the muscle group filter, and the equipment filter SHALL all apply together, so an exercise is listed only if it passes every active one. All of this state is in-memory screen state and MUST NOT be written to storage.
+Search, hide-calibrated, the muscle group filter, the equipment filter and, while a gym is saved, "My gym only" (see `my-gym`) SHALL all apply together, so an exercise is listed only if it passes every active one. All of this state is in-memory screen state and MUST NOT be written to storage. The saved gym itself belongs to `my-gym`; only whether "My gym only" is on is screen state here.
 
 #### Scenario: Muscle and equipment filters together
 
@@ -220,7 +220,7 @@ The calibration list and the Program Builder exercise picker SHALL share these c
 
 ### Requirement: Muscle group coverage on the list
 
-The `/calibrate` screen SHALL show the calibration coverage summary (see `muscle-group-tiers`) above the search field and filters, for the exercises calibrated at the moment, so it stays current with the list's calibration status each time the screen gains focus. Tapping it opens the coverage sheet. Tapping a group's "Show exercises" button in the sheet SHALL set the muscle group filter to exactly that group, replacing any groups already selected, clear the search text, and turn "Secondary matches first" off, leaving the equipment filter and "Hide calibrated" as they were. The list then shows that group's exercises with the target muscle group sort, direct matches first. Clearing the search keeps leftover text from hiding the group's exercises.
+The `/calibrate` screen SHALL show the calibration coverage summary (see `muscle-group-tiers`) above the search field and filters, for the exercises calibrated at the moment, so it stays current with the list's calibration status each time the screen gains focus. The summary counts every calibrated exercise, whether or not the list currently shows it. Tapping it opens the coverage sheet. Tapping a group's "Show exercises" button in the sheet SHALL set the muscle group filter to exactly that group, replacing any groups already selected, clear the search text, and turn "Secondary matches first" off, leaving the equipment filter, "Hide calibrated" and "My gym only" as they were. The list then shows that group's exercises with the target muscle group sort, direct matches first. Clearing the search keeps leftover text from hiding the group's exercises.
 
 #### Scenario: Coverage follows calibrations
 
@@ -236,6 +236,11 @@ The `/calibrate` screen SHALL show the calibration coverage summary (see `muscle
 
 - **WHEN** `glutes` is selected with "Secondary matches first" on and a search that matches none of its exercises, and the user taps "Show Glutes exercises" in the coverage sheet
 - **THEN** the search is cleared, "Secondary matches first" is off, and the glutes exercises are listed with direct matches first
+
+#### Scenario: My gym only when filtering from the sheet
+
+- **WHEN** a gym is saved, "My gym only" is off, and the user taps "Show Forearms exercises" in the coverage sheet
+- **THEN** "My gym only" is still off, and the forearms exercises the gym can't do are listed
 
 ### Requirement: Calibration form
 

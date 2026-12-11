@@ -1,0 +1,220 @@
+import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { colors, typography } from '@/constants/theme';
+import { displayName } from '@/data/displayNames';
+import { toggleInSet } from '@/data/exerciseFilters';
+import { getGymEquipmentOptions } from '@/data/exerciseOptions';
+import { loadExercises } from '@/data/exercises';
+import { ALWAYS_AVAILABLE_EQUIPMENT } from '@/data/gym';
+import { getGym, saveGym } from '@/data/gymStorage';
+
+const ALWAYS_INCLUDED_TEXT = `Always included: ${ALWAYS_AVAILABLE_EQUIPMENT.map(displayName)
+  .sort((a, b) => a.localeCompare(b, 'en'))
+  .join(', ')}`;
+
+/**
+ * `/gym` — what equipment the user has. One tick row per kind of
+ * equipment in the exercise database, except what needs no gear, which
+ * every gym has. Ticks are saved only by "Save my gym", because saving is
+ * what sets a gym up: a gym with nothing ticked is a real choice, and
+ * leaving without saving changes nothing. Once saved, the exercise lists
+ * offer "My gym only" (see `openspec/specs/my-gym/spec.md`).
+ */
+export default function MyGymScreen() {
+  const [options] = useState<string[]>(() => getGymEquipmentOptions(loadExercises()));
+  // `null` until the saved gym has been read, so Save can't overwrite it first.
+  const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
+  const [setUp, setSetUp] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      const gym = await getGym();
+      if (!cancelled) {
+        setSetUp(gym !== null);
+        setTicked(new Set(gym?.equipment ?? []));
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (ticked === null) {
+    return <View style={styles.screen} />;
+  }
+
+  const current = ticked;
+  const allTicked = options.every((option) => current.has(option));
+  const anyTicked = options.some((option) => current.has(option));
+
+  async function save() {
+    setSaving(true);
+    try {
+      await saveGym(options.filter((option) => current.has(option)));
+    } catch {
+      // Nothing was saved, so the screen stays open and Save can be tried again.
+      setSaving(false);
+      return;
+    }
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  }
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Text style={styles.body}>
+        Tick the equipment you can use. Exercise lists then offer only what you can do here.
+      </Text>
+      {!setUp && <Text style={styles.notice}>Not set up yet, so exercise lists show every exercise.</Text>}
+      <Text style={styles.muted}>{ALWAYS_INCLUDED_TEXT}</Text>
+
+      <View style={styles.actions}>
+        {!allTicked && (
+          <Pressable
+            onPress={() => setTicked(new Set(options))}
+            accessibilityRole="button"
+            accessibilityLabel="Select all"
+            hitSlop={8}
+          >
+            <Text style={styles.actionText}>Select all</Text>
+          </Pressable>
+        )}
+        {anyTicked && (
+          <Pressable
+            onPress={() => setTicked(new Set())}
+            accessibilityRole="button"
+            accessibilityLabel="Clear all"
+            hitSlop={8}
+          >
+            <Text style={styles.actionText}>Clear all</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <View style={styles.card}>
+        {options.map((option, index) => {
+          const checked = current.has(option);
+          const name = displayName(option);
+          return (
+            <Pressable
+              key={option}
+              onPress={() => setTicked((previous) => (previous ? toggleInSet(previous, option) : previous))}
+              accessibilityRole="checkbox"
+              accessibilityLabel={name}
+              aria-checked={checked}
+              style={[styles.row, index > 0 && styles.rowDivider]}
+            >
+              <Text style={styles.rowText}>{name}</Text>
+              <View style={[styles.box, checked && styles.boxChecked]}>
+                {checked && <Text style={styles.tick}>✓</Text>}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Pressable
+        onPress={save}
+        disabled={saving}
+        accessibilityRole="button"
+        accessibilityLabel="Save my gym"
+        accessibilityState={{ disabled: saving }}
+        style={styles.primaryButton}
+      >
+        <Text style={styles.primaryButtonText}>Save my gym</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    padding: 16,
+    gap: 12,
+  },
+  body: {
+    ...typography.label,
+    color: colors.text,
+  },
+  notice: {
+    ...typography.label,
+    color: colors.warning,
+  },
+  muted: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 20,
+  },
+  actionText: {
+    ...typography.label,
+    color: colors.text,
+    fontWeight: '600',
+  },
+  card: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+  },
+  rowDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.filterChip.background,
+  },
+  rowText: {
+    fontSize: 16,
+    color: colors.text,
+  },
+  box: {
+    width: 26,
+    height: 26,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.filterChip.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxChecked: {
+    backgroundColor: colors.filterChip.backgroundSelected,
+    borderColor: colors.filterChip.backgroundSelected,
+  },
+  tick: {
+    ...typography.badge,
+    color: colors.filterChip.textSelected,
+  },
+  primaryButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.text,
+    borderRadius: 10,
+    paddingVertical: 14,
+  },
+  primaryButtonText: {
+    ...typography.label,
+    color: colors.cardBackground,
+    fontWeight: '600',
+  },
+});

@@ -34,9 +34,9 @@ const exercises: Exercise[] = [
 ];
 
 /** Holds the filter state the way a screen does, so taps change what's shown. */
-function Harness() {
+function Harness({ hasGym = false }: { hasGym?: boolean }) {
   const [filters, setFilters] = useState<ExerciseFilters>(EMPTY_FILTERS);
-  return <ExerciseFilterControls exercises={exercises} filters={filters} onChange={setFilters} />;
+  return <ExerciseFilterControls exercises={exercises} filters={filters} onChange={setFilters} hasGym={hasGym} />;
 }
 
 const musclesButton = () => screen.getByRole('button', { name: 'Muscles' });
@@ -205,5 +205,21 @@ describe('ExerciseFilterControls', () => {
     await fireEvent.press(screen.getByLabelText('Filter by Lats'));
 
     expect(screen.queryByLabelText('Secondary matches first')).not.toBeOnTheScreen();
+  });
+
+  it('shows no "My gym only" switch when the screen has no gym', async () => {
+    await render(<Harness />);
+
+    expect(screen.queryByLabelText('My gym only')).not.toBeOnTheScreen();
+  });
+
+  it('shows "My gym only", on, when the screen has a gym, and switching it changes the filters', async () => {
+    await render(<Harness hasGym />);
+
+    expect(screen.getByLabelText('My gym only').props.value).toBe(true);
+
+    await fireEvent(screen.getByLabelText('My gym only'), 'valueChange', false);
+
+    expect(screen.getByLabelText('My gym only').props.value).toBe(false);
   });
 });

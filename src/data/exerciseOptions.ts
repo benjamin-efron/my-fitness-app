@@ -1,5 +1,6 @@
 import { displayName } from './displayNames';
 import type { Exercise } from './exercises';
+import { needsNoGear } from './gym';
 import { MUSCLE_GROUPS } from '@/muscleGroupTiers';
 
 /**
@@ -45,4 +46,13 @@ export function getEquipmentOptions(exercises: Exercise[]): string[] {
   }
 
   return Array.from(options).sort((a, b) => displayName(a).localeCompare(displayName(b), 'en'));
+}
+
+/**
+ * The equipment the My Gym screen offers to tick: every equipment option
+ * except what needs no gear, which every gym has. Same order as the
+ * Equipment filter.
+ */
+export function getGymEquipmentOptions(exercises: Exercise[]): string[] {
+  return getEquipmentOptions(exercises).filter((equipment) => !needsNoGear(equipment));
 }

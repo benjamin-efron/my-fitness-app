@@ -9,6 +9,8 @@ import { EMPTY_FILTERS, applyExerciseFilters } from '@/data/exerciseFilters';
 import type { ExerciseFilters } from '@/data/exerciseFilters';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
+import { availableEquipment } from '@/data/gym';
+import { getGym } from '@/data/gymStorage';
 
 type Props = {
   /** Exercises already in the program, marked "In program" on their cards. */
@@ -21,8 +23,10 @@ type Props = {
  * The Program Builder exercise picker: the same cards as `/calibrate`,
  * in database order, with the same search and filters
  * (`ExerciseFilterControls`) plus its own "Calibrated only" toggle (off
- * by default, so the full database is browsable). Every listed exercise
- * stays selectable whatever the toggle says. Exercises already in the
+ * by default, so the full database is browsable). With a gym saved, "My
+ * gym only" narrows it to what the gym can do, on each time the picker
+ * opens. Every listed exercise stays selectable whatever the toggles
+ * say. Exercises already in the
  * program carry an "In program" badge; what selecting one does is up to
  * the editor (it opens that entry's edit form rather than adding it
  * twice). Cancel returns to the editor without choosing anything.
@@ -31,28 +35,34 @@ type Props = {
  * wherever it's presented (unlike `/calibrate`, which stays mounted
  * under a persistent Stack and so needs `useFocusEffect` to refresh on
  * return), so a mount-time effect is enough to resolve calibration
- * status, and its filters start cleared each time it opens.
+ * status and read the gym, and its filters start cleared each time it opens.
  */
 export function ExercisePicker({ inProgramIds, onSelect, onCancel }: Props) {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
   const [calibratedIds, setCalibratedIds] = useState<ReadonlySet<string>>(new Set());
   const [calibratedOnly, setCalibratedOnly] = useState(false);
   const [filters, setFilters] = useState<ExerciseFilters>(EMPTY_FILTERS);
+  const [gymEquipment, setGymEquipment] = useState<ReadonlySet<string> | null | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadCalibrationStatus() {
-      const entries = await Promise.all(
-        exercises.map(async (exercise) => [exercise.id, await isCalibrated(exercise.id)] as const)
-      );
+    // The gym is read with calibration status and both are set together.
+    // Until then `gymEquipment` is `undefined` and the list is empty, so it
+    // never shows every exercise for a moment and then narrows.
+    async function loadCalibrationStatusAndGym() {
+      const [entries, gym] = await Promise.all([
+        Promise.all(exercises.map(async (exercise) => [exercise.id, await isCalibrated(exercise.id)] as const)),
+        getGym(),
+      ]);
 
       if (!cancelled) {
         setCalibratedIds(new Set(entries.filter(([, calibrated]) => calibrated).map(([id]) => id)));
+        setGymEquipment(gym ? availableEquipment(gym) : null);
       }
     }
 
-    loadCalibrationStatus();
+    loadCalibrationStatusAndGym();
 
     return () => {
       cancelled = true;
@@ -61,10 +71,10 @@ export function ExercisePicker({ inProgramIds, onSelect, onCancel }: Props) {
 
   const visibleExercises = useMemo(
     () =>
-      applyExerciseFilters(exercises, filters).filter(
+      (gymEquipment === undefined ? ([] as Exercise[]) : applyExerciseFilters(exercises, filters, gymEquipment)).filter(
         (exercise) => !calibratedOnly || calibratedIds.has(exercise.id)
       ),
-    [exercises, filters, calibratedOnly, calibratedIds]
+    [exercises, filters, gymEquipment, calibratedOnly, calibratedIds]
   );
 
   return (
@@ -75,7 +85,12 @@ export function ExercisePicker({ inProgramIds, onSelect, onCancel }: Props) {
           <Text style={styles.cancelText}>Cancel</Text>
         </Pressable>
       </View>
-      <ExerciseFilterControls exercises={exercises} filters={filters} onChange={setFilters}>
+      <ExerciseFilterControls
+        exercises={exercises}
+        filters={filters}
+        onChange={setFilters}
+        hasGym={gymEquipment != null}
+      >
         <View style={styles.toggleRow}>
           <Text style={styles.toggleLabel}>Calibrated only</Text>
           <Switch accessibilityLabel="Calibrated only" value={calibratedOnly} onValueChange={setCalibratedOnly} />

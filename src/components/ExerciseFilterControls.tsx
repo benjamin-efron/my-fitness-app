@@ -14,7 +14,13 @@ type Props = {
   exercises: Exercise[];
   filters: ExerciseFilters;
   onChange: (filters: ExerciseFilters) => void;
-  /** A screen's own toggle (such as "Hide calibrated"), shown right under the search field. */
+  /**
+   * Whether a gym is saved. With one, a "My gym only" switch for
+   * `filters.gymOnly` sits under the search field, above the screen's own
+   * toggle; without one it isn't shown, since there's nothing to narrow to.
+   */
+  hasGym?: boolean;
+  /** A screen's own toggle (such as "Hide calibrated"), shown under the search field. */
   children?: ReactNode;
 };
 
@@ -63,7 +69,7 @@ function withSelection(filters: ExerciseFilters, key: PanelKey, selection: Reado
  * Which panel is open is this component's own state: it's how the
  * controls look, not what they filter, so screens don't need it.
  */
-export function ExerciseFilterControls({ exercises, filters, onChange, children }: Props) {
+export function ExerciseFilterControls({ exercises, filters, onChange, hasGym = false, children }: Props) {
   const [openPanel, setOpenPanel] = useState<PanelKey | null>(null);
 
   const panels = useMemo<Panel[]>(
@@ -98,6 +104,16 @@ export function ExerciseFilterControls({ exercises, filters, onChange, children 
         clearButtonMode="while-editing"
         accessibilityLabel="Search exercises"
       />
+      {hasGym && (
+        <View style={styles.toggleRow}>
+          <Text style={styles.toggleLabel}>My gym only</Text>
+          <Switch
+            accessibilityLabel="My gym only"
+            value={filters.gymOnly}
+            onValueChange={(gymOnly) => onChange({ ...filters, gymOnly })}
+          />
+        </View>
+      )}
       {children}
       <View style={styles.buttonRow}>
         {panels.map((panel) => {
