@@ -1,6 +1,6 @@
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import type { Program } from '@/data/programStorage';
-import type { Workout } from '@/data/workout';
+import type { FinishedWorkout, Workout, WorkoutExercise } from '@/data/workout';
 
 /** Saved data to start the app with, by storage key. Typed, so it can't drift from what the app really saves. */
 
@@ -114,4 +114,57 @@ const workoutInProgress: Workout = {
 export const workoutSampleData: Record<string, unknown> = {
   ...splitSampleData,
   currentWorkout: workoutInProgress,
+};
+
+/** One exercise of a finished workout, with its sets all at one weight (`null` for none). */
+function done(
+  exerciseId: string,
+  name: string,
+  plannedSets: number,
+  weight: number | null,
+  reps: number[]
+): WorkoutExercise {
+  return {
+    exerciseId,
+    name,
+    plannedSets,
+    plannedReps: reps[0] ?? 10,
+    plannedWeight: weight,
+    weight,
+    sets: reps.map((count) => ({ reps: count, weight })),
+  };
+}
+
+/** A finished workout of one of the split program's days, done at 18:00 UTC on `date`, which is the same day in the Americas and Europe. */
+function finishedOn(date: string, dayNumber: number, exercises: WorkoutExercise[]): FinishedWorkout {
+  return { dayNumber, startedAt: `${date}T18:00:00.000Z`, finishedAt: `${date}T19:00:00.000Z`, exercises };
+}
+
+const benchPress = (reps: number[]) => done('barbell_bench_press', 'Barbell Bench Press', 3, 135, reps);
+const backSquat = (reps: number[]) => done('barbell_back_squat', 'Barbell Back Squat', 3, 185, reps);
+const pullUp = (reps: number[]) => done('pull_up', 'Pull-Up', 4, null, reps);
+const romanianDeadlift = (reps: number[]) => done('romanian_deadlift', 'Romanian Deadlift', 2, 135, reps);
+
+/**
+ * The time History screenshots are taken at: Thursday, December 10, 2026,
+ * so the newest sample week is the current one.
+ */
+export const historyNow = '2026-12-10T20:00:00.000Z';
+
+/**
+ * Six finished workouts over four weeks, as of `historyNow`: two so far this
+ * week (Monday and Wednesday), none the week before, three the week before
+ * that (Monday, Wednesday and Friday, one short on Romanian Deadlift), and
+ * one the first week with Back Squat skipped.
+ */
+export const historySampleData: Record<string, unknown> = {
+  ...splitSampleData,
+  workouts: [
+    finishedOn('2026-11-17', 1, [benchPress([9, 9]), backSquat([])]),
+    finishedOn('2026-11-23', 1, [benchPress([9, 9, 8]), backSquat([10, 10, 9])]),
+    finishedOn('2026-11-25', 2, [pullUp([8, 8, 7, 6]), romanianDeadlift([10])]),
+    finishedOn('2026-11-27', 3, [benchPress([9, 9, 9]), backSquat([10, 9])]),
+    finishedOn('2026-12-07', 1, [benchPress([9, 9, 8]), backSquat([10, 10, 10])]),
+    finishedOn('2026-12-09', 2, [pullUp([8, 8, 8, 7]), romanianDeadlift([10, 10])]),
+  ],
 };
