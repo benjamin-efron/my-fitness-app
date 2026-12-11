@@ -1,5 +1,6 @@
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import type { Program } from '@/data/programStorage';
+import type { Workout } from '@/data/workout';
 
 /** Saved data to start the app with, by storage key. Typed, so it can't drift from what the app really saves. */
 
@@ -74,4 +75,43 @@ export const coverageSampleData: Record<string, unknown> = {
   'calibration:pull_up': calibrated('pull_up', 8, 0),
   'calibration:barbell_back_squat': calibrated('barbell_back_squat', 10, 185),
   'calibration:romanian_deadlift': calibrated('romanian_deadlift', 10, 135),
+};
+
+/**
+ * Day 1 of the split program, half done: Bench Press has all three sets,
+ * the last at a heavier weight, and Back Squat has one of three.
+ */
+const workoutInProgress: Workout = {
+  dayNumber: 1,
+  startedAt: '2026-01-05T17:30:00.000Z',
+  exercises: [
+    {
+      exerciseId: 'barbell_bench_press',
+      name: 'Barbell Bench Press',
+      plannedSets: 3,
+      plannedReps: 9,
+      plannedWeight: 135,
+      weight: 140,
+      sets: [
+        { reps: 9, weight: 135 },
+        { reps: 9, weight: 135 },
+        { reps: 8, weight: 140 },
+      ],
+    },
+    {
+      exerciseId: 'barbell_back_squat',
+      name: 'Barbell Back Squat',
+      plannedSets: 3,
+      plannedReps: 10,
+      plannedWeight: 185,
+      weight: 185,
+      sets: [{ reps: 10, weight: 185 }],
+    },
+  ],
+};
+
+/** The split program with an unfinished workout, as if the app was closed mid-workout. */
+export const workoutSampleData: Record<string, unknown> = {
+  ...splitSampleData,
+  currentWorkout: workoutInProgress,
 };
