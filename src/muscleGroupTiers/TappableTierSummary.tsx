@@ -40,7 +40,7 @@ export function TappableTierSummary({ tiers, proposedDeltas, pool, exercises }: 
         onPress={openDrillIn}
         accessibilityRole="button"
         accessibilityLabel="Show muscle group details"
-        style={({ pressed }) => pressed && styles.pressed}
+        style={({ pressed }) => (pressed ? styles.pressed : undefined)}
       >
         <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />
       </Pressable>
