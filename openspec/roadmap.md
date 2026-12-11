@@ -22,25 +22,15 @@ A personal strength training app for one person, on iOS, with everything stored 
 - **Using it mid-workout should take almost no effort.** Prefer a tap over typing, sensible defaults over questions, and few screens.
 - **Every finished flow starts from the home screen.** Once a feature can be used, the home screen links to it.
 
-Built so far: exercise calibration with muscle group coverage, the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in, and the workout tracker.
+Built so far: exercise calibration with muscle group coverage, the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in, the workout tracker, and history.
 
-## 1. History
-
-**Delegate**
-
-Answer two questions at a glance: how often am I working out, and how much am I doing each week?
-
-- The days I worked out.
-- For each week, the tier each muscle group reached, based on the sets actually done. Use the muscle group bars and drill-in (`src/muscleGroupTiers/`).
-- Add History to the home screen once it works.
-
-## 2. My Gym
+## 1. My Gym
 
 **Delegate**
 
 Record what equipment is available, and use it to narrow exercise lists to what can actually be done. Still rough.
 
-## 3. Flexible weeks
+## 2. Flexible weeks
 
 **Delegate**
 
