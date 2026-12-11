@@ -6,7 +6,7 @@
  * `openspec/specs/muscle-group-tiers/spec.md`.
  */
 export { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS } from './tiers';
-export type { MuscleGroup, MuscleGroupTier, ProposedDelta } from './tiers';
+export type { MuscleGroup, MuscleGroupTier, ProposedDelta, WeeklySets } from './tiers';
 export { drillInRows } from './drillIn';
 export type { DrillInRow, DrillInSource } from './drillIn';
 export { coverageRows } from './coverage';

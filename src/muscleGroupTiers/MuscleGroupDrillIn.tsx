@@ -4,18 +4,25 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { drillInRows } from './drillIn';
 import type { DrillInRow, DrillInSource } from './drillIn';
 import { TierBar } from './TierBar';
+import type { WeeklySets } from './tiers';
 import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
 import type { Exercise } from '@/data/exercises';
-import type { ProgramExerciseTarget } from '@/data/programStorage';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
-  /** The program the drill-in describes. */
-  pool: ProgramExerciseTarget[];
+  /** The program the drill-in describes, or any other weekly sets, such as a week of logged workouts. */
+  pool: WeeklySets[];
   exercises: Exercise[];
+  /** The sheet's title. Defaults to "Muscle groups". */
+  title?: string;
+  /** What a group nothing in `pool` works reads. Defaults to the program's wording. */
+  nothingText?: string;
 };
+
+const DEFAULT_TITLE = 'Muscle groups';
+const DEFAULT_NOTHING_TEXT = 'Nothing in your program works this yet.';
 
 /**
  * Rounds to two decimals. Part sets come from discounted indirect sets and
@@ -60,7 +67,7 @@ function sourceLine(source: DrillInSource): string {
   return source.indirect ? `${line} · indirect` : line;
 }
 
-function DrillInRowView({ row }: { row: DrillInRow }) {
+function DrillInRowView({ row, nothingText }: { row: DrillInRow; nothingText: string }) {
   return (
     <View style={styles.row} testID={`drill-in-row-${row.muscleGroup}`}>
       <View style={styles.rowHeader}>
@@ -71,7 +78,7 @@ function DrillInRowView({ row }: { row: DrillInRow }) {
       <Text style={styles.detail}>{effectiveLine(row)}</Text>
       <Text style={styles.detail}>{nextTierLine(row)}</Text>
       {row.sources.length === 0 ? (
-        <Text style={styles.nothing}>Nothing in your program works this yet.</Text>
+        <Text style={styles.nothing}>{nothingText}</Text>
       ) : (
         row.sources.map((source, index) => (
           // Keyed by position, which stays unique even if a pool ever lists an exercise twice.
@@ -93,7 +100,14 @@ function DrillInRowView({ row }: { row: DrillInRow }) {
  * swipe down, which iOS reports as `onRequestClose`. Usually shown through
  * `TappableTierSummary`, which owns `visible`.
  */
-export function MuscleGroupDrillIn({ visible, onClose, pool, exercises }: Props) {
+export function MuscleGroupDrillIn({
+  visible,
+  onClose,
+  pool,
+  exercises,
+  title = DEFAULT_TITLE,
+  nothingText = DEFAULT_NOTHING_TEXT,
+}: Props) {
   const rows = useMemo(() => drillInRows(pool, exercises), [pool, exercises]);
 
   return (
@@ -106,7 +120,7 @@ export function MuscleGroupDrillIn({ visible, onClose, pool, exercises }: Props)
     >
       <View style={styles.sheet}>
         <View style={styles.header}>
-          <Text style={styles.title}>Muscle groups</Text>
+          <Text style={styles.title}>{title}</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Done" hitSlop={8}>
             <Text style={styles.done}>Done</Text>
           </Pressable>
@@ -114,7 +128,7 @@ export function MuscleGroupDrillIn({ visible, onClose, pool, exercises }: Props)
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.summaryLine}>{noSetsLine(rows)}</Text>
           {rows.map((row) => (
-            <DrillInRowView key={row.muscleGroup} row={row} />
+            <DrillInRowView key={row.muscleGroup} row={row} nothingText={nothingText} />
           ))}
         </ScrollView>
       </View>

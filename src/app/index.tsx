@@ -5,15 +5,19 @@ import { colors, typography } from '@/constants/theme';
 
 /**
  * Home screen — entry point of the app. Links into the Workout Tracker,
- * Exercise Calibration and Program Builder. "Start workout" comes first
- * because it's the one used most; it also resumes an unfinished workout,
- * since `/workout` opens straight into one when it's saved.
+ * History, Exercise Calibration and Program Builder. "Start workout" comes
+ * first because it's the one used most; it also resumes an unfinished
+ * workout, since `/workout` opens straight into one when it's saved.
+ * History comes next, for checking how the week is going.
  */
 export default function Index() {
   return (
     <View style={styles.container}>
       <Link href="/workout" style={styles.link}>
         Start workout
+      </Link>
+      <Link href="/history" style={styles.link}>
+        History
       </Link>
       <Link href="/calibrate" style={styles.link}>
         Start Exercise Calibration

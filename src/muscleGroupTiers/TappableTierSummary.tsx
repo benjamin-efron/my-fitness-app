@@ -3,17 +3,22 @@ import { Keyboard, Pressable, StyleSheet } from 'react-native';
 
 import { MuscleGroupDrillIn } from './MuscleGroupDrillIn';
 import { MuscleGroupTierSummary } from './MuscleGroupTierSummary';
-import type { MuscleGroup, MuscleGroupTier, ProposedDelta } from './tiers';
+import type { MuscleGroup, MuscleGroupTier, ProposedDelta, WeeklySets } from './tiers';
 import type { Exercise } from '@/data/exercises';
-import type { ProgramExerciseTarget } from '@/data/programStorage';
 
 type Props = {
   /** What the bars draw. */
   tiers: MuscleGroupTier[];
   proposedDeltas?: Partial<Record<MuscleGroup, ProposedDelta>>;
   /** The program the drill-in describes, which can differ from what the bars draw (see the component's comment). */
-  pool: ProgramExerciseTarget[];
+  pool: WeeklySets[];
   exercises: Exercise[];
+  /** The button's label. Defaults to "Show muscle group details"; give each its own when a screen shows several. */
+  accessibilityLabel?: string;
+  /** The drill-in's title, passed through to `MuscleGroupDrillIn`. */
+  drillInTitle?: string;
+  /** What a group with nothing reads in the drill-in, passed through to `MuscleGroupDrillIn`. */
+  nothingText?: string;
 };
 
 /**
@@ -25,7 +30,15 @@ type Props = {
  * an unconfirmed weekly target on the bars, while its drill-in shows only
  * what's confirmed.
  */
-export function TappableTierSummary({ tiers, proposedDeltas, pool, exercises }: Props) {
+export function TappableTierSummary({
+  tiers,
+  proposedDeltas,
+  pool,
+  exercises,
+  accessibilityLabel = 'Show muscle group details',
+  drillInTitle,
+  nothingText,
+}: Props) {
   const [open, setOpen] = useState(false);
 
   function openDrillIn() {
@@ -39,12 +52,19 @@ export function TappableTierSummary({ tiers, proposedDeltas, pool, exercises }: 
       <Pressable
         onPress={openDrillIn}
         accessibilityRole="button"
-        accessibilityLabel="Show muscle group details"
+        accessibilityLabel={accessibilityLabel}
         style={({ pressed }) => (pressed ? styles.pressed : undefined)}
       >
         <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />
       </Pressable>
-      <MuscleGroupDrillIn visible={open} onClose={() => setOpen(false)} pool={pool} exercises={exercises} />
+      <MuscleGroupDrillIn
+        visible={open}
+        onClose={() => setOpen(false)}
+        pool={pool}
+        exercises={exercises}
+        title={drillInTitle}
+        nothingText={nothingText}
+      />
     </>
   );
 }

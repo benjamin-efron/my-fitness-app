@@ -1,7 +1,6 @@
 import { computeMuscleGroupTiers } from './tiers';
-import type { MuscleGroup, MuscleGroupTier } from './tiers';
+import type { MuscleGroup, MuscleGroupTier, WeeklySets } from './tiers';
 import type { Exercise } from '@/data/exercises';
-import type { ProgramExerciseTarget } from '@/data/programStorage';
 
 /** One program exercise that gives a muscle group weekly sets. */
 export type DrillInSource = {
@@ -21,7 +20,7 @@ export type DrillInRow = MuscleGroupTier & {
 
 function sourcesFor(
   muscleGroup: MuscleGroup,
-  pool: ProgramExerciseTarget[],
+  pool: WeeklySets[],
   exercisesById: Map<string, Exercise>
 ): DrillInSource[] {
   const direct: DrillInSource[] = [];
@@ -68,7 +67,7 @@ function missingAndLowFirst(a: DrillInRow, b: DrillInRow): number {
  * low come first. Same inputs as `computeMuscleGroupTiers`, so the drill-in
  * can never disagree with the bars drawn from the same pool.
  */
-export function drillInRows(pool: ProgramExerciseTarget[], exerciseDb: Exercise[]): DrillInRow[] {
+export function drillInRows(pool: WeeklySets[], exerciseDb: Exercise[]): DrillInRow[] {
   const exercisesById = new Map(exerciseDb.map((exercise) => [exercise.id, exercise]));
 
   return computeMuscleGroupTiers(pool, exerciseDb)
