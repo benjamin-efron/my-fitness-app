@@ -1,32 +1,13 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Personal iOS workout app: Expo, React Native, TypeScript. All data stays on the device.
+  Follow .claude/skills/development/SKILL.md. openspec/roadmap.md is what we want;
+  openspec/specs/ is what the app does now and can be changed.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  design:
+    - Always write this, even when the default guidance says it is optional. Keep it short for a small change.
+    - Give the reason behind each significant decision. If it reverses an earlier one, a sentence on why is enough.
+  tasks:
+    - Keep the whole change to one pull request.

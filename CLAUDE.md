@@ -6,7 +6,7 @@ A personal workout tracking app for iOS built with Expo + React Native. Targets 
 
 - **Expo SDK 54** with Expo Router (file-based routing, `src/app/` directory)
 - **React Native 0.81 / React 19**
-- **TypeScript 6**
+- **TypeScript 5.9**
 - **AsyncStorage** for all persistence (JSON blobs)
 - **react-native-reanimated** and **react-native-gesture-handler** already installed
 
@@ -43,25 +43,12 @@ Install AsyncStorage when needed:
 npx expo install @react-native-async-storage/async-storage
 ```
 
-## App Sections
+## How Development Works
 
-### 1. Exercise Calibration
-Walk through exercises from the database, perform a calibration set, and record stats per exercise:
-- Mental effort rating
-- Time taken to perform
-- Any other relevant calibration notes
-Calibration results stored in AsyncStorage keyed by exercise ID.
+Before planning, building or fixing anything, read `.claude/skills/development/SKILL.md`.
 
-### 2. Program Builder
-Build a workout program from exercises in the database — calibration isn't required, but a calibrated exercise gets its reps/weight pre-filled. Supports both create and edit flows. A program is an ordered list of exercises with sets/reps/rest targets. Stored in AsyncStorage.
-
-**Future direction — weekly flexibility (not required yet):** A program should ultimately express itself as a weekly target per muscle group rather than a rigid daily prescription. On a low-energy week, a user should be able to compress their programmed work into fewer sessions and still land at the floor of a tier; on a high-energy week, they should be able to spread extra "reach" work across sessions to push specific muscle groups into a higher tier — all without redesigning the program itself. This is planned as a near-future feature once the app has more of a working foundation. It is explicitly out of scope for the initial Program Builder pass, which fixes a specific number of sessions/week and doesn't need to model set ranges (min/max, core/reach) yet.
-
-### 3. Workout Tracker
-Execute a workout session based on the active program. Track reps, sets, weight, and time per exercise in real time. Save completed sessions to AsyncStorage.
-
-### 4. History Viewer
-Browse past workout sessions. Show basic stats and graphs of progress over time (per exercise, per session).
+- `openspec/roadmap.md`: what we want the app to become
+- `openspec/specs/`: what the app does today
 
 ## Development Approach
 
