@@ -22,35 +22,9 @@ A personal strength training app for one person, on iOS, with everything stored 
 - **Using it mid-workout should take almost no effort.** Prefer a tap over typing, sensible defaults over questions, and few screens.
 - **Every finished flow starts from the home screen.** Once a feature can be used, the home screen links to it.
 
-Built so far: exercise calibration, and the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in.
+Built so far: exercise calibration with muscle group coverage, the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in, and the workout tracker.
 
-## 1. Calibration coverage
-
-**Delegate**
-
-Before there's a program, there's no way to see what the calibrated exercises cover, so it's hard to plan a first program or know what to calibrate next. Show it on the calibration list.
-
-- A summary on the calibration list of how many of the 12 muscle groups a calibrated exercise works directly, naming the ones none does. Groups worked only as a secondary muscle count as missing, since a few compound lifts would otherwise cover nearly everything.
-- Tapping it opens a sheet like the muscle group drill-in: every muscle group, the missing ones first, with the calibrated exercises that work it directly and indirectly.
-- From a group in the sheet, one tap filters the list to that group's exercises, so the next one to calibrate is easy to find.
-- Calibration has no weekly sets, so this shows which groups are covered, not tiers. It lives in the muscle group folder beside the drill-in.
-
-## 2. Workout Tracker
-
-**Delegate**
-
-Log a workout while doing it. The first version won't be the last, so get something usable in hand and expect to change how it looks and feels.
-
-- Pick one of the program's days and see at a glance which exercises are done and which are left.
-- Track both sets and reps, and make it easy to go over or under on either.
-- Log with buttons. Because the program rarely changes, the planned numbers are a good guess: offer the planned value plus a few on either side, for sets and for reps.
-- Fill in weight from the program. Typing a value is always possible but should rarely be needed, and the keyboard shouldn't appear unless asked for.
-- Doing more, less, or only part of the plan is normal and should be just as easy to log.
-- An unfinished workout survives closing the app.
-- Saved workouts are a record of what happened. Later edits to the program must not change them.
-- Add "Start workout" to the home screen once a workout can be logged from start to finish. There's no workout flow in the app yet.
-
-## 3. History
+## 1. History
 
 **Delegate**
 
@@ -60,13 +34,13 @@ Answer two questions at a glance: how often am I working out, and how much am I 
 - For each week, the tier each muscle group reached, based on the sets actually done. Use the muscle group bars and drill-in (`src/muscleGroupTiers/`).
 - Add History to the home screen once it works.
 
-## 4. My Gym
+## 2. My Gym
 
 **Delegate**
 
 Record what equipment is available, and use it to narrow exercise lists to what can actually be done. Still rough.
 
-## 5. Flexible weeks
+## 3. Flexible weeks
 
 **Delegate**
 
