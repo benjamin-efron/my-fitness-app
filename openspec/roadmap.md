@@ -44,7 +44,11 @@ The muscle group bars give a good overall picture, but you can't tap them, so th
 - Getting back to the program being edited is one tap, and nothing in progress is lost.
 - Works from the program editor and the program overview.
 
-The bars and the drill-in will be reused in many places, so they live together in their own folder: one self-contained module that other screens import through a single entry file. That module may still know about programs for now. Reuse matters more than flexibility: don't add options that no screen uses yet, and decoupling it from the program can come later.
+Try the drill-in first as a sheet that slides up over the current screen, so closing it obviously returns you to the program with your edits intact. If that doesn't feel right, the other option is a full screen of its own with a back button.
+
+Not in the first version: showing which day of the Day Plan each group's sets fall on. Decide whether to add it after trying the first version.
+
+The bars and the drill-in will be reused in many places, so they live together in their own folder: one self-contained module that other screens import through a single entry file. This is a subfolder of the app, not a separate npm package. That module may still know about programs for now. Reuse matters more than flexibility: don't add options that no screen uses yet, and decoupling it from the program can come later.
 
 ## 3. Workout Tracker
 
@@ -88,7 +92,9 @@ On a low-energy week, fit the program into fewer sessions and still reach the bo
 Ideas that aren't ready to build:
 
 - Update the program's reps and weight when workouts consistently beat it. One good day shouldn't be enough.
-- Keep an unfinished program as a draft.
+- Keep an unfinished program as a draft. Today, swiping back out of the program editor loses unsaved changes without asking.
+- Once workouts can be logged, have the home screen show what's next, such as "Day 2 is next", instead of only a list of links.
+- Give every screen a proper title. Some headers show the route's name instead.
 - Animate a bar moving up a tier, since the jump is abrupt.
 - Improve storage. Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
 - A real visual theme, replacing the placeholder in `src/constants/theme.ts`.
