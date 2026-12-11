@@ -1,0 +1,8 @@
+expect(locator).toBeVisible() failed
+Locator: getByTestId('overview-day-3')
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toBeVisible" getByTestId('overview-day-3') with timeout 5000ms
+  - waiting for getByTestId('overview-day-3')
