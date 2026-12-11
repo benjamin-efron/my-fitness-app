@@ -22,35 +22,20 @@ A personal strength training app for one person, on iOS, with everything stored 
 - **Using it mid-workout should take almost no effort.** Prefer a tap over typing, sensible defaults over questions, and few screens.
 - **Every finished flow starts from the home screen.** Once a feature can be used, the home screen links to it.
 
-Built so far: exercise calibration, and the program builder's weekly plan and Day Plan.
+Built so far: exercise calibration, and the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in.
 
-## 1. Warmup picker
-
-**Delegate**
-
-In the program builder, the warmup list sits under the exercises already in the program, so it's hard to tell whether a warmup is in the program or not. Give warmups their own selection page, like the exercise picker, so the two are clearly separate.
-
-- The editor shows only the warmups already chosen, with a way to open the warmup page and change them.
-- Choosing warmups doesn't lose any unsaved changes to the program's exercises.
-
-## 2. Muscle group drill-in
+## 1. Calibration coverage
 
 **Delegate**
 
-The muscle group bars give a good overall picture, but you can't tap them, so there's no way to see which groups are missing or which tier each one is at. Tapping the bars opens a drill-in view that shows what the program covers and what it's missing.
+Before there's a program, there's no way to see what the calibrated exercises cover, so it's hard to plan a first program or know what to calibrate next. Show it on the calibration list.
 
-- For each muscle group, show its tier, its sets, how many more sets reach the next tier, and which exercises give it those sets.
-- Make the groups that are missing or low easy to spot first.
-- Getting back to the program being edited is one tap, and nothing in progress is lost.
-- Works from the program editor and the program overview.
+- A summary on the calibration list of how many of the 12 muscle groups have a calibrated exercise, naming the ones that don't.
+- Tapping it opens a sheet like the muscle group drill-in: every muscle group, the missing ones first, with the calibrated exercises that work it directly and indirectly.
+- From a group in the sheet, one tap filters the list to that group's exercises, so the next one to calibrate is easy to find.
+- Calibration has no weekly sets, so this shows which groups are covered, not tiers. It lives in the muscle group folder beside the drill-in.
 
-Try the drill-in first as a sheet that slides up over the current screen, so closing it obviously returns you to the program with your edits intact. If that doesn't feel right, the other option is a full screen of its own with a back button.
-
-Not in the first version: showing which day of the Day Plan each group's sets fall on. Decide whether to add it after trying the first version.
-
-The bars and the drill-in will be reused in many places, so they live together in their own folder: one self-contained module that other screens import through a single entry file. This is a subfolder of the app, not a separate npm package. That module may still know about programs for now. Reuse matters more than flexibility: don't add options that no screen uses yet, and decoupling it from the program can come later.
-
-## 3. Workout Tracker
+## 2. Workout Tracker
 
 **Delegate**
 
@@ -65,23 +50,23 @@ Log a workout while doing it. The first version won't be the last, so get someth
 - Saved workouts are a record of what happened. Later edits to the program must not change them.
 - Add "Start workout" to the home screen once a workout can be logged from start to finish. There's no workout flow in the app yet.
 
-## 4. History
+## 3. History
 
 **Delegate**
 
 Answer two questions at a glance: how often am I working out, and how much am I doing each week?
 
 - The days I worked out.
-- For each week, the tier each muscle group reached, based on the sets actually done. Use the muscle group bars and drill-in from section 2.
+- For each week, the tier each muscle group reached, based on the sets actually done. Use the muscle group bars and drill-in (`src/muscleGroupTiers/`).
 - Add History to the home screen once it works.
 
-## 5. My Gym
+## 4. My Gym
 
 **Delegate**
 
 Record what equipment is available, and use it to narrow exercise lists to what can actually be done. Still rough.
 
-## 6. Flexible weeks
+## 5. Flexible weeks
 
 **Delegate**
 
@@ -94,6 +79,8 @@ Ideas that aren't ready to build:
 - Update the program's reps and weight when workouts consistently beat it. One good day shouldn't be enough.
 - Keep an unfinished program as a draft. Today, swiping back out of the program editor loses unsaved changes without asking.
 - Once workouts can be logged, have the home screen show what's next, such as "Day 2 is next", instead of only a list of links.
+- If the muscle group drill-in's slide-up sheet doesn't feel right, try it as a full screen of its own with a back button.
+- Show in the muscle group drill-in which day of the Day Plan each group's sets fall on.
 - Give every screen a proper title. Some headers show the route's name instead.
 - Animate a bar moving up a tier, since the jump is abrupt.
 - Improve storage. Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
