@@ -1,6 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import CalibrateList from './index';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
 
 const mockPush = jest.fn();
 
@@ -111,10 +116,42 @@ async function renderSettledList() {
   });
 }
 
+/** Saves a gym holding `equipment`, as the My Gym screen would. */
+async function storeGym(equipment: string[]) {
+  await AsyncStorage.setItem('gym', JSON.stringify({ equipment, updatedAt: '2026-12-11T00:00:00.000Z' }));
+}
+
+/**
+ * Renders the list with a gym saved and waits until the gym has been read,
+ * which happens in the same update as the calibration status, so every test
+ * sees the settled list.
+ */
+async function renderSettledListWithGym() {
+  await render(<CalibrateList />);
+
+  await waitFor(() => {
+    expect(screen.getByLabelText('My gym only')).toBeOnTheScreen();
+  });
+}
+
+const ALL_NAMES = [
+  'Low Count Exercise',
+  'High Count Exercise',
+  'Calibrated Count Exercise',
+  'Target Primary Exercise',
+  'Target Secondary Exercise',
+  'Non Target Exercise',
+];
+
+function listedNames(): string[] {
+  return ALL_NAMES.filter((name) => screen.queryByText(name) !== null);
+}
+
 describe('CalibrateList', () => {
-  afterEach(() => {
+  afterEach(async () => {
     mockPush.mockClear();
     mockIsCalibrated.mockImplementation((id: string) => Promise.resolve(id === 'calibrated-exercise'));
+    await AsyncStorage.clear();
   });
 
   it('renders a card for every exercise, showing its equipment', async () => {
@@ -408,6 +445,93 @@ describe('CalibrateList', () => {
         .getAllByText(/^Target (Primary|Secondary) Exercise$/)
         .map((node) => node.props.children);
       expect(names).toEqual(['Target Primary Exercise', 'Target Secondary Exercise']);
+    });
+  });
+
+  describe('my gym', () => {
+    it('shows no "My gym only" switch and narrows nothing while no gym is saved', async () => {
+      await renderSettledList();
+
+      expect(screen.queryByLabelText('My gym only')).not.toBeOnTheScreen();
+      expect(listedNames()).toEqual(ALL_NAMES);
+    });
+
+    it('with a gym saved, starts with "My gym only" on and lists only what the gym can do, plus what needs no gear', async () => {
+      await storeGym(['kettlebell', 'cable']);
+
+      await renderSettledListWithGym();
+
+      expect(screen.getByLabelText('My gym only').props.value).toBe(true);
+      // Kettlebell, cable and bodyweight are in; barbell, dumbbell and machine are out.
+      expect(listedNames()).toEqual(['Low Count Exercise', 'Target Primary Exercise', 'Target Secondary Exercise']);
+    });
+
+    it('lists every exercise again when "My gym only" is turned off', async () => {
+      await storeGym(['kettlebell', 'cable']);
+      await renderSettledListWithGym();
+
+      await fireEvent(screen.getByLabelText('My gym only'), 'valueChange', false);
+
+      expect(listedNames()).toEqual(ALL_NAMES);
+    });
+
+    it('narrows the equipment filter within the gym, and turning the gym off adds the rest back', async () => {
+      await storeGym(['kettlebell', 'cable']);
+      await renderSettledListWithGym();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Equipment' }));
+      await fireEvent.press(screen.getByLabelText('Filter by equipment: Kettlebell'));
+      await fireEvent.press(screen.getByLabelText('Filter by equipment: Barbell'));
+
+      expect(listedNames()).toEqual(['Target Primary Exercise']);
+
+      await fireEvent(screen.getByLabelText('My gym only'), 'valueChange', false);
+
+      expect(listedNames()).toEqual(['High Count Exercise', 'Target Primary Exercise']);
+    });
+
+    it('reads the gym again when the list comes back into view', async () => {
+      await renderSettledList();
+      expect(screen.queryByLabelText('My gym only')).not.toBeOnTheScreen();
+
+      // A gym saved on the My Gym screen while this list stayed mounted underneath.
+      await storeGym(['kettlebell', 'cable']);
+      await act(async () => {
+        mockRunFocusEffect();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('My gym only')).toBeOnTheScreen();
+      });
+      expect(screen.getByLabelText('My gym only').props.value).toBe(true);
+      expect(screen.queryByText('High Count Exercise')).not.toBeOnTheScreen();
+    });
+
+    it("still counts a calibrated exercise the gym can't do in the coverage summary", async () => {
+      mockIsCalibrated.mockImplementation((id: string) => Promise.resolve(id === 'high-count'));
+      await storeGym(['kettlebell']);
+
+      await renderSettledListWithGym();
+
+      expect(screen.queryByText('High Count Exercise')).not.toBeOnTheScreen();
+      expect(
+        within(screen.getByRole('button', { name: 'Show muscle group coverage' })).getByText(
+          '2 of 12 muscle groups covered'
+        )
+      ).toBeOnTheScreen();
+    });
+
+    it('leaves "My gym only" as it was when showing a group from the coverage sheet', async () => {
+      await storeGym(['kettlebell', 'cable']);
+      await renderSettledListWithGym();
+      await fireEvent(screen.getByLabelText('My gym only'), 'valueChange', false);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group coverage' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Show Forearms exercises' }));
+
+      expect(screen.getByLabelText('My gym only').props.value).toBe(false);
+      // A machine exercise, which the gym lacks.
+      expect(screen.getByText('Non Target Exercise')).toBeOnTheScreen();
     });
   });
 });

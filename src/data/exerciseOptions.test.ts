@@ -1,4 +1,4 @@
-import { getMuscleGroupOptions, getEquipmentOptions } from './exerciseOptions';
+import { getGymEquipmentOptions, getMuscleGroupOptions, getEquipmentOptions } from './exerciseOptions';
 import type { Exercise } from './exercises';
 
 const exercise = (overrides: Partial<Exercise>): Exercise => ({
@@ -63,5 +63,21 @@ describe('option order', () => {
     ];
 
     expect(getEquipmentOptions(exercises)).toEqual(['barbell', 'ez_bar', 'kettlebell', 'none', 'smith_machine']);
+  });
+});
+
+describe('getGymEquipmentOptions', () => {
+  it('lists the equipment My Gym offers to tick: everything but what needs no gear, alphabetically by readable name', () => {
+    const exercises = [
+      exercise({ equipment: ['smith_machine'] }),
+      exercise({ equipment: ['bodyweight'] }),
+      exercise({ equipment: ['none'] }),
+      exercise({ equipment: ['machine'] }),
+      exercise({ equipment: ['ez_bar'] }),
+      exercise({ equipment: ['dumbbell'] }),
+      exercise({ equipment: ['barbell'] }),
+    ];
+
+    expect(getGymEquipmentOptions(exercises)).toEqual(['barbell', 'dumbbell', 'ez_bar', 'machine', 'smith_machine']);
   });
 });
