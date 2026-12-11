@@ -44,7 +44,7 @@ const screens: Screen[] = [
     name: 'calibrate-list-muscle-filter',
     path: '/calibrate',
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Muscles' }).click();
+      await page.getByRole('button', { name: 'Muscles', exact: true }).click();
       await page.getByRole('button', { name: 'Filter by Chest' }).click();
       await page.getByRole('button', { name: 'Filter by Triceps' }).click();
       await expect(page.getByRole('button', { name: 'Clear muscles filter' })).toBeVisible();
@@ -54,9 +54,9 @@ const screens: Screen[] = [
     name: 'calibrate-list-filters-closed',
     path: '/calibrate',
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Muscles' }).click();
+      await page.getByRole('button', { name: 'Muscles', exact: true }).click();
       await page.getByRole('button', { name: 'Filter by Glutes' }).click();
-      await page.getByRole('button', { name: 'Equipment' }).click();
+      await page.getByRole('button', { name: 'Equipment', exact: true }).click();
       await page.getByRole('button', { name: 'Filter by equipment: Dumbbell' }).click();
       await page.getByRole('button', { name: 'Close equipment filter' }).click();
       await expect(page.getByText('Secondary matches first')).toBeVisible();
@@ -114,7 +114,7 @@ const screens: Screen[] = [
     data: sampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Add exercise' }).click();
-      await page.getByRole('button', { name: 'Equipment' }).click();
+      await page.getByRole('button', { name: 'Equipment', exact: true }).click();
       await page.getByRole('button', { name: 'Filter by equipment: Barbell' }).click();
       await expect(page.getByRole('button', { name: 'Close equipment filter' })).toBeVisible();
     },

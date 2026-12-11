@@ -21,13 +21,7 @@ A personal strength training app for one person, on iOS, with everything stored 
 
 Built so far: exercise calibration, and the weekly half of the program builder.
 
-## 1. Fixes to what exists
-
-**Delegate**
-
-- The sideways-scrolling filter pills don't feel intuitive. Try something better. The calibration list and the exercise picker share one set of filter controls (`ExerciseFilterControls`), so a redesign there covers both.
-
-## 2. Day Plan
+## 1. Day Plan
 
 **Delegate**
 
@@ -39,7 +33,7 @@ Split the program's weekly sets across a chosen number of days: Day 1, Day 2, an
 
 There is a detailed earlier design in `.archive/specs/20260720-program-builder-weekly-plan/spec.md`, section 2b and "Reconciling Weekly Plan and Day Plan". Use it as a strong starting point, not a contract.
 
-## 3. Workout Tracker
+## 2. Workout Tracker
 
 **Delegate**
 
@@ -53,7 +47,7 @@ Log a workout while doing it. The first version won't be the last, so get someth
 - An unfinished workout survives closing the app.
 - Saved workouts are a record of what happened. Later edits to the program must not change them.
 
-## 4. History
+## 3. History
 
 **Delegate**
 
@@ -62,13 +56,13 @@ Answer two questions at a glance: how often am I working out, and how much am I 
 - The days I worked out.
 - For each week, the tier each muscle group reached, based on the sets actually done.
 
-## 5. My Gym
+## 4. My Gym
 
 **Delegate**
 
 Record what equipment is available, and use it to narrow exercise lists to what can actually be done. Still rough.
 
-## 6. Flexible weeks
+## 5. Flexible weeks
 
 **Delegate**
 
