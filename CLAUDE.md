@@ -16,6 +16,7 @@ Exact versions are in `package.json`.
 
 ```bash
 make start     # start the app for Expo Go: scan the QR code, or press i for the simulator
+make check     # check types, lint, tests, specs and the iOS build
 make update    # move to the newest Expo, then run every check
 ```
 

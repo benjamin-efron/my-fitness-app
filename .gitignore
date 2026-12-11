@@ -44,3 +44,6 @@ example
 
 # live git worktrees created by the EnterWorktree tool (ralph-git)
 .claude/worktrees/
+
+# Python
+__pycache__/

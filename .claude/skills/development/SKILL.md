@@ -34,23 +34,22 @@ If the `openspec` command is missing, use `npx -y @fission-ai/openspec@1.13.2`.
 
 ## When to get approval first
 
-Saved data and security are hard to undo, so those are the exceptions to all that freedom:
+Stop for approval only when:
 
-- the roadmap marks the feature **Close review**;
-- the change alters what is saved on the device or how it's read back; or
-- it adds networking, credentials or a dependency, or changes a GitHub workflow.
+- the roadmap marks the feature **Close review**; or
+- the change affects security: it adds networking, credentials or a package from outside Expo, or changes a GitHub workflow.
 
-Open a draft PR with only the OpenSpec change in it, and explain in plain language what would be saved or exposed and what could go wrong. Build once the user approves. If delegated work turns out to need one of these, stop there and do the same.
+Open a draft PR with only the OpenSpec change in it, and explain in plain language what would be exposed and what could go wrong. Build once the user approves. If delegated work turns out to need one of these, stop there and do the same.
 
-The user's real workouts and program are on their phone. Anything already saved has to keep working after an update, with a test that loads the old format.
+**Saved data doesn't need approval for now.** The user isn't logging real workouts yet, so change what's saved however you like, with no need to carry old data forward. Just make sure old data can't crash the app, since it may still be on their phone: if it doesn't fit the new format, start fresh.
 
 ## Showing that it's correct
 
 Don't ask the user to trust that it works. Before opening the PR:
 
 1. **Test every scenario** in the change's specs, following the `testing` skill. For a bug, start with a test that fails because of it.
-2. **Run every check:** `npx tsc --noEmit`, `npm run lint`, `npm test`, `openspec validate --all --strict`, and `npx expo export --platform web --output-dir dist`. Run `npm ci` first in a fresh checkout.
-3. **Use it.** Open the web build and go through the changed screens the way the user would. The web build can't show iOS-only behavior, such as how the keyboard covers the screen.
+2. **Run `make check`.** GitHub runs it again on the PR, so after pushing, wait for that to pass too.
+3. **Use it.** Open the web build (`npx expo start --web`) and go through the changed screens the way the user would. The web build can't show iOS-only behavior, such as how the keyboard covers the screen.
 4. **Get a fresh review.** Give a new subagent the specs and the diff, but not your reasoning, and ask it to find where the code doesn't meet the spec and where a test would pass even if the code were broken. Fix what's real.
 
 If a check can't be run or won't pass, say so in the PR. Never weaken a test or a spec to get past it.

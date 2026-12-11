@@ -5,35 +5,16 @@ nothing is committed.
 """
 
 import json
-import os
 import shutil
-import subprocess
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from check import CHECKS, ROOT, last_lines, run, run_checks
+
 PACKAGE_JSON = ROOT / "package.json"
 PACKAGE_FILES = ["package.json", "package-lock.json"]
 
-CHECKS = {
-    "Types": "npx tsc --noEmit",
-    "Lint": "npm run lint",
-    "Tests": "npm test -- --silent",
-    "Expo setup": "npx -y expo-doctor",
-    "iOS build": "npx expo export --platform ios --output-dir dist",
-}
-
-
-def run(command):
-    """Run a command quietly and return its result."""
-    return subprocess.run(
-        command.split(),
-        cwd=ROOT,
-        env={**os.environ, "CI": "1", "NO_COLOR": "1"},  # CI keeps Expo from asking questions
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
+# Only worth running when Expo itself has changed.
+UPDATE_CHECKS = {**CHECKS, "Expo setup": "npx -y expo-doctor"}
 
 
 def must_run(command):
@@ -42,11 +23,6 @@ def must_run(command):
     if result.returncode != 0:
         stop(f"`{command}` failed:\n\n{last_lines(result)}")
     return result.stdout
-
-
-def last_lines(result, count=10):
-    lines = (result.stdout + result.stderr).strip().splitlines()
-    return "\n".join(f"    {line}" for line in lines[-count:])
 
 
 def stop(message):
@@ -89,19 +65,6 @@ def clean_install():
     must_run("npm install")
 
 
-def run_checks():
-    """Run every check, and return the names of the ones that failed."""
-    failed = []
-    for name, command in CHECKS.items():
-        result = run(command)
-        passed = result.returncode == 0
-        print(f"  {'✓' if passed else '✗'} {name}", flush=True)
-        if not passed:
-            failed.append(name)
-            print(f"\n{last_lines(result)}\n\n    See it all: {command}\n", flush=True)
-    return failed
-
-
 def main():
     if must_run(f"git status --porcelain -- {' '.join(PACKAGE_FILES)}"):
         sys.exit(f"Commit or undo your changes to {' and '.join(PACKAGE_FILES)} first.")
@@ -120,7 +83,7 @@ def main():
         return
 
     print("Installed. Checking that everything still works:", flush=True)
-    failed = run_checks()
+    failed = run_checks(UPDATE_CHECKS)
     if failed:
         stop(f"Updated, but these need fixing: {', '.join(failed)}.")
     print(f"\nUpdated, and everything works. Try it with make start, then commit.\n{undo_help()}")

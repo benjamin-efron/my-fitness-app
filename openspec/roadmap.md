@@ -9,6 +9,8 @@ Each feature is marked:
 - **Delegate**: build it and open a PR.
 - **Close review**: get the proposal approved before building.
 
+Nothing needs close review right now. Once real workouts are being logged, changes to saved data will.
+
 ## The app
 
 A personal strength training app for one person, on iOS, with everything stored on the device. It should make a worthwhile amount of training easy to plan, easy to do, and easy to keep doing.
@@ -33,20 +35,19 @@ Built so far: exercise calibration, and the weekly half of the program builder.
 
 ## 2. Day Plan
 
-**Close review**: adds to the saved program.
+**Delegate**
 
 Split the program's weekly sets across a chosen number of days: Day 1, Day 2, and so on, not days of the week. The user places sets by hand, and uneven splits are normal.
 
 - Show where an exercise's daily sets don't add up to its weekly target, with a quick way to change the target to match.
 - For each day, show total sets, sets per muscle group, estimated time, and how mentally demanding it is.
 - The overview shows the days.
-- Programs saved before this feature must keep working.
 
 There is a detailed earlier design in `specs/20260720-program-builder-weekly-plan/spec.md`, section 2b and "Reconciling Weekly Plan and Day Plan". Use it as a strong starting point, not a contract.
 
 ## 3. Workout Tracker
 
-**Close review**: adds saved workout history, the data that would hurt most to lose.
+**Delegate**
 
 Log a workout while doing it. The first version won't be the last, so get something usable in hand and expect to change how it looks and feels.
 
@@ -60,7 +61,7 @@ Log a workout while doing it. The first version won't be the last, so get someth
 
 ## 4. History
 
-**Delegate**: only reads saved workouts.
+**Delegate**
 
 Answer two questions at a glance: how often am I working out, and how much am I doing each week?
 
@@ -69,13 +70,13 @@ Answer two questions at a glance: how often am I working out, and how much am I 
 
 ## 5. My Gym
 
-**Close review**: adds saved data.
+**Delegate**
 
 Record what equipment is available, and use it to narrow exercise lists to what can actually be done. Still rough.
 
 ## 6. Flexible weeks
 
-**Close review**: changes the saved program.
+**Delegate**
 
 On a low-energy week, fit the program into fewer sessions and still reach the bottom of a tier. On a high-energy week, add extra work to push chosen muscle groups into a higher tier. Neither should require redesigning the program. Still rough.
 
