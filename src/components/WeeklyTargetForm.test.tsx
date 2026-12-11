@@ -219,6 +219,12 @@ describe('WeeklyTargetForm', () => {
       const field = screen.getByLabelText(label);
       expect(field.props.returnKeyType).toBe('done');
       expect(field.props.inputAccessoryViewID).toBeUndefined();
+      // The toolbar only appears on number pads, and its Done only closes
+      // the keyboard when submitting blurs the field (the single-line default).
+      expect(['number-pad', 'decimal-pad']).toContain(field.props.keyboardType);
+      expect(field.props.multiline).toBeFalsy();
+      expect(field.props.blurOnSubmit).not.toBe(false);
+      expect(field.props.submitBehavior ?? 'blurAndSubmit').toBe('blurAndSubmit');
     }
   });
 });
