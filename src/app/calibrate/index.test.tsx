@@ -328,4 +328,86 @@ describe('CalibrateList', () => {
       expect(screen.queryByText('Target Secondary Exercise')).not.toBeOnTheScreen();
     });
   });
+
+  describe('calibration coverage', () => {
+    it('summarizes which muscle groups the calibrated exercises cover, and keeps up when one is calibrated', async () => {
+      await renderSettledList();
+
+      // Only 'calibrated-exercise' is calibrated, and it works no tracked group directly.
+      const summary = screen.getByRole('button', { name: 'Show muscle group coverage' });
+      expect(within(summary).getByText('0 of 12 muscle groups covered')).toBeOnTheScreen();
+
+      // Calibrating 'high-count' (chest and triceps, with shoulders and biceps
+      // indirectly) and 'target-primary' (glutes) covers three groups.
+      mockIsCalibrated.mockImplementation((id: string) =>
+        Promise.resolve(['calibrated-exercise', 'high-count', 'target-primary'].includes(id))
+      );
+      await act(async () => {
+        mockRunFocusEffect();
+      });
+
+      await waitFor(() => {
+        expect(
+          within(screen.getByRole('button', { name: 'Show muscle group coverage' })).getByText(
+            '3 of 12 muscle groups covered'
+          )
+        ).toBeOnTheScreen();
+      });
+      expect(
+        screen.getByText('Missing: Calves, Core, Forearms, Hamstrings, Lats, Quads, Upper back, Biceps, Shoulders')
+      ).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group coverage' }));
+
+      expect(within(screen.getByTestId('coverage-row-chest')).getByText('High Count Exercise')).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId('coverage-row-biceps')).getByText('High Count Exercise · indirect')
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId('coverage-row-calves')).getByText('No calibrated exercise works this yet.')
+      ).toBeOnTheScreen();
+    });
+
+    it('filters the list to exactly the group whose show exercises button is tapped in the sheet, closing the sheet', async () => {
+      await renderSettledList();
+
+      // Start with another group selected, to show the sheet replaces it rather than adding to it.
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group coverage' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Show Forearms exercises' }));
+
+      expect(screen.queryAllByTestId(/^coverage-row-/)).toHaveLength(0);
+      expect(screen.getByText('Non Target Exercise')).toBeOnTheScreen();
+      expect(screen.queryByText('Target Primary Exercise')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Target Secondary Exercise')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Low Count Exercise')).not.toBeOnTheScreen();
+      expect(within(screen.getByRole('button', { name: 'Muscles' })).getByText('Forearms')).toBeOnTheScreen();
+    });
+
+    it('clears the search and puts primary matches first when showing a group from the sheet', async () => {
+      await renderSettledList();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+      await fireEvent(screen.getByLabelText('Secondary matches first'), 'valueChange', true);
+      // A leftover search that matches nothing in the group.
+      await fireEvent.changeText(screen.getByPlaceholderText('Search exercises'), 'zzz');
+      expect(screen.queryByText('Target Primary Exercise')).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group coverage' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Show Glutes exercises' }));
+
+      expect(screen.getByPlaceholderText('Search exercises').props.value).toBe('');
+      expect(screen.getByLabelText('Secondary matches first').props.value).toBe(false);
+      const names = screen
+        .getAllByText(/^Target (Primary|Secondary) Exercise$/)
+        .map((node) => node.props.children);
+      expect(names).toEqual(['Target Primary Exercise', 'Target Secondary Exercise']);
+    });
+  });
 });

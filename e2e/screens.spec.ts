@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { sampleData, splitSampleData } from './sample-data';
+import { coverageSampleData, sampleData, splitSampleData } from './sample-data';
 
 /**
  * Takes a picture of each screen below. Add an entry for any new screen or
@@ -70,6 +70,30 @@ const screens: Screen[] = [
       await page.getByPlaceholder('Search exercises').fill('Barbell Bench Press');
       await page.getByTestId('exercise-card-barbell_bench_press').click();
       await expect(page.getByLabel('Reps completed')).toHaveValue('12');
+    },
+  },
+  {
+    name: 'calibrate-coverage',
+    path: '/calibrate',
+    data: coverageSampleData,
+    steps: async (page) => {
+      await expect(page.getByText('7 of 12 muscle groups covered')).toBeVisible();
+      await page.getByRole('button', { name: 'Show muscle group coverage' }).click();
+      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+      await expect(page.getByTestId('coverage-row-calves')).toBeVisible();
+    },
+  },
+  {
+    name: 'calibrate-coverage-filter',
+    path: '/calibrate',
+    data: coverageSampleData,
+    steps: async (page) => {
+      await expect(page.getByText('7 of 12 muscle groups covered')).toBeVisible();
+      await page.getByRole('button', { name: 'Show muscle group coverage' }).click();
+      await page.getByRole('button', { name: 'Show Calves exercises' }).click();
+      await expect(page.getByTestId('coverage-row-calves')).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Muscles', exact: true })).toContainText('Calves');
+      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
     },
   },
   {

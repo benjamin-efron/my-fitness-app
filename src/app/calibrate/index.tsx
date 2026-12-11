@@ -10,6 +10,8 @@ import { EMPTY_FILTERS, applyExerciseFilters, sortByMuscleCountDesc } from '@/da
 import type { ExerciseFilters } from '@/data/exerciseFilters';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
+import { CalibrationCoverage } from '@/muscleGroupTiers';
+import type { MuscleGroup } from '@/muscleGroupTiers';
 
 /**
  * `/calibrate` — the exercise list from spec.md's "1. Exercise list".
@@ -17,7 +19,9 @@ import type { Exercise } from '@/data/exercises';
  * sort, resolving calibration status, and narrowing/re-sorting the
  * list via the shared search and filters (`ExerciseFilterControls`,
  * also used by the Program Builder picker) plus this screen's own
- * hide-calibrated toggle.
+ * hide-calibrated toggle. Above the controls, `CalibrationCoverage`
+ * summarizes which muscle groups the calibrated exercises cover, and a
+ * group picked in its sheet becomes the list's only muscle group filter.
  * Rendering itself ("how to render it") is `ExerciseList`, which only
  * ever sees the already-filtered/sorted list — it stays unaware that
  * filtering exists. The equipment filter is transient/derived only —
@@ -61,6 +65,21 @@ export default function CalibrateList() {
     }, [exercises])
   );
 
+  // Exactly the picked group, replacing any groups already selected, with
+  // direct matches first, since filling a gap means calibrating an exercise
+  // that works the group directly. The search is cleared, because leftover
+  // text could hide the group's exercises with no hint why. Equipment and
+  // hide-calibrated stay as they were: both still fit "what can I calibrate
+  // next".
+  function showGroup(muscleGroup: MuscleGroup) {
+    setFilters((current) => ({
+      ...current,
+      searchQuery: '',
+      muscleGroups: new Set<string>([muscleGroup]),
+      primaryTierFirst: true,
+    }));
+  }
+
   // `exercises` is already in the default count-desc order, and every
   // filter keeps the order it's given, so nothing here re-sorts except the
   // single-target split inside `applyExerciseFilters`.
@@ -75,6 +94,7 @@ export default function CalibrateList() {
   return (
     <View style={styles.container}>
       <View style={styles.controls}>
+        <CalibrationCoverage calibratedIds={calibratedIds} exercises={exercises} onShowGroup={showGroup} />
         <ExerciseFilterControls exercises={exercises} filters={filters} onChange={setFilters}>
           <View style={styles.toggleRow}>
             <Text style={styles.toggleLabel}>Hide calibrated</Text>
@@ -98,6 +118,7 @@ const styles = StyleSheet.create({
   },
   controls: {
     padding: 16,
+    gap: 12,
   },
   toggleRow: {
     flexDirection: 'row',
