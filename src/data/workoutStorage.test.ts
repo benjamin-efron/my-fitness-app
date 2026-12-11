@@ -20,10 +20,16 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 /** Makes the next `setItem` write only after a short real delay. */
 function slowNextSetItem() {
-  const originalSetItem = AsyncStorage.setItem;
-  jest.spyOn(AsyncStorage, 'setItem').mockImplementationOnce(async (key: string, value: string) => {
+  // The storage mock's setItem is already a jest.fn, so this wraps its own
+  // implementation for one call.
+  const setItem = jest.mocked(AsyncStorage.setItem);
+  const realSetItem = setItem.getMockImplementation();
+  if (!realSetItem) {
+    throw new Error('The AsyncStorage mock has no setItem implementation');
+  }
+  setItem.mockImplementationOnce(async (key, value) => {
     await new Promise((resolve) => setTimeout(resolve, 20));
-    return originalSetItem(key, value);
+    return realSetItem(key, value);
   });
 }
 
@@ -65,7 +71,6 @@ const program: Program = {
 afterEach(async () => {
   // Lets a slowed write finish before storage is wiped.
   await getCurrentWorkout();
-  jest.restoreAllMocks();
   await AsyncStorage.clear();
   jest.useRealTimers();
 });

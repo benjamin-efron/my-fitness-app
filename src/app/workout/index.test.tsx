@@ -666,12 +666,18 @@ describe('WorkoutScreen (/workout)', () => {
       const held = new Promise<void>((resolve) => {
         release = resolve;
       });
-      const originalSetItem = AsyncStorage.setItem;
-      const setItem = jest.spyOn(AsyncStorage, 'setItem').mockImplementation(async (key: string, value: string) => {
+      // The storage mock's setItem is already a jest.fn, so this wraps its own
+      // implementation and puts it back afterwards.
+      const setItem = jest.mocked(AsyncStorage.setItem);
+      const realSetItem = setItem.getMockImplementation();
+      if (!realSetItem) {
+        throw new Error('The AsyncStorage mock has no setItem implementation');
+      }
+      setItem.mockImplementation(async (key, value) => {
         if (key === 'workouts') {
           await held;
         }
-        return originalSetItem(key, value);
+        return realSetItem(key, value);
       });
 
       await fireEvent.press(screen.getByLabelText('Save workout'));
@@ -681,7 +687,7 @@ describe('WorkoutScreen (/workout)', () => {
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
       });
-      setItem.mockRestore();
+      setItem.mockImplementation(realSetItem);
       expect(await getCurrentWorkout()).toBeNull();
       const finished = await getFinishedWorkouts();
       expect(finished).toHaveLength(1);
