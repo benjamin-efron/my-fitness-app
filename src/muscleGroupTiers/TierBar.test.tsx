@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react-native';
 import { processColor, StyleSheet } from 'react-native';
 
 import { TierBar } from './TierBar';
+import type { MuscleGroupTier } from './tiers';
 import { tierColors } from '@/constants/theme';
-import type { MuscleGroupTier } from '@/data/muscleGroupTiers';
 
 function tier(overrides: Partial<MuscleGroupTier> & { muscleGroup: MuscleGroupTier['muscleGroup'] }): MuscleGroupTier {
   return {

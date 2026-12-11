@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
-import { MuscleGroupTierSummary } from '@/components/MuscleGroupTierSummary';
 import { ProgramExerciseRow } from '@/components/ProgramExerciseRow';
 import { WarmupSelector } from '@/components/WarmupSelector';
 import { WeeklyTargetForm } from '@/components/WeeklyTargetForm';
@@ -11,9 +10,9 @@ import { colors, typography } from '@/constants/theme';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
 import { withoutUnknownExercises } from '@/data/dayPlan';
-import { computeExerciseDelta, computeMuscleGroupTiers } from '@/data/muscleGroupTiers';
 import { getProgram, saveProgram } from '@/data/programStorage';
 import type { ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
+import { computeExerciseDelta, computeMuscleGroupTiers, MuscleGroupTierSummary } from '@/muscleGroupTiers';
 
 /**
  * Which of the editor's four mutually-exclusive views is showing.

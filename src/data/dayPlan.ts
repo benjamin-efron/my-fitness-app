@@ -1,6 +1,6 @@
 import type { CalibrationResult } from './calibrationStorage';
 import type { Exercise } from './exercises';
-import { MUSCLE_GROUPS } from './muscleGroupTiers';
+import { MUSCLE_GROUPS } from '@/muscleGroupTiers';
 import type { ProgramDay, ProgramExerciseTarget } from './programStorage';
 
 /** Most days a week can be split into. */

@@ -3,8 +3,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DaySummary } from '@/components/DaySummary';
-import { MuscleGroupTierDetail } from '@/components/MuscleGroupTierDetail';
-import { MuscleGroupTierSummary } from '@/components/MuscleGroupTierSummary';
 import { ProgramExerciseRow } from '@/components/ProgramExerciseRow';
 import { colors, typography } from '@/constants/theme';
 import { getCalibrations } from '@/data/calibrationStorage';
@@ -12,11 +10,11 @@ import type { CalibrationResult } from '@/data/calibrationStorage';
 import { hasPlacedSets, mismatchedTargets, reconcile, summarizeDay } from '@/data/dayPlan';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
-import { computeMuscleGroupTiers } from '@/data/muscleGroupTiers';
 import { getProgram } from '@/data/programStorage';
 import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
 import { loadWarmupExercises } from '@/data/warmupExercises';
 import type { WarmupExercise } from '@/data/warmupExercises';
+import { computeMuscleGroupTiers, MuscleGroupTierDetail, MuscleGroupTierSummary } from '@/muscleGroupTiers';
 
 type ResolvedTarget = {
   target: ProgramExerciseTarget;
