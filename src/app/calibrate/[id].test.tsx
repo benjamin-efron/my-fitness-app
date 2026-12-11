@@ -65,9 +65,20 @@ describe('CalibrationForm', () => {
 
     const fields = ['Reps completed', 'Weight used (lbs)', 'Time taken (seconds)', 'Notes (optional)'];
     const accessoryIds = fields.map((label) => screen.getByLabelText(label).props.inputAccessoryViewID);
-    expect(accessoryIds.every((accessoryId) => accessoryId === 'calibration-form-done')).toBe(true);
+    expect(accessoryIds[0]).toEqual(expect.any(String));
+    expect(new Set(accessoryIds).size).toBe(1);
 
-    await fireEvent.press(screen.getByLabelText('Done'));
+    // iOS shows the toolbar only for fields whose inputAccessoryViewID
+    // matches the accessory view's nativeID, so check the Done button
+    // really sits inside a view with that id.
+    const doneButton = screen.getByLabelText('Done');
+    let ancestor = doneButton.parent;
+    while (ancestor && ancestor.props.nativeID === undefined) {
+      ancestor = ancestor.parent;
+    }
+    expect(ancestor?.props.nativeID).toBe(accessoryIds[0]);
+
+    await fireEvent.press(doneButton);
 
     expect(dismissSpy).toHaveBeenCalledTimes(1);
     dismissSpy.mockRestore();

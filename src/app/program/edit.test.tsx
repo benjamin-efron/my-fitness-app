@@ -446,6 +446,34 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     expect(screen.getByText(/6 sets\/wk/)).toBeOnTheScreen();
   });
 
+  it('starts the picker with cleared filters each time it opens', async () => {
+    mockGetProgram.mockResolvedValue(null);
+    mockIsCalibrated.mockResolvedValue(false);
+
+    await render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('Search exercises')).toBeOnTheScreen();
+    });
+    await fireEvent.changeText(screen.getByLabelText('Search exercises'), 'bench');
+    await fireEvent(screen.getByLabelText('Calibrated only'), 'valueChange', true);
+    expect(screen.getByLabelText('Calibrated only').props.value).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('Search exercises')).toBeOnTheScreen();
+    });
+
+    expect(screen.getByLabelText('Search exercises').props.value).toBe('');
+    expect(screen.getByLabelText('Calibrated only').props.value).toBe(false);
+  });
+
   it('picking an exercise already in the pool opens its edit form, and confirming keeps a single entry', async () => {
     mockGetProgram.mockResolvedValue(
       seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 })])

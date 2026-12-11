@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 
 import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
-import { toggleInSet } from '@/data/exerciseFilters';
+import { sortByMuscleCountDesc, toggleInSet } from '@/data/exerciseFilters';
 import type { ExerciseFilters } from '@/data/exerciseFilters';
 import { getEquipmentOptions, getMuscleGroupOptions } from '@/data/exerciseOptions';
 import type { Exercise } from '@/data/exercises';
@@ -26,8 +26,12 @@ type Props = {
  * readable names, while the selected values stay the raw ids.
  */
 export function ExerciseFilterControls({ exercises, filters, onChange, children }: Props) {
-  const muscleGroupOptions = useMemo(() => getMuscleGroupOptions(exercises), [exercises]);
-  const equipmentOptions = useMemo(() => getEquipmentOptions(exercises), [exercises]);
+  // Options are drawn from one fixed order of the exercises, so the chips
+  // line up the same on every screen whatever order the screen lists
+  // exercises in (the picker keeps database order, the list sorts).
+  const optionSource = useMemo(() => sortByMuscleCountDesc(exercises), [exercises]);
+  const muscleGroupOptions = useMemo(() => getMuscleGroupOptions(optionSource), [optionSource]);
+  const equipmentOptions = useMemo(() => getEquipmentOptions(optionSource), [optionSource]);
 
   return (
     <View style={styles.container}>

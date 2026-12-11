@@ -17,12 +17,6 @@ const TIME_BUCKETS = ['short', 'moderate', 'long'] as const;
 type TimeBucket = Extract<TimeTaken, { kind: 'approximate' }>['bucket'];
 
 /**
- * 5-point thumbs scale from spec.md's "2. Calibration flow" (mental
- * effort), stored as an integer 1-5. Widget/asset choice is left to
- * the coder per the spec — plain thumb emoji, since the app has no
- * icon set of its own yet.
- */
-/**
  * Shared by every text field on the form. iOS's number and decimal pads
  * have no return key, and in the multiline notes field return adds a new
  * line, so without this toolbar the keyboard could only be dismissed by
@@ -30,6 +24,12 @@ type TimeBucket = Extract<TimeTaken, { kind: 'approximate' }>['bucket'];
  */
 const DONE_ACCESSORY_VIEW_ID = 'calibration-form-done';
 
+/**
+ * 5-point thumbs scale from spec.md's "2. Calibration flow" (mental
+ * effort), stored as an integer 1-5. Widget/asset choice is left to
+ * the coder per the spec — plain thumb emoji, since the app has no
+ * icon set of its own yet.
+ */
 const EFFORT_LEVELS = [
   { value: 1, label: '👎👎' },
   { value: 2, label: '👎' },
@@ -197,11 +197,13 @@ export default function CalibrationForm() {
     router.back();
   }
 
+  // `automaticallyAdjustKeyboardInsets` shrinks the scrollable area by the
+  // keyboard's height while it's up, so the fields near the bottom (notes,
+  // then Save) can be scrolled above it instead of sitting underneath.
+  // Dragging the form down also dismisses the keyboard. The Done toolbar
+  // sits beside the scroll view, as in `WeeklyTargetForm`.
   return (
-    // `automaticallyAdjustKeyboardInsets` shrinks the scrollable area by the
-    // keyboard's height while it's up, so the fields near the bottom (notes,
-    // then Save) can be scrolled above it instead of sitting underneath.
-    // Dragging the form down also dismisses the keyboard.
+    <>
     <ScrollView
       testID="calibration-form"
       style={styles.container}
@@ -376,15 +378,16 @@ export default function CalibrationForm() {
       >
         <Text style={styles.saveButtonText}>Save</Text>
       </Pressable>
-
-      <InputAccessoryView nativeID={DONE_ACCESSORY_VIEW_ID}>
-        <View style={styles.accessoryToolbar}>
-          <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" accessibilityLabel="Done">
-            <Text style={styles.accessoryDoneText}>Done</Text>
-          </Pressable>
-        </View>
-      </InputAccessoryView>
     </ScrollView>
+
+    <InputAccessoryView nativeID={DONE_ACCESSORY_VIEW_ID}>
+      <View style={styles.accessoryToolbar}>
+        <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" accessibilityLabel="Done">
+          <Text style={styles.accessoryDoneText}>Done</Text>
+        </Pressable>
+      </View>
+    </InputAccessoryView>
+    </>
   );
 }
 

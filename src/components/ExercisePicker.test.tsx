@@ -14,9 +14,11 @@ jest.mock('@/data/exercises', () => ({
     {
       id: 'uncalibrated-exercise',
       name: 'Uncalibrated Exercise',
-      primaryMuscles: ['back'],
-      secondaryMuscles: [],
-      equipment: ['dumbbell'],
+      primaryMuscles: ['upper_back'],
+      // More muscles than the first exercise, so a muscle-count sort
+      // would move it to the top; the picker keeps database order.
+      secondaryMuscles: ['biceps'],
+      equipment: ['smith_machine'],
     },
   ],
 }));
@@ -124,10 +126,30 @@ describe('ExercisePicker', () => {
     expect(screen.queryByText('Uncalibrated Exercise')).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByLabelText('Filter by Chest'));
-    await fireEvent.press(screen.getByLabelText('Filter by equipment: Dumbbell'));
+    await fireEvent.press(screen.getByLabelText('Filter by equipment: Smith machine'));
 
     expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
     expect(screen.queryByText('Calibrated Exercise')).not.toBeOnTheScreen();
+
+    expect(within(screen.getByLabelText('Filter by Upper back')).getByText('Upper back')).toBeOnTheScreen();
+    expect(
+      within(screen.getByLabelText('Filter by equipment: Smith machine')).getByText('Smith machine')
+    ).toBeOnTheScreen();
+  });
+
+  it('shows muscles and equipment on cards as readable names', async () => {
+    await renderSettledPicker();
+
+    const card = screen.getByTestId('exercise-card-uncalibrated-exercise');
+    expect(within(card).getByText('Upper back')).toBeOnTheScreen();
+    expect(within(card).getByText('Smith machine')).toBeOnTheScreen();
+  });
+
+  it('lists exercises in database order', async () => {
+    await renderSettledPicker();
+
+    const cardIds = screen.getAllByTestId(/^exercise-card-/).map((card) => card.props.testID);
+    expect(cardIds).toEqual(['exercise-card-calibrated-exercise', 'exercise-card-uncalibrated-exercise']);
   });
 
   it('marks exercises already in the program with an "In program" badge, and only those', async () => {
