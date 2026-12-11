@@ -43,7 +43,7 @@ Split the program's weekly sets across a chosen number of days: Day 1, Day 2, an
 - For each day, show total sets, sets per muscle group, estimated time, and how mentally demanding it is.
 - The overview shows the days.
 
-There is a detailed earlier design in `specs/20260720-program-builder-weekly-plan/spec.md`, section 2b and "Reconciling Weekly Plan and Day Plan". Use it as a strong starting point, not a contract.
+There is a detailed earlier design in `.archive/specs/20260720-program-builder-weekly-plan/spec.md`, section 2b and "Reconciling Weekly Plan and Day Plan". Use it as a strong starting point, not a contract.
 
 ## 3. Workout Tracker
 

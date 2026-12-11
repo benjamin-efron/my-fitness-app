@@ -11,8 +11,7 @@ export type WarmupExercise = {
  *
  * `data/warmupExercises.json` is bundled read-only reference data
  * (not AsyncStorage), separate from `data/exercises.json` — see
- * specs/20260720-program-builder-weekly-plan/spec.md's "Warmup
- * exercises" data shape section.
+ * openspec/specs/program-builder/spec.md's "Warmup exercise data".
  */
 export function loadWarmupExercises(): WarmupExercise[] {
   return rawWarmupExercises as WarmupExercise[];

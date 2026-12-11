@@ -12,7 +12,7 @@ export type Exercise = {
  * Returns the static exercise database, typed as `Exercise[]`.
  *
  * `data/exercises.json` is bundled read-only reference data (not
- * AsyncStorage) — see specs/20260705-exercise-calibration/spec.md.
+ * AsyncStorage) — see openspec/specs/exercise-calibration/spec.md.
  */
 export function loadExercises(): Exercise[] {
   return rawExercises as Exercise[];

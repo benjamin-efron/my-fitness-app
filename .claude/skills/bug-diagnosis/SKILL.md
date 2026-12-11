@@ -152,8 +152,7 @@ No tooling exists yet to actually run the app and observe it live —
 diagnosis works from code reading, the existing test suite, and git
 history (`git log`/`git blame`). When the causal chain can only be
 closed by watching the app run, that's a legitimate Unknown, not a gap
-to guess past (see `BACKLOG.md`'s "bug reproduction flow design" item
-for the actual reproduction-tooling gap this points at).
+to guess past.
 
 ## Full template
 

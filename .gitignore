@@ -42,7 +42,7 @@ example
 /ios
 /android
 
-# live git worktrees created by the EnterWorktree tool (ralph-git)
+# git worktrees
 .claude/worktrees/
 
 # Python

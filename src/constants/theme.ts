@@ -1,19 +1,18 @@
 /**
- * PLACEHOLDER — not a real design system. See `BACKLOG.md`'s
- * "Theming" section ("Real theme system") for the follow-up work
- * that replaces this file.
+ * PLACEHOLDER — not a real design system. The real theme
+ * that replaces this file is listed under "Later" in
+ * `openspec/roadmap.md`.
  *
  * CLAUDE.md points screens at "the existing theme system
  * (`src/constants/theme.ts`) for colors and typography", but no real
  * theme system has been built yet. This file is a minimal stand-in so
  * early screens have something to reference instead of hardcoding raw
- * colors in `StyleSheet.create` (see the coder agent's "Missing shared
- * infrastructure" convention in `.claude/agents/coder.md`).
+ * colors in `StyleSheet.create`.
  *
  * It covers only what Exercise Calibration's list screen
- * (`specs/20260705-exercise-calibration/spec.md`) and Program
+ * (`openspec/specs/exercise-calibration/spec.md`) and Program
  * Builder's muscle-group tier visualization
- * (`specs/20260720-program-builder-weekly-plan/spec.md` section 3)
+ * (`openspec/specs/muscle-group-tiers/spec.md`)
  * need: the primary/secondary muscle highlight distinction, equipment
  * text, the calibrated badge, filter chip selection state, card/page
  * backgrounds, and per-tier bar colors. Do not extend this into a

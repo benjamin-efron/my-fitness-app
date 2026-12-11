@@ -87,8 +87,8 @@ Two tags carry a specific ongoing obligation, not just informative
 prose. Use them only for these situations:
 
 - **`PLACEHOLDER`** — a temporary stand-in for infrastructure that
-  doesn't exist yet. Reference the `BACKLOG.md` entry tracking its
-  real replacement. Whichever later change builds the real thing must
+  doesn't exist yet. Reference the `openspec/roadmap.md` item for
+  its real replacement. Whichever later change builds the real thing must
   remove or update the tag as part of its own diff.
 - **`INVARIANT`** — a constraint spanning files or components that
   nothing enforces automatically (e.g. two screens whose styling must

@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * How long a calibration's failure set took. A discriminated union
  * (rather than two nullable fields) so a stored result can't end up
  * with both a precise time and a bucket, or neither — see
- * specs/20260705-exercise-calibration/spec.md.
+ * openspec/specs/exercise-calibration/spec.md.
  */
 export type TimeTaken =
   | { kind: 'precise'; seconds: number } // stopwatch or typed directly
@@ -29,7 +29,7 @@ function calibrationKey(exerciseId: string): string {
  * stamping `calibratedAt` with the current time (any value on the
  * passed-in `result` is ignored). A second save for the same
  * exercise overwrites the first outright — re-calibration has no
- * history, per specs/20260705-exercise-calibration/spec.md.
+ * history, per openspec/specs/exercise-calibration/spec.md.
  */
 export async function saveCalibration(result: CalibrationResult): Promise<void> {
   const toStore: CalibrationResult = {

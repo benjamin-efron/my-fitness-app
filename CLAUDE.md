@@ -31,6 +31,7 @@ src/
   hooks/         # Custom hooks
   constants/     # Theme, colors, etc.
 scripts/         # Python scripts, run through the Makefile
+.archive/        # Old files kept for reference: ignore unless pointed there
 data/            # Static JSON data (exercise database lives here)
 ```
 
@@ -62,4 +63,4 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
 - iOS only — do not add Android-specific code or workarounds
 - Use Expo Go for development; no native build needed yet
 - Avoid over-abstracting — keep data flow simple and co-located until patterns emerge naturally
-- Use `src/constants/theme.ts` for colors and typography — currently a minimal placeholder stub, not a finished design system; see the file's header comment and `BACKLOG.md` for the real theming work
+- Use `src/constants/theme.ts` for colors and typography — currently a minimal placeholder stub, not a finished design system; see the file's header comment
