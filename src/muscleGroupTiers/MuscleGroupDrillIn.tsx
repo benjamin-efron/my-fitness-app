@@ -74,7 +74,7 @@ function DrillInRowView({ row }: { row: DrillInRow }) {
         <Text style={styles.nothing}>Nothing in your program works this yet.</Text>
       ) : (
         row.sources.map((source, index) => (
-          // By position: the overview's stored pool could in principle list an exercise twice.
+          // Keyed by position, which stays unique even if a pool ever lists an exercise twice.
           <Text key={index} style={styles.source}>
             {sourceLine(source)}
           </Text>
