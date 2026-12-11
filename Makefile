@@ -1,4 +1,4 @@
-.PHONY: start check update
+.PHONY: start check screenshots update
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
@@ -7,6 +7,10 @@ start: node_modules/.package-lock.json
 # Check that everything still works. GitHub runs this on every pull request.
 check: node_modules/.package-lock.json
 	python3 scripts/check.py
+
+# Take a picture of each screen. GitHub posts these on every pull request.
+screenshots: node_modules/.package-lock.json
+	python3 scripts/screenshots.py
 
 # Move to the newest Expo, then check that everything still works.
 update:
