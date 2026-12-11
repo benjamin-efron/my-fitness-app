@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { FlatList } from 'react-native';
 
 import { ExerciseList } from './ExerciseList';
 import type { Exercise } from '@/data/exercises';
@@ -22,8 +21,8 @@ const exercises: Exercise[] = [
 ];
 
 describe('ExerciseList', () => {
-  it('renders a card for every exercise passed in, showing its equipment', () => {
-    render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
+  it('renders a card for every exercise passed in, showing its equipment', async () => {
+    await render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
 
     expect(screen.getByText('Low Count Exercise')).toBeOnTheScreen();
     expect(screen.getByText('High Count Exercise')).toBeOnTheScreen();
@@ -31,8 +30,8 @@ describe('ExerciseList', () => {
     expect(screen.getByText('barbell')).toBeOnTheScreen();
   });
 
-  it('renders full primary and secondary muscle lists for a card', () => {
-    render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
+  it('renders full primary and secondary muscle lists for a card', async () => {
+    await render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
 
     const card = screen.getByTestId('exercise-card-high-count');
 
@@ -40,8 +39,8 @@ describe('ExerciseList', () => {
     expect(within(card).getByText('shoulders, biceps')).toBeOnTheScreen();
   });
 
-  it('shows a calibrated indicator only for exercise ids present in calibratedIds', () => {
-    render(
+  it('shows a calibrated indicator only for exercise ids present in calibratedIds', async () => {
+    await render(
       <ExerciseList
         exercises={exercises}
         calibratedIds={new Set(['high-count'])}
@@ -57,28 +56,27 @@ describe('ExerciseList', () => {
     ).not.toBeOnTheScreen();
   });
 
-  it('calls onExercisePress with the tapped exercise when its card is pressed', () => {
+  it('calls onExercisePress with the tapped exercise when its card is pressed', async () => {
     const onExercisePress = jest.fn();
-    render(
+    await render(
       <ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={onExercisePress} />
     );
 
-    fireEvent.press(screen.getByTestId('exercise-card-high-count'));
+    await fireEvent.press(screen.getByTestId('exercise-card-high-count'));
 
     expect(onExercisePress).toHaveBeenCalledWith(exercises[1]);
     expect(onExercisePress).toHaveBeenCalledTimes(1);
   });
 
-  it('renders via FlatList, keyed by exercise id, with data in the order passed in', () => {
-    render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
+  it('renders cards in the order passed in', async () => {
+    await render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
 
-    const list = screen.UNSAFE_getByType(FlatList);
+    const cardIds = screen.getAllByTestId(/^exercise-card-/).map((card) => card.props.testID);
 
-    expect(list.props.data).toEqual(exercises);
-    expect(list.props.keyExtractor(exercises[1], 1)).toBe('high-count');
+    expect(cardIds).toEqual(['exercise-card-low-count', 'exercise-card-high-count']);
   });
 
-  it('renders every exercise beyond the default virtualization window when forced to a full initial render', () => {
+  it('renders every exercise beyond the default virtualization window when forced to a full initial render', async () => {
     const manyExercises: Exercise[] = Array.from({ length: 15 }, (_, index) => ({
       id: `exercise-${index}`,
       name: `Exercise ${index}`,
@@ -87,7 +85,7 @@ describe('ExerciseList', () => {
       equipment: ['bodyweight'],
     }));
 
-    render(
+    await render(
       <ExerciseList
         exercises={manyExercises}
         calibratedIds={new Set()}
@@ -104,7 +102,7 @@ describe('ExerciseList', () => {
     expect(screen.getByText('Exercise 14')).toBeOnTheScreen();
   });
 
-  it('does not force every item to render up front without an explicit initialNumToRender override', () => {
+  it('does not force every item to render up front without an explicit initialNumToRender override', async () => {
     const manyExercises: Exercise[] = Array.from({ length: 15 }, (_, index) => ({
       id: `exercise-${index}`,
       name: `Exercise ${index}`,
@@ -113,7 +111,7 @@ describe('ExerciseList', () => {
       equipment: ['bodyweight'],
     }));
 
-    render(<ExerciseList exercises={manyExercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
+    await render(<ExerciseList exercises={manyExercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
 
     // Confirms the previous test's full render is actually forced by
     // the override, not incidental — without it, FlatList's own

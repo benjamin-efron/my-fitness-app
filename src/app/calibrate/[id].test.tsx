@@ -32,11 +32,11 @@ jest.mock('@/data/exercises', () => ({
   ],
 }));
 
-function fillValidForm() {
-  fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
-  fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
-  fireEvent.press(screen.getByLabelText('Effort 4'));
-  fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
+async function fillValidForm() {
+  await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
+  await fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
+  await fireEvent.press(screen.getByLabelText('Effort 4'));
+  await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
 }
 
 describe('CalibrationForm', () => {
@@ -49,8 +49,8 @@ describe('CalibrationForm', () => {
     await AsyncStorage.clear();
   });
 
-  it('shows the exercise name, its named primary/secondary muscles, and equipment in the header', () => {
-    render(<CalibrationForm />);
+  it('shows the exercise name, its named primary/secondary muscles, and equipment in the header', async () => {
+    await render(<CalibrationForm />);
 
     expect(screen.getByText('Barbell Bench Press')).toBeOnTheScreen();
     expect(screen.getByText('chest')).toBeOnTheScreen();
@@ -58,35 +58,35 @@ describe('CalibrationForm', () => {
     expect(screen.getByText('barbell, bench')).toBeOnTheScreen();
   });
 
-  it('disables Save when the form is empty', () => {
-    render(<CalibrationForm />);
+  it('disables Save when the form is empty', async () => {
+    await render(<CalibrationForm />);
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
-  it('enables Save once reps, weight, effort, and time all have values', () => {
-    render(<CalibrationForm />);
+  it('enables Save once reps, weight, effort, and time all have values', async () => {
+    await render(<CalibrationForm />);
 
-    fillValidForm();
+    await fillValidForm();
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
-  it('keeps Save disabled if effort is left untapped, even with every other field filled in', () => {
-    render(<CalibrationForm />);
+  it('keeps Save disabled if effort is left untapped, even with every other field filled in', async () => {
+    await render(<CalibrationForm />);
 
-    fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
-    fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
-    fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
+    await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
+    await fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
+    await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('persists a precise-time CalibrationResult on Save and navigates back to the list', async () => {
-    render(<CalibrationForm />);
+    await render(<CalibrationForm />);
 
-    fillValidForm();
-    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await fillValidForm();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
 
@@ -110,66 +110,66 @@ describe('CalibrationForm', () => {
       jest.useRealTimers();
     });
 
-    it('stopping the stopwatch after a simulated interval populates the time field with the elapsed whole seconds', () => {
-      render(<CalibrationForm />);
+    it('stopping the stopwatch after a simulated interval populates the time field with the elapsed whole seconds', async () => {
+      await render(<CalibrationForm />);
 
-      fireEvent.press(screen.getByLabelText('Start stopwatch'));
-      act(() => {
+      await fireEvent.press(screen.getByLabelText('Start stopwatch'));
+      await act(() => {
         jest.advanceTimersByTime(5000);
       });
-      fireEvent.press(screen.getByLabelText('Stop stopwatch'));
+      await fireEvent.press(screen.getByLabelText('Stop stopwatch'));
 
       expect(screen.getByLabelText('Time taken (seconds)').props.value).toBe('5');
     });
 
-    it('editing the time field after stopping the stopwatch overrides the stopwatch value', () => {
-      render(<CalibrationForm />);
+    it('editing the time field after stopping the stopwatch overrides the stopwatch value', async () => {
+      await render(<CalibrationForm />);
 
-      fireEvent.press(screen.getByLabelText('Start stopwatch'));
-      act(() => {
+      await fireEvent.press(screen.getByLabelText('Start stopwatch'));
+      await act(() => {
         jest.advanceTimersByTime(5000);
       });
-      fireEvent.press(screen.getByLabelText('Stop stopwatch'));
+      await fireEvent.press(screen.getByLabelText('Stop stopwatch'));
 
-      fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '99');
+      await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '99');
 
       expect(screen.getByLabelText('Time taken (seconds)').props.value).toBe('99');
     });
   });
 
   describe('approximate time', () => {
-    function fillNonTimeFields() {
-      fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
-      fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
-      fireEvent.press(screen.getByLabelText('Effort 4'));
+    async function fillNonTimeFields() {
+      await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
+      await fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
+      await fireEvent.press(screen.getByLabelText('Effort 4'));
     }
 
-    it('keeps Save disabled after switching to approximate mode until a bucket is picked', () => {
-      render(<CalibrationForm />);
+    it('keeps Save disabled after switching to approximate mode until a bucket is picked', async () => {
+      await render(<CalibrationForm />);
 
-      fillNonTimeFields();
-      fireEvent.press(screen.getByLabelText('Time mode: Approximate'));
+      await fillNonTimeFields();
+      await fireEvent.press(screen.getByLabelText('Time mode: Approximate'));
 
       expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     });
 
-    it('switching to approximate mode and picking a bucket enables Save without a numeric time entered', () => {
-      render(<CalibrationForm />);
+    it('switching to approximate mode and picking a bucket enables Save without a numeric time entered', async () => {
+      await render(<CalibrationForm />);
 
-      fillNonTimeFields();
-      fireEvent.press(screen.getByLabelText('Time mode: Approximate'));
-      fireEvent.press(screen.getByLabelText('Time bucket: moderate'));
+      await fillNonTimeFields();
+      await fireEvent.press(screen.getByLabelText('Time mode: Approximate'));
+      await fireEvent.press(screen.getByLabelText('Time bucket: moderate'));
 
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     });
 
     it('persists an approximate-time CalibrationResult with the selected bucket on Save', async () => {
-      render(<CalibrationForm />);
+      await render(<CalibrationForm />);
 
-      fillNonTimeFields();
-      fireEvent.press(screen.getByLabelText('Time mode: Approximate'));
-      fireEvent.press(screen.getByLabelText('Time bucket: long'));
-      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      await fillNonTimeFields();
+      await fireEvent.press(screen.getByLabelText('Time mode: Approximate'));
+      await fireEvent.press(screen.getByLabelText('Time bucket: long'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 
       await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
 
@@ -197,7 +197,7 @@ describe('CalibrationForm', () => {
         calibratedAt: '',
       });
 
-      render(<CalibrationForm />);
+      await render(<CalibrationForm />);
 
       await waitFor(() =>
         expect(screen.getByLabelText('Reps completed').props.value).toBe('10')
@@ -223,7 +223,7 @@ describe('CalibrationForm', () => {
         calibratedAt: '',
       });
 
-      render(<CalibrationForm />);
+      await render(<CalibrationForm />);
 
       await waitFor(() =>
         expect(screen.getByLabelText('Reps completed').props.value).toBe('6')
@@ -245,14 +245,14 @@ describe('CalibrationForm', () => {
         calibratedAt: '',
       });
 
-      render(<CalibrationForm />);
+      await render(<CalibrationForm />);
 
       await waitFor(() =>
         expect(screen.getByLabelText('Reps completed').props.value).toBe('10')
       );
 
-      fireEvent.changeText(screen.getByLabelText('Reps completed'), '12');
-      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      await fireEvent.changeText(screen.getByLabelText('Reps completed'), '12');
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 
       await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
 

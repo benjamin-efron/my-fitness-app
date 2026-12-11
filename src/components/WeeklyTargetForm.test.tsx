@@ -37,7 +37,7 @@ describe('WeeklyTargetForm', () => {
   it('pre-fills reps/weight from the calibration result when the exercise is calibrated, and rest to 90', async () => {
     mockGetCalibration.mockResolvedValue(calibration());
 
-    render(<WeeklyTargetForm exercise={exercise('calibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
+    await render(<WeeklyTargetForm exercise={exercise('calibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
 
     // round(10 * 0.725) = round(7.25) = 7
     await waitFor(() => {
@@ -50,7 +50,7 @@ describe('WeeklyTargetForm', () => {
   it('leaves reps/weight blank for an uncalibrated exercise, with rest still pre-filled to 90', async () => {
     mockGetCalibration.mockResolvedValue(null);
 
-    render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
+    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
 
     await waitFor(() => {
       expect(mockGetCalibration).toHaveBeenCalledWith('uncalibrated-id');
@@ -65,7 +65,7 @@ describe('WeeklyTargetForm', () => {
     mockGetCalibration.mockResolvedValue(null);
     const onWeeklySetsChange = jest.fn();
 
-    render(
+    await render(
       <WeeklyTargetForm
         exercise={exercise('uncalibrated-id')}
         onWeeklySetsChange={onWeeklySetsChange}
@@ -75,7 +75,7 @@ describe('WeeklyTargetForm', () => {
     );
     await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
 
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
 
     expect(onWeeklySetsChange).toHaveBeenCalledWith(4);
   });
@@ -84,7 +84,7 @@ describe('WeeklyTargetForm', () => {
     mockGetCalibration.mockResolvedValue(null);
     const onWeeklySetsChange = jest.fn();
 
-    render(
+    await render(
       <WeeklyTargetForm
         exercise={exercise('uncalibrated-id')}
         onWeeklySetsChange={onWeeklySetsChange}
@@ -94,8 +94,8 @@ describe('WeeklyTargetForm', () => {
     );
     await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
 
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '');
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '');
 
     expect(onWeeklySetsChange).toHaveBeenLastCalledWith(0);
   });
@@ -104,15 +104,15 @@ describe('WeeklyTargetForm', () => {
     mockGetCalibration.mockResolvedValue(null);
     const onConfirm = jest.fn();
 
-    render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={jest.fn()} />);
+    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={jest.fn()} />);
     await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
 
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
-    fireEvent.changeText(screen.getByLabelText('Reps'), '8');
-    fireEvent.changeText(screen.getByLabelText('Weight (lbs)'), '100');
-    fireEvent.changeText(screen.getByLabelText('Rest (seconds)'), '120');
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
+    await fireEvent.changeText(screen.getByLabelText('Reps'), '8');
+    await fireEvent.changeText(screen.getByLabelText('Weight (lbs)'), '100');
+    await fireEvent.changeText(screen.getByLabelText('Rest (seconds)'), '120');
 
-    fireEvent.press(screen.getByText('Confirm'));
+    await fireEvent.press(screen.getByText('Confirm'));
 
     expect(onConfirm).toHaveBeenCalledWith({
       exerciseId: 'uncalibrated-id',
@@ -127,10 +127,10 @@ describe('WeeklyTargetForm', () => {
     mockGetCalibration.mockResolvedValue(null);
     const onConfirm = jest.fn();
 
-    render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={jest.fn()} />);
+    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={jest.fn()} />);
     await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
 
-    fireEvent.press(screen.getByText('Confirm'));
+    await fireEvent.press(screen.getByText('Confirm'));
 
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -144,7 +144,7 @@ describe('WeeklyTargetForm', () => {
       restSeconds: 120,
     };
 
-    render(
+    await render(
       <WeeklyTargetForm
         exercise={exercise('bench-press')}
         initialTarget={initialTarget}
@@ -170,7 +170,7 @@ describe('WeeklyTargetForm', () => {
     };
     const onConfirm = jest.fn();
 
-    render(
+    await render(
       <WeeklyTargetForm
         exercise={exercise('bench-press')}
         initialTarget={initialTarget}
@@ -179,8 +179,8 @@ describe('WeeklyTargetForm', () => {
       />
     );
 
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '8');
-    fireEvent.press(screen.getByText('Confirm'));
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '8');
+    await fireEvent.press(screen.getByText('Confirm'));
 
     expect(onConfirm).toHaveBeenCalledWith({
       exerciseId: 'bench-press',
@@ -196,11 +196,11 @@ describe('WeeklyTargetForm', () => {
     const onConfirm = jest.fn();
     const onCancel = jest.fn();
 
-    render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={onCancel} />);
+    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={onCancel} />);
     await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
 
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
-    fireEvent.press(screen.getByText('Cancel'));
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
+    await fireEvent.press(screen.getByText('Cancel'));
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
@@ -210,10 +210,10 @@ describe('WeeklyTargetForm', () => {
     mockGetCalibration.mockResolvedValue(null);
     const dismissSpy = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
 
-    render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
+    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
     await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
 
-    fireEvent.press(screen.getByLabelText('Done'));
+    await fireEvent.press(screen.getByLabelText('Done'));
 
     expect(dismissSpy).toHaveBeenCalledTimes(1);
 

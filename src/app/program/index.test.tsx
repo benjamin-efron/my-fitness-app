@@ -54,7 +54,7 @@ describe('ProgramOverview (/program)', () => {
   it('renders an empty state with a "Build your program" action when no program is saved', async () => {
     mockGetProgram.mockResolvedValue(null);
 
-    render(<ProgramOverview />);
+    await render(<ProgramOverview />);
 
     await waitFor(() => {
       expect(mockGetProgram).toHaveBeenCalled();
@@ -67,13 +67,13 @@ describe('ProgramOverview (/program)', () => {
   it('navigates to /program/edit with an empty starting pool when "Build your program" is pressed', async () => {
     mockGetProgram.mockResolvedValue(null);
 
-    render(<ProgramOverview />);
+    await render(<ProgramOverview />);
 
     await waitFor(() => {
       expect(screen.getByLabelText('Build your program')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByLabelText('Build your program'));
+    await fireEvent.press(screen.getByLabelText('Build your program'));
 
     expect(mockPush).toHaveBeenCalledWith('/program/edit');
   });
@@ -86,7 +86,7 @@ describe('ProgramOverview (/program)', () => {
       )
     );
 
-    render(<ProgramOverview />);
+    await render(<ProgramOverview />);
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
@@ -112,13 +112,13 @@ describe('ProgramOverview (/program)', () => {
   it('navigates to /program/edit when "Edit program" is pressed', async () => {
     mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
 
-    render(<ProgramOverview />);
+    await render(<ProgramOverview />);
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByLabelText('Edit program'));
+    await fireEvent.press(screen.getByLabelText('Edit program'));
 
     expect(mockPush).toHaveBeenCalledWith('/program/edit');
   });

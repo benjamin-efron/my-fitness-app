@@ -67,7 +67,7 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
   it('renders zero rows and an all-tier-1, 0% tier visualization for an empty starting pool', async () => {
     mockGetProgram.mockResolvedValue(null);
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(mockGetProgram).toHaveBeenCalled();
@@ -86,7 +86,7 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       ])
     );
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
@@ -108,13 +108,13 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
   it('removes a row from the render and updates the tier visualization when its remove action is pressed', async () => {
     mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByLabelText('Remove Bench Press'));
+    await fireEvent.press(screen.getByLabelText('Remove Bench Press'));
 
     expect(screen.queryByText('Bench Press')).not.toBeOnTheScreen();
     expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(0);
@@ -128,13 +128,13 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 })])
     );
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+    await fireEvent.press(screen.getByLabelText('Edit Bench Press'));
 
     expect(screen.getByLabelText('Weekly sets').props.value).toBe('6');
     expect(screen.getByLabelText('Reps').props.value).toBe('8');
@@ -147,13 +147,13 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
   it("computes the live proposal overlay against the pool excluding this entry's own current contribution, so it isn't double-counted", async () => {
     mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+    await fireEvent.press(screen.getByLabelText('Edit Bench Press'));
 
     // If the entry's own confirmed 6 sets were left in the baseline as well
     // as proposed on top, chest would show its confirmed 75% solid fill
@@ -169,15 +169,15 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
   it('confirming a changed value updates that entry in place with no duplicate', async () => {
     mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByLabelText('Edit Bench Press'));
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
-    fireEvent.press(screen.getByText('Confirm'));
+    await fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    await fireEvent.press(screen.getByText('Confirm'));
 
     await waitFor(() => {
       expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
@@ -195,15 +195,15 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
   it('canceling an edit leaves the original pool entry untouched', async () => {
     mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByLabelText('Edit Bench Press'));
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
-    fireEvent.press(screen.getByText('Cancel'));
+    await fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    await fireEvent.press(screen.getByText('Cancel'));
 
     expect(screen.getByText(/6 sets\/wk/)).toBeOnTheScreen();
     expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(1);
@@ -218,19 +218,19 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     mockGetCalibration.mockResolvedValue(null);
     mockIsCalibrated.mockResolvedValue(false);
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(mockGetProgram).toHaveBeenCalled();
     });
 
-    fireEvent.press(screen.getByLabelText('Add exercise'));
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
 
     await waitFor(() => {
       expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+    await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
 
     await waitFor(() => {
       expect(mockGetCalibration).toHaveBeenCalledWith('bench-press');
@@ -239,13 +239,13 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     // Nothing entered yet — no proposal to show.
     expect(screen.queryByTestId('tier-proposed-chest')).not.toBeOnTheScreen();
 
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
 
     // The pool is still empty (nothing confirmed), so this is purely the
     // hatched preview of what 2 sets on chest/triceps would do.
     expect(screen.getByTestId('tier-proposed-chest')).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByText('Confirm'));
+    await fireEvent.press(screen.getByText('Confirm'));
 
     await waitFor(() => {
       expect(screen.getByText('Bench Press')).toBeOnTheScreen();
@@ -267,28 +267,28 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     mockGetCalibration.mockResolvedValue(null);
     mockIsCalibrated.mockResolvedValue(false);
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(mockGetProgram).toHaveBeenCalled();
     });
 
-    fireEvent.press(screen.getByLabelText('Add exercise'));
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
 
     await waitFor(() => {
       expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+    await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
 
     await waitFor(() => {
       expect(mockGetCalibration).toHaveBeenCalledWith('bench-press');
     });
 
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
     expect(screen.getByTestId('tier-proposed-chest')).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByText('Cancel'));
+    await fireEvent.press(screen.getByText('Cancel'));
 
     expect(screen.queryByText('Bench Press')).not.toBeOnTheScreen();
     expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(0);
@@ -306,7 +306,7 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       warmupExerciseIds: ['cat_cow'],
     });
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(screen.getByLabelText('Cat-Cow').props.value).toBe(true);
@@ -320,34 +320,34 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     mockIsCalibrated.mockResolvedValue(false);
     mockSaveProgram.mockResolvedValue(undefined);
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(mockGetProgram).toHaveBeenCalled();
     });
 
-    fireEvent.press(screen.getByLabelText('Add exercise'));
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
 
     await waitFor(() => {
       expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
     });
 
-    fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+    await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
 
     await waitFor(() => {
       expect(mockGetCalibration).toHaveBeenCalledWith('bench-press');
     });
 
-    fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
-    fireEvent.press(screen.getByText('Confirm'));
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+    await fireEvent.press(screen.getByText('Confirm'));
 
     await waitFor(() => {
       expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
     });
 
-    fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
 
-    fireEvent.press(screen.getByText('Save'));
+    await fireEvent.press(screen.getByText('Save'));
 
     await waitFor(() => {
       expect(mockSaveProgram).toHaveBeenCalledWith(
@@ -373,13 +373,13 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     mockGetProgram.mockResolvedValue(null);
     mockSaveProgram.mockResolvedValue(undefined);
 
-    render(<WeeklyPlanEditor />);
+    await render(<WeeklyPlanEditor />);
 
     await waitFor(() => {
       expect(mockGetProgram).toHaveBeenCalled();
     });
 
-    fireEvent.press(screen.getByText('Save'));
+    await fireEvent.press(screen.getByText('Save'));
 
     await waitFor(() => {
       expect(mockSaveProgram).toHaveBeenCalledWith(

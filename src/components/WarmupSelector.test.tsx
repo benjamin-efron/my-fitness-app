@@ -12,8 +12,8 @@ const SEED_WARMUP_EXERCISES = [
 ];
 
 describe('WarmupSelector', () => {
-  it('renders all six warmup exercises with their instructions', () => {
-    render(<WarmupSelector />);
+  it('renders all six warmup exercises with their instructions', async () => {
+    await render(<WarmupSelector />);
 
     for (const { name, instructions } of SEED_WARMUP_EXERCISES) {
       expect(screen.getByText(name)).toBeOnTheScreen();
@@ -21,42 +21,42 @@ describe('WarmupSelector', () => {
     }
   });
 
-  it('starts with every exercise unselected', () => {
-    render(<WarmupSelector />);
+  it('starts with every exercise unselected', async () => {
+    await render(<WarmupSelector />);
 
     for (const { name } of SEED_WARMUP_EXERCISES) {
       expect(screen.getByLabelText(name).props.value).toBe(false);
     }
   });
 
-  it('reports the toggled exercise as selected via onSelectionChange', () => {
+  it('reports the toggled exercise as selected via onSelectionChange', async () => {
     const onSelectionChange = jest.fn();
-    render(<WarmupSelector onSelectionChange={onSelectionChange} />);
+    await render(<WarmupSelector onSelectionChange={onSelectionChange} />);
 
-    fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
 
     expect(screen.getByLabelText('Cat-Cow').props.value).toBe(true);
     expect(onSelectionChange).toHaveBeenLastCalledWith(['cat_cow']);
   });
 
-  it('removes an exercise from the tracked selection when toggled back off', () => {
+  it('removes an exercise from the tracked selection when toggled back off', async () => {
     const onSelectionChange = jest.fn();
-    render(<WarmupSelector onSelectionChange={onSelectionChange} />);
+    await render(<WarmupSelector onSelectionChange={onSelectionChange} />);
 
     const catCowSwitch = screen.getByLabelText('Cat-Cow');
-    fireEvent(catCowSwitch, 'valueChange', true);
-    fireEvent(catCowSwitch, 'valueChange', false);
+    await fireEvent(catCowSwitch, 'valueChange', true);
+    await fireEvent(catCowSwitch, 'valueChange', false);
 
     expect(screen.getByLabelText('Cat-Cow').props.value).toBe(false);
     expect(onSelectionChange).toHaveBeenLastCalledWith([]);
   });
 
-  it('tracks multiple independent selections at once', () => {
+  it('tracks multiple independent selections at once', async () => {
     const onSelectionChange = jest.fn();
-    render(<WarmupSelector onSelectionChange={onSelectionChange} />);
+    await render(<WarmupSelector onSelectionChange={onSelectionChange} />);
 
-    fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
-    fireEvent(screen.getByLabelText('Arm Circles'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Cat-Cow'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Arm Circles'), 'valueChange', true);
 
     expect(onSelectionChange).toHaveBeenLastCalledWith(['cat_cow', 'arm_circles']);
     expect(screen.getByLabelText('Bodyweight Squats').props.value).toBe(false);

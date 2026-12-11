@@ -49,10 +49,10 @@ green. Every rule below exists to close one of those gaps.
 ## Stack
 
 - **Jest** (`jest-expo` preset) — test runner.
-- **React Native Testing Library** (`@testing-library/react-native`,
-  pinned to `13.3.3`) — component tests. Pinned because the current
-  `14.x` line depends on an unstable `test-renderer` peer package;
-  revisit once that stabilizes.
+- **React Native Testing Library** (`@testing-library/react-native`)
+  — component tests. `render`, `fireEvent` and `act` are
+  asynchronous, so `await` every call: without it, a test can pass
+  before the thing it checks has happened.
 - **No snapshot tests.** `toMatchSnapshot()` passes trivially on first
   run and gets blindly re-recorded the moment it breaks — it never
   actually blocks a bad change. Write an explicit assertion instead.

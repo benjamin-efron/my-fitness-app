@@ -29,30 +29,30 @@ describe('Index', () => {
     mockPush.mockClear();
   });
 
-  it('renders a link to the exercise calibration list', () => {
-    render(<Index />);
+  it('renders a link to the exercise calibration list', async () => {
+    await render(<Index />);
 
     expect(screen.getByText('Start Exercise Calibration')).toBeOnTheScreen();
   });
 
-  it('renders a link to the program builder', () => {
-    render(<Index />);
+  it('renders a link to the program builder', async () => {
+    await render(<Index />);
 
     expect(screen.getByText('Program Builder')).toBeOnTheScreen();
   });
 
-  it('navigates to /calibrate when the calibration link is pressed', () => {
-    render(<Index />);
+  it('navigates to /calibrate when the calibration link is pressed', async () => {
+    await render(<Index />);
 
-    fireEvent.press(screen.getByText('Start Exercise Calibration'));
+    await fireEvent.press(screen.getByText('Start Exercise Calibration'));
 
     expect(mockPush).toHaveBeenCalledWith('/calibrate');
   });
 
-  it('navigates to /program when the program builder link is pressed', () => {
-    render(<Index />);
+  it('navigates to /program when the program builder link is pressed', async () => {
+    await render(<Index />);
 
-    fireEvent.press(screen.getByText('Program Builder'));
+    await fireEvent.press(screen.getByText('Program Builder'));
 
     expect(mockPush).toHaveBeenCalledWith('/program');
   });

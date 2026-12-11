@@ -102,7 +102,7 @@ jest.mock('@/data/calibrationStorage', () => ({
  * from that effect never land outside of `act` after a test ends.
  */
 async function renderSettledList() {
-  render(<CalibrateList />);
+  await render(<CalibrateList />);
 
   await waitFor(() => {
     expect(
@@ -150,7 +150,7 @@ describe('CalibrateList', () => {
   it('navigates to the calibration route for the tapped exercise id', async () => {
     await renderSettledList();
 
-    fireEvent.press(screen.getByTestId('exercise-card-high-count'));
+    await fireEvent.press(screen.getByTestId('exercise-card-high-count'));
 
     expect(mockPush).toHaveBeenCalledWith('/calibrate/high-count');
   });
@@ -158,7 +158,7 @@ describe('CalibrateList', () => {
   it('narrows the list to exercises whose name case-insensitively matches the typed search text', async () => {
     await renderSettledList();
 
-    fireEvent.changeText(screen.getByPlaceholderText('Search exercises'), 'HIGH');
+    await fireEvent.changeText(screen.getByPlaceholderText('Search exercises'), 'HIGH');
 
     expect(screen.getByText('High Count Exercise')).toBeOnTheScreen();
     expect(screen.queryByText('Low Count Exercise')).not.toBeOnTheScreen();
@@ -169,8 +169,8 @@ describe('CalibrateList', () => {
     await renderSettledList();
 
     const searchInput = screen.getByPlaceholderText('Search exercises');
-    fireEvent.changeText(searchInput, 'high');
-    fireEvent.changeText(searchInput, '');
+    await fireEvent.changeText(searchInput, 'high');
+    await fireEvent.changeText(searchInput, '');
 
     expect(screen.getByText('Low Count Exercise')).toBeOnTheScreen();
     expect(screen.getByText('High Count Exercise')).toBeOnTheScreen();
@@ -180,7 +180,7 @@ describe('CalibrateList', () => {
   it('hides calibrated exercises when the hide-calibrated toggle is enabled', async () => {
     await renderSettledList();
 
-    fireEvent(screen.getByLabelText('Hide calibrated'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Hide calibrated'), 'valueChange', true);
 
     expect(screen.queryByText('Calibrated Count Exercise')).not.toBeOnTheScreen();
     expect(screen.getByText('Low Count Exercise')).toBeOnTheScreen();
@@ -191,8 +191,8 @@ describe('CalibrateList', () => {
     await renderSettledList();
 
     const toggle = screen.getByLabelText('Hide calibrated');
-    fireEvent(toggle, 'valueChange', true);
-    fireEvent(toggle, 'valueChange', false);
+    await fireEvent(toggle, 'valueChange', true);
+    await fireEvent(toggle, 'valueChange', false);
 
     expect(screen.getByText('Calibrated Count Exercise')).toBeOnTheScreen();
   });
@@ -218,7 +218,7 @@ describe('CalibrateList', () => {
       expect(within(screen.getByTestId('exercise-card-low-count')).getByText('Calibrated')).toBeOnTheScreen();
     });
 
-    fireEvent(screen.getByLabelText('Hide calibrated'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Hide calibrated'), 'valueChange', true);
 
     expect(screen.queryByText('Low Count Exercise')).not.toBeOnTheScreen();
   });
@@ -227,7 +227,7 @@ describe('CalibrateList', () => {
     it('narrows the list to exercises where the selected group appears in either muscle list', async () => {
       await renderSettledList();
 
-      fireEvent.press(screen.getByLabelText('Filter by glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
       expect(screen.getByText('Target Secondary Exercise')).toBeOnTheScreen();
@@ -240,7 +240,7 @@ describe('CalibrateList', () => {
     it('with a single group selected, renders a primary-match exercise above a secondary-match one', async () => {
       await renderSettledList();
 
-      fireEvent.press(screen.getByLabelText('Filter by glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
 
       const names = screen
         .getAllByText(/^Target (Primary|Secondary) Exercise$/)
@@ -252,8 +252,8 @@ describe('CalibrateList', () => {
     it('flipping the tier-order toggle reverses primary/secondary-match order', async () => {
       await renderSettledList();
 
-      fireEvent.press(screen.getByLabelText('Filter by glutes'));
-      fireEvent(screen.getByLabelText('Secondary matches first'), 'valueChange', true);
+      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
+      await fireEvent(screen.getByLabelText('Secondary matches first'), 'valueChange', true);
 
       const names = screen
         .getAllByText(/^Target (Primary|Secondary) Exercise$/)
@@ -265,8 +265,8 @@ describe('CalibrateList', () => {
     it('selecting a second group reverts to the default count-based sort', async () => {
       await renderSettledList();
 
-      fireEvent.press(screen.getByLabelText('Filter by glutes'));
-      fireEvent.press(screen.getByLabelText('Filter by hamstrings'));
+      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by hamstrings'));
 
       // target-secondary has 2 muscles total (hamstrings + glutes),
       // target-primary has 1 (glutes only) — count-desc order puts
@@ -284,7 +284,7 @@ describe('CalibrateList', () => {
     it('narrows the list to exercises whose equipment includes the selected type', async () => {
       await renderSettledList();
 
-      fireEvent.press(screen.getByLabelText('Filter by equipment: kettlebell'));
+      await fireEvent.press(screen.getByLabelText('Filter by equipment: kettlebell'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
       expect(screen.queryByText('Target Secondary Exercise')).not.toBeOnTheScreen();
@@ -301,8 +301,8 @@ describe('CalibrateList', () => {
       // (cable) match the 'glutes' muscle group filter alone; adding
       // the 'kettlebell' equipment filter should narrow that down to
       // their intersection — target-primary only.
-      fireEvent.press(screen.getByLabelText('Filter by glutes'));
-      fireEvent.press(screen.getByLabelText('Filter by equipment: kettlebell'));
+      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by equipment: kettlebell'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
       expect(screen.queryByText('Target Secondary Exercise')).not.toBeOnTheScreen();
