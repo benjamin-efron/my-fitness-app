@@ -58,7 +58,7 @@ const screens: Screen[] = [
       await page.getByRole('button', { name: 'Filter by Glutes' }).click();
       await page.getByRole('button', { name: 'Equipment', exact: true }).click();
       await page.getByRole('button', { name: 'Filter by equipment: Dumbbell' }).click();
-      await page.getByRole('button', { name: 'Close equipment filter' }).click();
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
       await expect(page.getByText('Secondary matches first')).toBeVisible();
     },
   },
@@ -116,7 +116,7 @@ const screens: Screen[] = [
       await page.getByRole('button', { name: 'Add exercise' }).click();
       await page.getByRole('button', { name: 'Equipment', exact: true }).click();
       await page.getByRole('button', { name: 'Filter by equipment: Barbell' }).click();
-      await expect(page.getByRole('button', { name: 'Close equipment filter' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
     },
   },
   {

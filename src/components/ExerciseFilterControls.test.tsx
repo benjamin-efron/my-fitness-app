@@ -33,12 +33,9 @@ const exercises: Exercise[] = [
   },
 ];
 
-let latestFilters: ExerciseFilters = EMPTY_FILTERS;
-
 /** Holds the filter state the way a screen does, so taps change what's shown. */
 function Harness() {
   const [filters, setFilters] = useState<ExerciseFilters>(EMPTY_FILTERS);
-  latestFilters = filters;
   return <ExerciseFilterControls exercises={exercises} filters={filters} onChange={setFilters} />;
 }
 
@@ -50,10 +47,6 @@ function shownOptionLabels(prefix: RegExp): string[] {
 }
 
 describe('ExerciseFilterControls', () => {
-  beforeEach(() => {
-    latestFilters = EMPTY_FILTERS;
-  });
-
   it('starts with both filter buttons reading "Any" and no filter options shown', async () => {
     await render(<Harness />);
 
@@ -92,7 +85,8 @@ describe('ExerciseFilterControls', () => {
 
     expect(screen.queryByLabelText('Filter by Chest')).not.toBeOnTheScreen();
     expect(within(musclesButton()).getByText('Chest')).toBeOnTheScreen();
-    expect([...latestFilters.muscleGroups]).toEqual(['chest']);
+    await fireEvent.press(musclesButton());
+    expect(screen.getByLabelText('Filter by Chest')).toBeSelected();
   });
 
   it('closes the open panel when Done is tapped, keeping the selection', async () => {
@@ -100,11 +94,12 @@ describe('ExerciseFilterControls', () => {
 
     await fireEvent.press(equipmentButton());
     await fireEvent.press(screen.getByLabelText('Filter by equipment: Cable'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Close equipment filter' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
 
     expect(screen.queryByLabelText('Filter by equipment: Cable')).not.toBeOnTheScreen();
     expect(within(equipmentButton()).getByText('Cable')).toBeOnTheScreen();
-    expect([...latestFilters.equipment]).toEqual(['cable']);
+    await fireEvent.press(equipmentButton());
+    expect(screen.getByLabelText('Filter by equipment: Cable')).toBeSelected();
   });
 
   it('summarizes the muscle selection in panel order: one name, two names, then first name plus the rest', async () => {
@@ -121,7 +116,7 @@ describe('ExerciseFilterControls', () => {
     await fireEvent.press(screen.getByLabelText('Filter by Biceps'));
     expect(within(musclesButton()).getByText('Chest +2')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Close muscles filter' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(within(musclesButton()).getByText('Chest +2')).toBeOnTheScreen();
   });
 
@@ -147,7 +142,6 @@ describe('ExerciseFilterControls', () => {
     await fireEvent.press(screen.getByLabelText('Filter by Lats'));
     await fireEvent.press(screen.getByRole('button', { name: 'Clear muscles filter' }));
 
-    expect(latestFilters.muscleGroups.size).toBe(0);
     expect(within(musclesButton()).getByText('Any')).toBeOnTheScreen();
     expect(screen.getByLabelText('Filter by Chest')).not.toBeSelected();
     expect(screen.queryByRole('button', { name: 'Clear muscles filter' })).not.toBeOnTheScreen();
@@ -163,8 +157,9 @@ describe('ExerciseFilterControls', () => {
     await fireEvent.press(screen.getByLabelText('Filter by Chest'));
     await fireEvent.press(screen.getByRole('button', { name: 'Clear muscles filter' }));
 
-    expect([...latestFilters.equipment]).toEqual(['cable']);
-    expect(latestFilters.searchQuery).toBe('row');
+    expect(within(musclesButton()).getByText('Any')).toBeOnTheScreen();
+    expect(within(equipmentButton()).getByText('Cable')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('row')).toBeOnTheScreen();
   });
 
   it('lists muscle groups in the Set counts order, with groups outside it last', async () => {

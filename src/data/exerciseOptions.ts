@@ -44,5 +44,5 @@ export function getEquipmentOptions(exercises: Exercise[]): string[] {
     }
   }
 
-  return Array.from(options).sort((a, b) => displayName(a).localeCompare(displayName(b)));
+  return Array.from(options).sort((a, b) => displayName(a).localeCompare(displayName(b), 'en'));
 }

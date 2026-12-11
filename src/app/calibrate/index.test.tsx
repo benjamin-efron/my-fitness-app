@@ -282,6 +282,19 @@ describe('CalibrateList', () => {
 
       expect(names).toEqual(['Target Secondary Exercise', 'Target Primary Exercise']);
     });
+
+    it('lists the excluded exercises again after the muscle filter is cleared', async () => {
+      await renderSettledList();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      expect(screen.queryByText('Non Target Exercise')).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Clear muscles filter' }));
+
+      expect(screen.getByText('Non Target Exercise')).toBeOnTheScreen();
+      expect(screen.getByText('Low Count Exercise')).toBeOnTheScreen();
+    });
   });
 
   describe('equipment filter', () => {

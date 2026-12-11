@@ -191,7 +191,7 @@ function FilterPanel({ panel, selection, onSelectionChange, onClose }: FilterPan
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel={`Close ${lowerTitle} filter`}
+          accessibilityLabel="Done"
           hitSlop={8}
         >
           <Text style={[styles.panelActionText, styles.panelDoneText]}>Done</Text>
