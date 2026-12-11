@@ -1,0 +1,3 @@
+locator.fill: Test timeout of 20000ms exceeded.
+Call log:
+  - waiting for getByPlaceholder('Search exercises')
