@@ -680,14 +680,23 @@ describe('WorkoutScreen (/workout)', () => {
         return realSetItem(key, value);
       });
 
-      await fireEvent.press(screen.getByLabelText('Save workout'));
-      await fireEvent.press(screen.getByLabelText('Log 10 reps of Bench Press'));
-      release();
+      try {
+        // A press resolves only once its handler has, so the save is started
+        // here and waited for after the hold is let go.
+        const saving = fireEvent.press(screen.getByLabelText('Save workout'));
+        await fireEvent.press(screen.getByLabelText('Log 10 reps of Bench Press'));
+        release();
+        await saving;
 
-      await waitFor(() => {
-        expect(screen.getByText('Workout saved')).toBeOnTheScreen();
-      });
-      setItem.mockImplementation(realSetItem);
+        await waitFor(() => {
+          expect(screen.getByText('Workout saved')).toBeOnTheScreen();
+        });
+      } finally {
+        // Lets the held write through and restores setItem even when the test
+        // fails, so storage isn't left stuck for the tests after this one.
+        release();
+        setItem.mockImplementation(realSetItem);
+      }
       expect(await getCurrentWorkout()).toBeNull();
       const finished = await getFinishedWorkouts();
       expect(finished).toHaveLength(1);
