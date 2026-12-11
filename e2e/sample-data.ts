@@ -1,0 +1,30 @@
+import type { CalibrationResult } from '@/data/calibrationStorage';
+import type { Program } from '@/data/programStorage';
+
+/** Saved data to start the app with, by storage key. Typed, so it can't drift from what the app really saves. */
+
+const program: Program = {
+  exercises: [
+    { exerciseId: 'barbell_bench_press', weeklySets: 6, reps: 9, weight: 135, restSeconds: 90 },
+    { exerciseId: 'pull_up', weeklySets: 4, reps: 8, weight: null, restSeconds: 90 },
+    { exerciseId: 'barbell_back_squat', weeklySets: 5, reps: 10, weight: 185, restSeconds: 120 },
+    { exerciseId: 'romanian_deadlift', weeklySets: 3, reps: null, weight: null, restSeconds: 90 },
+  ],
+  warmupExerciseIds: ['arm_circles', 'cat_cow'],
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const calibration: CalibrationResult = {
+  exerciseId: 'barbell_bench_press',
+  repsCompleted: 12,
+  weightUsed: 135,
+  time: { kind: 'precise', seconds: 40 },
+  effort: 4,
+  notes: 'Felt strong',
+  calibratedAt: '2026-01-01T00:00:00.000Z',
+};
+
+export const sampleData: Record<string, unknown> = {
+  program,
+  'calibration:barbell_bench_press': calibration,
+};

@@ -49,7 +49,7 @@ Don't ask the user to trust that it works. Before opening the PR:
 
 1. **Test every scenario** in the change's specs, following the `testing` skill. For a bug, start with a test that fails because of it.
 2. **Run `make check`.** GitHub runs it again on the PR, so after pushing, wait for that to pass too.
-3. **Use it.** Open the web build (`npx expo start --web`) and go through the changed screens the way the user would. The web build can't show iOS-only behavior, such as how the keyboard covers the screen.
+3. **Look at it.** Run `make screenshots`, then open the pictures in `screenshots/` and check that each changed screen looks right. For any new screen or state, add it to `e2e/screens.spec.ts`, with steps that use it the way the user would. GitHub posts before and after pictures on the PR, so check those if you can't run it yourself. A browser can't show iOS-only behavior, such as how the keyboard covers the screen.
 4. **Get a fresh review.** Give a new subagent the specs and the diff, but not your reasoning, and ask it to find where the code doesn't meet the spec and where a test would pass even if the code were broken. Fix what's real.
 
 If a check can't be run or won't pass, say so in the PR. Never weaken a test or a spec to get past it.

@@ -1,0 +1,130 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { expect, test, type Page } from '@playwright/test';
+
+import { sampleData } from './sample-data';
+
+/**
+ * Takes a picture of each screen below. Add an entry for any new screen or
+ * state worth seeing, and keep existing names the same: pull requests compare
+ * pictures by name against main.
+ */
+
+type Screen = {
+  name: string;
+  path: string;
+  /** Saved data to start with. Defaults to none, as if the app was just installed. */
+  data?: Record<string, unknown>;
+  /** Gets to the right place, and checks it arrived. */
+  steps: (page: Page) => Promise<void>;
+};
+
+const screens: Screen[] = [
+  {
+    name: 'home',
+    path: '/',
+    steps: (page) => expect(page.getByText('Program Builder')).toBeVisible(),
+  },
+  {
+    name: 'calibrate-list',
+    path: '/calibrate',
+    steps: (page) => expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible(),
+  },
+  {
+    name: 'calibrate-list-search',
+    path: '/calibrate',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByPlaceholder('Search exercises').fill('Barbell Bench Press');
+      await expect(page.getByText('Calibrated', { exact: true }).first()).toBeVisible();
+    },
+  },
+  {
+    name: 'calibrate-form',
+    path: '/calibrate',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByPlaceholder('Search exercises').fill('Barbell Bench Press');
+      await page.getByTestId('exercise-card-barbell_bench_press').click();
+      await expect(page.getByLabel('Reps completed')).toHaveValue('12');
+    },
+  },
+  {
+    name: 'program-empty',
+    path: '/program',
+    steps: (page) => expect(page.getByText('Build your program')).toBeVisible(),
+  },
+  {
+    name: 'program-overview',
+    path: '/program',
+    data: sampleData,
+    steps: (page) => expect(page.getByText('Barbell Back Squat')).toBeVisible(),
+  },
+  {
+    name: 'program-editor',
+    path: '/program/edit',
+    data: sampleData,
+    steps: (page) => expect(page.getByText('Barbell Back Squat')).toBeVisible(),
+  },
+  {
+    name: 'program-picker',
+    path: '/program/edit',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Add exercise' }).click();
+      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
+    },
+  },
+  {
+    name: 'program-target-preview',
+    path: '/program/edit',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Add exercise' }).click();
+      await page.getByTestId(/^exercise-card-/).first().click();
+      await page.getByLabel('Weekly sets').fill('4');
+      await expect(page.getByTestId(/^tier-proposed-/).first()).toBeVisible();
+    },
+  },
+];
+
+const folder = process.env.SCREENSHOT_DIR ?? 'screenshots';
+
+function firstLines(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  // eslint-disable-next-line no-control-regex
+  const lines = message.replace(/\u001b\[[0-9;]*m/g, '').split('\n');
+  return lines.filter((line) => line.trim()).slice(0, 8).join('\n');
+}
+
+for (const screen of screens) {
+  test(screen.name, async ({ page }) => {
+    const save = (file: string, contents: string) => writeFileSync(path.join(folder, file), contents);
+    const photograph = (file: string) => page.screenshot({ path: path.join(folder, file), animations: 'disabled' });
+    mkdirSync(folder, { recursive: true });
+
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+
+    await page.addInitScript((data) => {
+      for (const [key, value] of Object.entries(data)) {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+    }, screen.data ?? {});
+
+    try {
+      await page.goto(screen.path);
+      // A browser scrolls anything too tall. An iPhone only scrolls what the app says to, so do the same here.
+      await page.addStyleTag({ content: 'html, body { overflow: clip; }' });
+      await screen.steps(page);
+      expect(errors, 'errors in the browser console').toEqual([]);
+      await photograph(`${screen.name}.png`);
+    } catch (error) {
+      save(`${screen.name}.failed.txt`, firstLines(error));
+      await photograph(`${screen.name}.failed.png`).catch(() => {});
+      throw error;
+    }
+  });
+}

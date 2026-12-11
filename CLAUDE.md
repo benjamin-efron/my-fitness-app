@@ -15,9 +15,10 @@ Exact versions are in `package.json`.
 ## Running the App
 
 ```bash
-make start     # start the app for Expo Go: scan the QR code, or press i for the simulator
-make check     # check types, lint, tests, specs and the iOS build
-make update    # move to the newest Expo, then run every check
+make start        # start the app for Expo Go: scan the QR code, or press i for the simulator
+make check        # check types, lint, tests, specs and the iOS build
+make screenshots  # take a picture of each screen, into screenshots/
+make update       # move to the newest Expo, then run every check
 ```
 
 Keep Makefile commands to one word. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
@@ -30,6 +31,7 @@ src/
   components/    # Shared UI components
   hooks/         # Custom hooks
   constants/     # Theme, colors, etc.
+e2e/             # The screens to take pictures of, and sample data for them
 scripts/         # Python scripts, run through the Makefile
 .archive/        # Old files kept for reference: ignore unless pointed there
 data/            # Static JSON data (exercise database lives here)

@@ -42,6 +42,11 @@ example
 /ios
 /android
 
+# screenshots
+screenshots/
+pictures/
+test-results/
+
 # git worktrees
 .claude/worktrees/
 
