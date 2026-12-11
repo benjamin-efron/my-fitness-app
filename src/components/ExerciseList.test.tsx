@@ -26,8 +26,8 @@ describe('ExerciseList', () => {
 
     expect(screen.getByText('Low Count Exercise')).toBeOnTheScreen();
     expect(screen.getByText('High Count Exercise')).toBeOnTheScreen();
-    expect(screen.getByText('bodyweight')).toBeOnTheScreen();
-    expect(screen.getByText('barbell')).toBeOnTheScreen();
+    expect(screen.getByText('Bodyweight')).toBeOnTheScreen();
+    expect(screen.getByText('Barbell')).toBeOnTheScreen();
   });
 
   it('renders full primary and secondary muscle lists for a card', async () => {
@@ -35,8 +35,8 @@ describe('ExerciseList', () => {
 
     const card = screen.getByTestId('exercise-card-high-count');
 
-    expect(within(card).getByText('chest, triceps')).toBeOnTheScreen();
-    expect(within(card).getByText('shoulders, biceps')).toBeOnTheScreen();
+    expect(within(card).getByText('Chest, Triceps')).toBeOnTheScreen();
+    expect(within(card).getByText('Shoulders, Biceps')).toBeOnTheScreen();
   });
 
   it('shows a calibrated indicator only for exercise ids present in calibratedIds', async () => {

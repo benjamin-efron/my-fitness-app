@@ -47,7 +47,9 @@ The home screen (`/`) SHALL show a "Start Exercise Calibration" link that naviga
 
 ### Requirement: Exercise card and muscle display
 
-Wherever an exercise is shown as a card (the `/calibrate` list and the Program Builder exercise picker), the card SHALL show the exercise name, its primary muscles, its secondary muscles, its equipment, and a "Calibrated" badge when a calibration result is stored for it. Primary and secondary muscles SHALL be rendered as two separate comma-joined lists, with primary muscles in a more prominent treatment and secondary muscles in a muted one. The calibration form header SHALL follow the same primary/secondary convention. The system MUST NOT assign a distinct color per muscle group. Muscle and equipment values are displayed as their raw identifiers (for example `upper_back`); there is no display-name mapping.
+Wherever an exercise is shown as a card (the `/calibrate` list and the Program Builder exercise picker), the card SHALL show the exercise name, its primary muscles, its secondary muscles, its equipment, and a "Calibrated" badge when a calibration result is stored for it. Primary and secondary muscles SHALL be rendered as two separate comma-joined lists, with primary muscles in a more prominent treatment and secondary muscles in a muted one. The calibration form header SHALL follow the same primary/secondary convention. The system MUST NOT assign a distinct color per muscle group.
+
+Muscle and equipment values SHALL be shown to the user as readable names, never as their raw identifiers, on cards, in the calibration form header, and on filter chips. `displayName` in `src/data/displayNames.ts` makes the name: underscores become spaces and the first letter is capitalized (`upper_back` reads "Upper back"), except for a short hand-written list where that rule reads wrong (`ez_bar` reads "EZ bar", `none` reads "No equipment"). The raw identifiers remain the stored and filtered values.
 
 #### Scenario: Card for a calibrated exercise
 
@@ -58,6 +60,11 @@ Wherever an exercise is shown as a card (the `/calibrate` list and the Program B
 
 - **WHEN** an exercise with no stored calibration result is rendered as a card
 - **THEN** the card shows no "Calibrated" badge
+
+#### Scenario: Readable names
+
+- **WHEN** an exercise with primary muscle `upper_back` and equipment `smith_machine` is rendered as a card
+- **THEN** the card reads "Upper back" and "Smith machine"
 
 #### Scenario: Exercise with no secondary muscles
 
@@ -178,10 +185,17 @@ Search, hide-calibrated, the muscle group filter, and the equipment filter SHALL
 
 If `id` does not match any exercise in the database the screen SHALL show "Exercise not found." instead of the form.
 
+The keyboard SHALL never trap the user or hide the field being typed in. Every text field, including notes, SHALL share a "Done" keyboard toolbar that dismisses the keyboard, because the number pads have no return key and return in the notes field adds a new line. The form SHALL scroll so that fields near the bottom can be brought above the keyboard while it is up, and dragging the form down SHALL also dismiss the keyboard.
+
 #### Scenario: Opening the form for a known exercise
 
 - **WHEN** the user opens `/calibrate/<id>` for an exercise in the database
 - **THEN** the header shows that exercise's name, primary muscles, secondary muscles, and equipment, and no effort level is selected
+
+#### Scenario: Dismissing the keyboard from notes
+
+- **WHEN** the user is typing in the notes field and taps "Done" on the keyboard toolbar
+- **THEN** the keyboard is dismissed
 
 #### Scenario: Unknown exercise id
 

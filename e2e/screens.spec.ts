@@ -77,6 +77,26 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'program-picker-search',
+    path: '/program/edit',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Add exercise' }).click();
+      await page.getByPlaceholder('Search exercises').fill('Barbell Back Squat');
+      await expect(page.getByText('In program').first()).toBeVisible();
+    },
+  },
+  {
+    name: 'program-overview-set-counts',
+    path: '/program',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Select Quads' }).click();
+      await page.getByRole('button', { name: 'Select Glutes' }).click();
+      await expect(page.getByText(/effective sets/).first()).toBeVisible();
+    },
+  },
+  {
     name: 'program-target-preview',
     path: '/program/edit',
     data: sampleData,

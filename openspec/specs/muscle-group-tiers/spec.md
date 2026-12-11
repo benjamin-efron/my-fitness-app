@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Answers "am I under- or over-building a muscle group" for a weekly program. Given a pool of exercises with weekly set targets, this capability computes, for each of 12 muscle groups, a volume tier (1 to 5) and progress within that tier, and renders the result as tier-colored bars. It also previews an uncommitted change as a hatched extension on those bars. The calculation lives in `src/data/muscleGroupTiers.ts`; the rendering in `TierBar`, `MuscleGroupTierSummary`, and `MuscleGroupTierDetail` under `src/components/`. `program-builder` is the only consumer today.
+Answers "am I under- or over-building a muscle group" for a weekly program. Given a pool of exercises with weekly set targets, this capability computes, for each of 12 muscle groups, a volume tier (1 to 5) and progress within that tier, and renders the result as tier-colored bars. It also previews an uncommitted change as a hatched extension on those bars. The calculation lives in `src/data/muscleGroupTiers.ts`; the rendering in `TierBar`, `MuscleGroupTierSummary`, and `MuscleGroupTierDetail` under `src/components/`. `program-builder` is the only consumer today: the editor shows the summary view, and the overview shows both.
 
 Tiers are a weekly construct: the calculation only ever takes weekly set totals.
 
@@ -135,9 +135,14 @@ Each muscle group SHALL be drawn as a thin horizontal bar: a full-width track wi
 
 ### Requirement: Filtered detail view
 
-`MuscleGroupTierDetail` SHALL show a selectable chip for each of the 12 muscle groups, with none selected initially, and render a bar only for each selected group. When between 1 and 3 groups are selected, each bar SHALL additionally show its exact numbers: "N effective sets" and, except at tier 5, "N to next tier". With 4 or more groups selected the numbers SHALL be hidden.
+`MuscleGroupTierDetail` SHALL show a selectable chip for each of the 12 muscle groups, labeled with its readable name (see `displayName` in `exercise-calibration`), with none selected initially, and render a bar only for each selected group, labeled with that group's readable name. When between 1 and 3 groups are selected, each bar SHALL additionally show its exact numbers: "N effective sets" and, except at tier 5, "N to next tier". With 4 or more groups selected the numbers SHALL be hidden.
 
-This component is built and tested but is not currently mounted on any screen; the Program overview and the Weekly Plan editor render only the summary view.
+The Program overview shows this view in a "Set counts" section under the summary view. The Weekly Plan editor shows only the summary view.
+
+#### Scenario: Readable labels
+
+- **WHEN** the detail view is rendered and the user selects `upper_back`
+- **THEN** its chip and its bar's label read "Upper back"
 
 #### Scenario: Narrow selection
 

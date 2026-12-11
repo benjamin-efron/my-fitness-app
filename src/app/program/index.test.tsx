@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import ProgramOverview from './index';
@@ -7,9 +7,28 @@ import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
 const mockGetProgram = jest.fn<Promise<Program | null>, []>();
 const mockPush = jest.fn();
 
-jest.mock('expo-router', () => ({
-  router: { push: (...args: unknown[]) => mockPush(...args) },
-}));
+// Captures the overview's latest `useFocusEffect` callback so a test can
+// simulate coming back to the still-mounted overview (for example after
+// Save in the editor) without remounting it. Same approach as
+// `src/app/calibrate/index.test.tsx`.
+let mockRunFocusEffect: () => void = () => {};
+
+jest.mock('expo-router', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- inline require keeps this factory self-contained per Jest's module-mocking convention
+  const ReactActual = require('react');
+  return {
+    router: { push: (...args: unknown[]) => mockPush(...args) },
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      mockRunFocusEffect = () => {
+        effect();
+      };
+      // Fires once for the initial focus on mount, like the real hook.
+      ReactActual.useEffect(() => {
+        effect();
+      }, []);
+    },
+  };
+});
 
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => [
@@ -121,5 +140,46 @@ describe('ProgramOverview (/program)', () => {
     await fireEvent.press(screen.getByLabelText('Edit program'));
 
     expect(mockPush).toHaveBeenCalledWith('/program/edit');
+  });
+
+  it('shows the newly saved program when the overview comes back into view', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+    await render(<ProgramOverview />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/6 sets\/wk/)).toBeOnTheScreen();
+    });
+
+    // The editor saved a new version while the overview stayed mounted underneath.
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 2 })]));
+
+    await act(async () => {
+      mockRunFocusEffect();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
+    });
+    expect(screen.queryByText(/6 sets\/wk/)).not.toBeOnTheScreen();
+  });
+
+  it('shows exact set counts for a muscle group picked in the Set counts section', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+    await render(<ProgramOverview />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    expect(screen.getByText('Set counts')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Select Chest' }));
+
+    // 6 direct chest sets: tier 4 with 6 effective sets, 2 short of tier 4's threshold of 8.
+    expect(screen.getByTestId('detail-bar-chest')).toBeOnTheScreen();
+    expect(screen.getByText('6 effective sets')).toBeOnTheScreen();
+    expect(screen.getByText('2 to next tier')).toBeOnTheScreen();
   });
 });

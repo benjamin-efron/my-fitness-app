@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { ExercisePicker } from './ExercisePicker';
 
@@ -32,8 +32,11 @@ jest.mock('@/data/calibrationStorage', () => ({
  * to settle (it always resolves 'calibrated-exercise' to calibrated),
  * so every test observes the same settled state rather than racing it.
  */
-async function renderSettledPicker(onSelect: (exercise: unknown) => void = jest.fn()) {
-  await render(<ExercisePicker onSelect={onSelect} />);
+async function renderSettledPicker(
+  onSelect: (exercise: unknown) => void = jest.fn(),
+  { onCancel = jest.fn(), inProgramIds }: { onCancel?: () => void; inProgramIds?: ReadonlySet<string> } = {}
+) {
+  await render(<ExercisePicker onSelect={onSelect} onCancel={onCancel} inProgramIds={inProgramIds} />);
 
   await waitFor(() => {
     expect(screen.getByTestId('exercise-card-calibrated-exercise')).toBeOnTheScreen();
@@ -90,5 +93,51 @@ describe('ExercisePicker', () => {
     await fireEvent.press(screen.getByTestId('exercise-card-calibrated-exercise'));
 
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'calibrated-exercise' }));
+  });
+
+  it('calls onCancel, and selects nothing, when Cancel is pressed', async () => {
+    const onSelect = jest.fn();
+    const onCancel = jest.fn();
+    await renderSettledPicker(onSelect, { onCancel });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('narrows the list by name as the user types a search', async () => {
+    await renderSettledPicker();
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Search exercises'), 'uncal');
+
+    expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
+    expect(screen.queryByText('Calibrated Exercise')).not.toBeOnTheScreen();
+  });
+
+  it('narrows the list by muscle group and by equipment, showing readable chip names', async () => {
+    await renderSettledPicker();
+
+    await fireEvent.press(screen.getByLabelText('Filter by Chest'));
+
+    expect(screen.getByText('Calibrated Exercise')).toBeOnTheScreen();
+    expect(screen.queryByText('Uncalibrated Exercise')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByLabelText('Filter by Chest'));
+    await fireEvent.press(screen.getByLabelText('Filter by equipment: Dumbbell'));
+
+    expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
+    expect(screen.queryByText('Calibrated Exercise')).not.toBeOnTheScreen();
+  });
+
+  it('marks exercises already in the program with an "In program" badge, and only those', async () => {
+    await renderSettledPicker(jest.fn(), { inProgramIds: new Set(['uncalibrated-exercise']) });
+
+    expect(
+      within(screen.getByTestId('exercise-card-uncalibrated-exercise')).getByText('In program')
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('exercise-card-calibrated-exercise')).queryByText('In program')
+    ).not.toBeOnTheScreen();
   });
 });

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { MuscleGroupTierDetail } from '@/components/MuscleGroupTierDetail';
 import { MuscleGroupTierSummary } from '@/components/MuscleGroupTierSummary';
 import { ProgramExerciseRow } from '@/components/ProgramExerciseRow';
 import { colors, typography } from '@/constants/theme';
@@ -50,28 +51,40 @@ function resolveTargets(pool: ProgramExerciseTarget[], exercisesById: Map<string
  * navigation params — the same is true of the empty state's "Build your
  * program" action, which lands on the same route with nothing saved to
  * load.
+ *
+ * Below the summary, a "Set counts" section (`MuscleGroupTierDetail`)
+ * lets the user pick muscle groups and see their exact numbers, which
+ * the unlabeled summary bars don't show. It lives here rather than in
+ * the editor because the editor's lower half is already busy with the
+ * picker and forms, and the overview is where the program gets read.
  */
 export default function ProgramOverview() {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
   const [warmupExercises] = useState<WarmupExercise[]>(() => loadWarmupExercises());
   const [program, setProgram] = useState<Program | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  // `useFocusEffect` rather than a mount-only effect: the Stack keeps this
+  // screen mounted while `/program/edit` sits on top of it, so the program
+  // has to be read again each time the overview comes back into view, or
+  // it keeps showing what was stored before the last Save.
+  useFocusEffect(
+    useCallback(() => {
+      let cancelled = false;
 
-    async function loadProgram() {
-      const result = await getProgram();
-      if (!cancelled) {
-        setProgram(result);
+      async function loadProgram() {
+        const result = await getProgram();
+        if (!cancelled) {
+          setProgram(result);
+        }
       }
-    }
 
-    loadProgram();
+      loadProgram();
 
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+      return () => {
+        cancelled = true;
+      };
+    }, [])
+  );
 
   const exercisesById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises]);
   const tiers = useMemo(() => computeMuscleGroupTiers(program?.exercises ?? [], exercises), [program, exercises]);
@@ -104,8 +117,13 @@ export default function ProgramOverview() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
       <MuscleGroupTierSummary tiers={tiers} />
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Set counts</Text>
+        <Text style={styles.sectionHint}>Pick muscle groups to see their exact weekly sets.</Text>
+        <MuscleGroupTierDetail tiers={tiers} />
+      </View>
       <View style={styles.list}>
         {rows.map(({ target, exercise }) => (
           <ProgramExerciseRow key={target.exerciseId} exercise={exercise} target={target} />
@@ -128,7 +146,7 @@ export default function ProgramOverview() {
       >
         <Text style={styles.primaryButtonText}>Edit program</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -138,6 +156,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: 16,
     gap: 16,
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    padding: 16,
+    gap: 16,
+  },
+  section: {
+    gap: 8,
+  },
+  sectionHint: {
+    ...typography.label,
+    color: colors.textMuted,
   },
   emptyText: {
     ...typography.label,

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { InputAccessoryView, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
 import { getCalibration, saveCalibration, type TimeTaken } from '@/data/calibrationStorage';
+import { displayNames } from '@/data/displayNames';
 import { loadExercises } from '@/data/exercises';
 
 /**
@@ -21,6 +22,14 @@ type TimeBucket = Extract<TimeTaken, { kind: 'approximate' }>['bucket'];
  * the coder per the spec — plain thumb emoji, since the app has no
  * icon set of its own yet.
  */
+/**
+ * Shared by every text field on the form. iOS's number and decimal pads
+ * have no return key, and in the multiline notes field return adds a new
+ * line, so without this toolbar the keyboard could only be dismissed by
+ * dragging the form. Same approach as `WeeklyTargetForm`.
+ */
+const DONE_ACCESSORY_VIEW_ID = 'calibration-form-done';
+
 const EFFORT_LEVELS = [
   { value: 1, label: '👎👎' },
   { value: 2, label: '👎' },
@@ -189,7 +198,18 @@ export default function CalibrationForm() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    // `automaticallyAdjustKeyboardInsets` shrinks the scrollable area by the
+    // keyboard's height while it's up, so the fields near the bottom (notes,
+    // then Save) can be scrolled above it instead of sitting underneath.
+    // Dragging the form down also dismisses the keyboard.
+    <ScrollView
+      testID="calibration-form"
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+    >
       {/*
        * INVARIANT — this header follows the same primary/secondary
        * muscle highlighting convention as `ExerciseCard`'s list card
@@ -200,12 +220,12 @@ export default function CalibrationForm() {
       <View style={styles.header}>
         <Text style={styles.name}>{exercise.name}</Text>
         {exercise.primaryMuscles.length > 0 && (
-          <Text style={styles.primaryMuscles}>{exercise.primaryMuscles.join(', ')}</Text>
+          <Text style={styles.primaryMuscles}>{displayNames(exercise.primaryMuscles)}</Text>
         )}
         {exercise.secondaryMuscles.length > 0 && (
-          <Text style={styles.secondaryMuscles}>{exercise.secondaryMuscles.join(', ')}</Text>
+          <Text style={styles.secondaryMuscles}>{displayNames(exercise.secondaryMuscles)}</Text>
         )}
-        <Text style={styles.equipment}>{exercise.equipment.join(', ')}</Text>
+        <Text style={styles.equipment}>{displayNames(exercise.equipment)}</Text>
       </View>
 
       <View style={styles.field}>
@@ -217,6 +237,7 @@ export default function CalibrationForm() {
           onChangeText={setReps}
           placeholder="0"
           placeholderTextColor={colors.textMuted}
+          inputAccessoryViewID={DONE_ACCESSORY_VIEW_ID}
           accessibilityLabel="Reps completed"
         />
       </View>
@@ -230,6 +251,7 @@ export default function CalibrationForm() {
           onChangeText={setWeight}
           placeholder="0"
           placeholderTextColor={colors.textMuted}
+          inputAccessoryViewID={DONE_ACCESSORY_VIEW_ID}
           accessibilityLabel="Weight used (lbs)"
         />
       </View>
@@ -304,6 +326,7 @@ export default function CalibrationForm() {
               onChangeText={setSeconds}
               placeholder="0"
               placeholderTextColor={colors.textMuted}
+              inputAccessoryViewID={DONE_ACCESSORY_VIEW_ID}
               accessibilityLabel="Time taken (seconds)"
             />
           </>
@@ -339,6 +362,7 @@ export default function CalibrationForm() {
           multiline
           placeholder="Anything else worth remembering"
           placeholderTextColor={colors.textMuted}
+          inputAccessoryViewID={DONE_ACCESSORY_VIEW_ID}
           accessibilityLabel="Notes (optional)"
         />
       </View>
@@ -352,6 +376,14 @@ export default function CalibrationForm() {
       >
         <Text style={styles.saveButtonText}>Save</Text>
       </Pressable>
+
+      <InputAccessoryView nativeID={DONE_ACCESSORY_VIEW_ID}>
+        <View style={styles.accessoryToolbar}>
+          <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" accessibilityLabel="Done">
+            <Text style={styles.accessoryDoneText}>Done</Text>
+          </Pressable>
+        </View>
+      </InputAccessoryView>
     </ScrollView>
   );
 }
@@ -512,5 +544,17 @@ const styles = StyleSheet.create({
   saveButtonText: {
     ...typography.cardTitle,
     color: colors.cardBackground,
+  },
+  accessoryToolbar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    backgroundColor: colors.cardBackground,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  accessoryDoneText: {
+    ...typography.label,
+    color: colors.text,
+    fontWeight: '600',
   },
 });

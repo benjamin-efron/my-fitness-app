@@ -126,9 +126,9 @@ describe('CalibrateList', () => {
     // Scoped to each card, rather than a bare screen-wide getByText, because
     // the equipment filter chips added in task 10 render the same equipment
     // strings as standalone text elsewhere on screen.
-    expect(within(screen.getByTestId('exercise-card-low-count')).getByText('bodyweight')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('exercise-card-high-count')).getByText('barbell')).toBeOnTheScreen();
-    expect(within(screen.getByTestId('exercise-card-calibrated-exercise')).getByText('dumbbell')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('exercise-card-low-count')).getByText('Bodyweight')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('exercise-card-high-count')).getByText('Barbell')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('exercise-card-calibrated-exercise')).getByText('Dumbbell')).toBeOnTheScreen();
   });
 
   it('sorts exercises by total muscle count (primary + secondary), most first', async () => {
@@ -227,7 +227,7 @@ describe('CalibrateList', () => {
     it('narrows the list to exercises where the selected group appears in either muscle list', async () => {
       await renderSettledList();
 
-      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
       expect(screen.getByText('Target Secondary Exercise')).toBeOnTheScreen();
@@ -240,7 +240,7 @@ describe('CalibrateList', () => {
     it('with a single group selected, renders a primary-match exercise above a secondary-match one', async () => {
       await renderSettledList();
 
-      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
 
       const names = screen
         .getAllByText(/^Target (Primary|Secondary) Exercise$/)
@@ -252,7 +252,7 @@ describe('CalibrateList', () => {
     it('flipping the tier-order toggle reverses primary/secondary-match order', async () => {
       await renderSettledList();
 
-      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
       await fireEvent(screen.getByLabelText('Secondary matches first'), 'valueChange', true);
 
       const names = screen
@@ -265,8 +265,8 @@ describe('CalibrateList', () => {
     it('selecting a second group reverts to the default count-based sort', async () => {
       await renderSettledList();
 
-      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
-      await fireEvent.press(screen.getByLabelText('Filter by hamstrings'));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by Hamstrings'));
 
       // target-secondary has 2 muscles total (hamstrings + glutes),
       // target-primary has 1 (glutes only) — count-desc order puts
@@ -284,7 +284,7 @@ describe('CalibrateList', () => {
     it('narrows the list to exercises whose equipment includes the selected type', async () => {
       await renderSettledList();
 
-      await fireEvent.press(screen.getByLabelText('Filter by equipment: kettlebell'));
+      await fireEvent.press(screen.getByLabelText('Filter by equipment: Kettlebell'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
       expect(screen.queryByText('Target Secondary Exercise')).not.toBeOnTheScreen();
@@ -301,8 +301,8 @@ describe('CalibrateList', () => {
       // (cable) match the 'glutes' muscle group filter alone; adding
       // the 'kettlebell' equipment filter should narrow that down to
       // their intersection — target-primary only.
-      await fireEvent.press(screen.getByLabelText('Filter by glutes'));
-      await fireEvent.press(screen.getByLabelText('Filter by equipment: kettlebell'));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      await fireEvent.press(screen.getByLabelText('Filter by equipment: Kettlebell'));
 
       expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
       expect(screen.queryByText('Target Secondary Exercise')).not.toBeOnTheScreen();

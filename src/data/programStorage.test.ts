@@ -66,4 +66,24 @@ describe('saveProgram / getProgram', () => {
     expect(stored?.exercises).toEqual([]);
     expect(stored?.warmupExerciseIds).toEqual([]);
   });
+
+  it('drops a repeated exercise from a stored program, keeping the first entry and the order', async () => {
+    await AsyncStorage.setItem(
+      'program',
+      JSON.stringify({
+        exercises: [
+          { exerciseId: 'squat', weeklySets: 6, reps: 5, weight: 225, restSeconds: 120 },
+          { exerciseId: 'bench', weeklySets: 4, reps: 8, weight: 135, restSeconds: 90 },
+          { exerciseId: 'squat', weeklySets: 2, reps: 10, weight: 135, restSeconds: 60 },
+        ],
+        warmupExerciseIds: [],
+        updatedAt: '2020-01-01T00:00:00.000Z',
+      })
+    );
+
+    const stored = await getProgram();
+
+    expect(stored?.exercises.map((target) => target.exerciseId)).toEqual(['squat', 'bench']);
+    expect(stored?.exercises[0].weeklySets).toBe(6);
+  });
 });

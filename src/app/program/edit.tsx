@@ -69,7 +69,7 @@ function resolveTargets(pool: ProgramExerciseTarget[], exercisesById: Map<string
  * Alongside the pool, it tracks the warmup selection (`WarmupSelector`,
  * seeded from the same loaded `Program`) and owns the Save action: Save
  * always writes both straight through `saveProgram` with no validation
- * gate and returns to `/program` — unlike `spec.md`'s full Save (section
+ * gate and returns to the overview (see `handleSave`) — unlike `spec.md`'s full Save (section
  * 2b, "Saving"), there's no Day Plan distribution to reconcile against
  * in this pass, so there's nothing here that could block it.
  */
@@ -126,6 +126,7 @@ export default function WeeklyPlanEditor() {
   );
   const tiers = useMemo(() => computeMuscleGroupTiers(poolForTiers, exercises), [poolForTiers, exercises]);
   const rows = useMemo(() => resolveTargets(pool, exercisesById), [pool, exercisesById]);
+  const inProgramIds = useMemo(() => new Set(pool.map((target) => target.exerciseId)), [pool]);
 
   // Only populated while a form is open, so the overlay disappears the
   // instant Confirm/Cancel returns to the pool view (spec.md section 2a
@@ -156,12 +157,27 @@ export default function WeeklyPlanEditor() {
   }
 
   function handleExerciseSelected(exercise: Exercise) {
+    // The pool holds at most one entry per exercise. Picking one that's
+    // already there opens its edit form, so the user lands on the numbers
+    // they already chose instead of creating a second copy that edits and
+    // removes would then treat as one.
+    const existing = pool.find((target) => target.exerciseId === exercise.id);
+    if (existing) {
+      onEditRequest(existing);
+      return;
+    }
     setProposedWeeklySets(0);
     setView({ kind: 'addForm', exercise });
   }
 
   function handleConfirmAdd(target: ProgramExerciseTarget) {
-    setPool((previous) => [...previous, target]);
+    // Replaces rather than appends if the exercise is somehow already in the
+    // pool, so a duplicate can never be created from here.
+    setPool((previous) =>
+      previous.some((existing) => existing.exerciseId === target.exerciseId)
+        ? previous.map((existing) => (existing.exerciseId === target.exerciseId ? target : existing))
+        : [...previous, target]
+    );
     setProposedWeeklySets(0);
     setView({ kind: 'pool' });
   }
@@ -190,14 +206,30 @@ export default function WeeklyPlanEditor() {
       // current time on save — see src/data/programStorage.ts.
       updatedAt: '',
     });
-    router.replace('/program');
+    // The editor is normally pushed on top of the overview, so going back
+    // returns to that same overview (which reloads on focus) instead of
+    // stacking a second copy of it. Replacing the editor left the original
+    // overview underneath, still showing the program from before the save,
+    // for the next Back. With nothing to go back to (the editor was opened
+    // directly), replace it with the overview as before.
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/program');
+    }
   }
 
   return (
     <View style={styles.container}>
       <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />
 
-      {view.kind === 'picker' && <ExercisePicker onSelect={handleExerciseSelected} />}
+      {view.kind === 'picker' && (
+        <ExercisePicker
+          inProgramIds={inProgramIds}
+          onSelect={handleExerciseSelected}
+          onCancel={() => setView({ kind: 'pool' })}
+        />
+      )}
 
       {view.kind === 'addForm' && (
         <WeeklyTargetForm
