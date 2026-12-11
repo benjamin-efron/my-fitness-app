@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
 
+import { computeTierProgress } from './tiers';
+import type { MuscleGroupTier, ProposedDelta } from './tiers';
 import { colors, tierColors } from '@/constants/theme';
-import { computeTierProgress } from '@/data/muscleGroupTiers';
-import type { MuscleGroupTier, ProposedDelta } from '@/data/muscleGroupTiers';
 
 type ProposedExtension = {
   /** Width of the hatched region, as a fraction of the full track (0-1), appended immediately after the current solid fill. */

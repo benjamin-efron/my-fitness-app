@@ -1,5 +1,5 @@
-import type { Exercise } from './exercises';
-import type { ProgramExerciseTarget } from './programStorage';
+import type { Exercise } from '@/data/exercises';
+import type { ProgramExerciseTarget } from '@/data/programStorage';
 
 /** The 12 muscle groups tracked for tier calculation, matching the values used in `data/exercises.json`. */
 export const MUSCLE_GROUPS = [

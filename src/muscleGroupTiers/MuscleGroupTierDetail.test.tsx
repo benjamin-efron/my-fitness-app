@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MuscleGroupTierDetail } from './MuscleGroupTierDetail';
+import { MUSCLE_GROUPS } from './tiers';
+import type { MuscleGroupTier } from './tiers';
 import { displayName } from '@/data/displayNames';
-import { MUSCLE_GROUPS } from '@/data/muscleGroupTiers';
-import type { MuscleGroupTier } from '@/data/muscleGroupTiers';
 
 function tier(
   overrides: Partial<MuscleGroupTier> & { muscleGroup: MuscleGroupTier['muscleGroup'] }

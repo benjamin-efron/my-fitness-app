@@ -1,6 +1,6 @@
-import { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS } from './muscleGroupTiers';
-import type { Exercise } from './exercises';
-import type { ProgramExerciseTarget } from './programStorage';
+import { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS } from './tiers';
+import type { Exercise } from '@/data/exercises';
+import type { ProgramExerciseTarget } from '@/data/programStorage';
 
 function exercise(
   id: string,
