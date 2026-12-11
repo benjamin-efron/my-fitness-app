@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { TierBar } from './TierBar';
-import type { MuscleGroup, MuscleGroupTier, ProposedDelta } from '@/data/muscleGroupTiers';
+import type { MuscleGroup, MuscleGroupTier, ProposedDelta } from './tiers';
 
 type Props = {
   tiers: MuscleGroupTier[];

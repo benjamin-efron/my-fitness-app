@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
-import { MuscleGroupTierSummary } from '@/components/MuscleGroupTierSummary';
 import { ProgramExerciseRow } from '@/components/ProgramExerciseRow';
 import { WarmupSelector } from '@/components/WarmupSelector';
 import { WeeklyTargetForm } from '@/components/WeeklyTargetForm';
@@ -11,11 +10,11 @@ import { colors, typography } from '@/constants/theme';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
 import { withoutUnknownExercises } from '@/data/dayPlan';
-import { computeExerciseDelta, computeMuscleGroupTiers } from '@/data/muscleGroupTiers';
 import { getProgram, saveProgram } from '@/data/programStorage';
 import type { ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
 import { loadWarmupExercises } from '@/data/warmupExercises';
 import type { WarmupExercise } from '@/data/warmupExercises';
+import { computeExerciseDelta, computeMuscleGroupTiers, TappableTierSummary } from '@/muscleGroupTiers';
 
 /**
  * Which of the editor's five mutually-exclusive views is showing.
@@ -231,7 +230,12 @@ export default function WeeklyPlanEditor() {
     }
   }
 
-  const tierSummary = <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />;
+  // The bars preview an open form's unconfirmed weekly sets, while the
+  // drill-in describes the program as confirmed: the whole pool, with an
+  // entry being edited still at its confirmed value.
+  const tierSummary = (
+    <TappableTierSummary tiers={tiers} proposedDeltas={proposedDeltas} pool={pool} exercises={exercises} />
+  );
 
   // The picker brings its own scrolling list, and a list inside a ScrollView
   // breaks the list's scrolling, so the picker view stays a plain View.

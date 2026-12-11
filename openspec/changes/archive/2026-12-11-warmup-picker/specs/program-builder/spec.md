@@ -14,6 +14,8 @@ The muscle-group tier summary view SHALL stay visible at the top of the editor i
 
 Nothing SHALL be written to storage until Save. Leaving the editor without saving discards all changes.
 
+Tapping the tier summary in any view that shows it SHALL open the muscle group drill-in (see `muscle-group-tiers`) for the program as it stands in the editor: the whole in-memory pool, with an entry that is being edited at its last confirmed value, and without the weekly sets typed into an open add or edit form, which are not confirmed yet. The drill-in opens over the editor, so closing it SHALL return to the same view with everything in progress unchanged, including values typed into an open form.
+
 #### Scenario: Editing an existing program
 
 - **WHEN** the editor opens with a stored program
@@ -23,6 +25,21 @@ Nothing SHALL be written to storage until Save. Leaving the editor without savin
 
 - **WHEN** the editor opens with nothing stored
 - **THEN** the pool is empty and every muscle group's bar is at tier 1 with no fill
+
+#### Scenario: Checking the program while adding an exercise
+
+- **WHEN** the pool is empty, the add form for Bench Press is open with `4` typed into weekly sets, and the user taps the tier summary
+- **THEN** the drill-in's `chest` row reads "Nothing in your program works this yet.", and after Done the add form is still open with `4` in weekly sets and its preview still on the bars
+
+#### Scenario: Checking the program while editing an exercise
+
+- **WHEN** the edit form is open for Bench Press, stored at 6 weekly sets, the user changes weekly sets to `2`, and taps the tier summary
+- **THEN** the drill-in's `chest` row lists "Bench Press · 6 sets/wk"
+
+#### Scenario: Checking the program from the picker
+
+- **WHEN** the picker is open and the user taps the tier summary, then Done
+- **THEN** the drill-in opened, and after Done the picker is still shown
 
 ### Requirement: Editor scrolling and closing the keyboard
 

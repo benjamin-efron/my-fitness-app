@@ -707,4 +707,111 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       );
     });
   });
+
+  describe('muscle group drill-in', () => {
+    async function openDrillIn() {
+      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group details' }));
+    }
+
+    async function closeDrillIn() {
+      await fireEvent.press(within(screen.getByTestId('muscle-group-drill-in')).getByRole('button', { name: 'Done' }));
+    }
+
+    it('opens from the add form showing only confirmed exercises, and closing it keeps the typed weekly sets and preview', async () => {
+      mockGetProgram.mockResolvedValue(null);
+      mockGetCalibration.mockResolvedValue(null);
+      mockIsCalibrated.mockResolvedValue(false);
+
+      await render(<WeeklyPlanEditor />);
+      await waitFor(() => {
+        expect(mockGetProgram).toHaveBeenCalled();
+      });
+      await fireEvent.press(screen.getByLabelText('Add exercise'));
+      await waitFor(() => {
+        expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+      });
+      await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+      await waitFor(() => {
+        expect(mockGetCalibration).toHaveBeenCalledWith('bench-press');
+      });
+      await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
+
+      await openDrillIn();
+
+      // The 4 typed sets aren't confirmed, so the program still has nothing for chest.
+      expect(
+        within(screen.getByTestId('drill-in-row-chest')).getByText('Nothing in your program works this yet.')
+      ).toBeOnTheScreen();
+      expect(screen.getByText('12 muscle groups have no sets yet.')).toBeOnTheScreen();
+
+      await closeDrillIn();
+
+      expect(screen.queryAllByTestId(/^drill-in-row-/)).toHaveLength(0);
+      expect(screen.getByTestId('weekly-target-form-bench-press')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Weekly sets').props.value).toBe('4');
+      expect(screen.getByTestId('tier-proposed-chest')).toBeOnTheScreen();
+    });
+
+    it('shows an exercise being edited at its confirmed weekly sets, not the value being typed', async () => {
+      mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+      await render(<WeeklyPlanEditor />);
+      await waitFor(() => {
+        expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+      });
+      await fireEvent.press(screen.getByLabelText('Edit Bench Press'));
+      await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+
+      await openDrillIn();
+
+      const chestRow = within(screen.getByTestId('drill-in-row-chest'));
+      expect(chestRow.getByText('Bench Press · 6 sets/wk')).toBeOnTheScreen();
+      expect(chestRow.queryByText('Bench Press · 2 sets/wk')).not.toBeOnTheScreen();
+
+      await closeDrillIn();
+
+      expect(screen.getByLabelText('Weekly sets').props.value).toBe('2');
+    });
+
+    it('opens from the pool view with the whole pool', async () => {
+      mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+      await render(<WeeklyPlanEditor />);
+      await waitFor(() => {
+        expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+      });
+
+      await openDrillIn();
+
+      expect(within(screen.getByTestId('drill-in-row-triceps')).getByText('Bench Press · 6 sets/wk · indirect')).toBeOnTheScreen();
+
+      await closeDrillIn();
+
+      expect(screen.getByLabelText('Add exercise')).toBeOnTheScreen();
+    });
+
+    it('opens from the picker, and closing it leaves the picker open', async () => {
+      mockGetProgram.mockResolvedValue(null);
+      mockIsCalibrated.mockResolvedValue(false);
+
+      await render(<WeeklyPlanEditor />);
+      await waitFor(() => {
+        expect(mockGetProgram).toHaveBeenCalled();
+      });
+      await fireEvent.press(screen.getByLabelText('Add exercise'));
+      await waitFor(() => {
+        expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+      });
+
+      await openDrillIn();
+
+      expect(screen.getAllByTestId(/^drill-in-row-/)).toHaveLength(12);
+
+      await closeDrillIn();
+
+      expect(screen.queryAllByTestId(/^drill-in-row-/)).toHaveLength(0);
+      expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Search exercises')).toBeOnTheScreen();
+    });
+  });
 });

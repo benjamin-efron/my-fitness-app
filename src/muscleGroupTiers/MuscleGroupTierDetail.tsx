@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TierBar } from './TierBar';
+import { MUSCLE_GROUPS } from './tiers';
+import type { MuscleGroup, MuscleGroupTier, ProposedDelta } from './tiers';
 import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
-import { MUSCLE_GROUPS } from '@/data/muscleGroupTiers';
-import type { MuscleGroup, MuscleGroupTier, ProposedDelta } from '@/data/muscleGroupTiers';
 
 type Props = {
   tiers: MuscleGroupTier[];

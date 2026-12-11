@@ -150,6 +150,28 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'muscle-drill-in-overview',
+    path: '/program',
+    data: sampleData,
+    steps: async (page) => {
+      await expect(page.getByText('Barbell Back Squat')).toBeVisible();
+      await page.getByRole('button', { name: 'Show muscle group details' }).click();
+      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+      await expect(page.getByTestId(/^drill-in-row-/).first()).toBeVisible();
+    },
+  },
+  {
+    name: 'muscle-drill-in-editor',
+    path: '/program/edit',
+    data: sampleData,
+    steps: async (page) => {
+      await expect(page.getByText('Barbell Back Squat')).toBeVisible();
+      await page.getByRole('button', { name: 'Show muscle group details' }).click();
+      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+      await expect(page.getByTestId('drill-in-row-chest')).toBeVisible();
+    },
+  },
+  {
     name: 'program-overview-days',
     path: '/program',
     data: splitSampleData,

@@ -1,6 +1,6 @@
 import { displayName } from './displayNames';
 import type { Exercise } from './exercises';
-import { MUSCLE_GROUPS } from './muscleGroupTiers';
+import { MUSCLE_GROUPS } from '@/muscleGroupTiers';
 
 /**
  * Every distinct muscle group appearing across all entries'
