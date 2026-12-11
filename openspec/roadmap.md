@@ -30,7 +30,7 @@ Built so far: exercise calibration, and the program builder's weekly plan, warmu
 
 Before there's a program, there's no way to see what the calibrated exercises cover, so it's hard to plan a first program or know what to calibrate next. Show it on the calibration list.
 
-- A summary on the calibration list of how many of the 12 muscle groups have a calibrated exercise, naming the ones that don't.
+- A summary on the calibration list of how many of the 12 muscle groups a calibrated exercise works directly, naming the ones none does. Groups worked only as a secondary muscle count as missing, since a few compound lifts would otherwise cover nearly everything.
 - Tapping it opens a sheet like the muscle group drill-in: every muscle group, the missing ones first, with the calibrated exercises that work it directly and indirectly.
 - From a group in the sheet, one tap filters the list to that group's exercises, so the next one to calibrate is easy to find.
 - Calibration has no weekly sets, so this shows which groups are covered, not tiers. It lives in the muscle group folder beside the drill-in.
