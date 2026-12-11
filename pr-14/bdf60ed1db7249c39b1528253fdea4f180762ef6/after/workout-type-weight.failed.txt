@@ -1,8 +1,0 @@
-expect(locator).toHaveValue(expected) failed
-Locator: getByLabel('Weight for Barbell Bench Press')
-Expected: "135"
-Error: strict mode violation: getByLabel('Weight for Barbell Bench Press') resolved to 5 elements:
-    1) <button tabindex="0" role="button" type="button" aria-label="Less weight for Barbell Bench Press" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-eppvhf r-16uyjmq r-1ugchlj r-1777fci r-usgzl9">…</button> aka getByRole('button', { name: 'Less weight for Barbell Bench' })
-    2) <button tabindex="0" role="button" type="button" aria-label="More weight for Barbell Bench Press" class="css-g5y9jx r-1loqt21 r-1otgn73 r-1awozwy r-eppvhf r-16uyjmq r-1ugchlj r-1777fci r-usgzl9">…</button> aka getByRole('button', { name: 'More weight for Barbell Bench' })
-    3) <button tabindex="0" role="button" type="button" aria-label="Type weight for Barbell Bench Press" class="css-g5y9jx r-1loqt21 r-1otgn73 r-eppvhf r-1dzdj1l r-ytbthy r-gu64tb">…</button> aka getByRole('button', { name: 'Type weight for Barbell Bench' })
-    4) <input rows="1" dir="auto" value="135" autocorrect="on" autocomplete="on" spellcheck="true" enterkeyhint="done" inputmode="decimal" placeholder="No weight" autocapitalize="sentences" virtualkeyboardpolicy="auto" aria-label="Weight for Barbell Bench Press" class="css-11aywtz r-6taxm2 r-1xuwjq0 r-1dzdj1l r-sp1tux r-13awgt0 r-a023e6 r-ytbthy r-3o4zer"/> aka getByRole('textbox', { name: 'Weight for Barbell Bench Press' })
