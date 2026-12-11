@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { MuscleGroupTierSummary } from '@/components/MuscleGroupTierSummary';
@@ -227,79 +227,106 @@ export default function WeeklyPlanEditor() {
     }
   }
 
-  return (
-    <View style={styles.container}>
-      <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />
+  const tierSummary = <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />;
 
-      {view.kind === 'picker' && (
+  // The picker brings its own scrolling list, and a list inside a ScrollView
+  // breaks the list's scrolling, so the picker view stays a plain View.
+  if (view.kind === 'picker') {
+    return (
+      <View style={styles.container}>
+        {tierSummary}
         <ExercisePicker
           inProgramIds={inProgramIds}
           onSelect={handleExerciseSelected}
           onCancel={() => setView({ kind: 'pool' })}
         />
-      )}
+      </View>
+    );
+  }
 
-      {view.kind === 'addForm' && (
-        <WeeklyTargetForm
-          key={view.exercise.id}
-          exercise={view.exercise}
-          onWeeklySetsChange={setProposedWeeklySets}
-          onConfirm={handleConfirmAdd}
-          onCancel={handleCancelAdd}
-        />
-      )}
-
-      {view.kind === 'editForm' && (
-        <WeeklyTargetForm
-          key={view.exercise.id}
-          exercise={view.exercise}
-          initialTarget={view.target}
-          onWeeklySetsChange={setProposedWeeklySets}
-          onConfirm={handleConfirmEdit}
-          onCancel={handleCancelEdit}
-        />
-      )}
-
-      {view.kind === 'pool' && (
-        <>
-          <Pressable
-            onPress={() => setView({ kind: 'picker' })}
-            accessibilityRole="button"
-            accessibilityLabel="Add exercise"
-            style={styles.addButton}
-          >
-            <Text style={styles.addButtonText}>Add exercise</Text>
-          </Pressable>
-          <View style={styles.list}>
-            {rows.length === 0 ? (
-              <Text style={styles.emptyText}>No exercises in your program yet.</Text>
-            ) : (
-              rows.map(({ target, exercise }) => (
-                <ProgramExerciseRow
-                  key={target.exerciseId}
-                  exercise={exercise}
-                  target={target}
-                  onPress={() => onEditRequest(target)}
-                  onRemove={() => removeTarget(target.exerciseId)}
-                />
-              ))
-            )}
-          </View>
-          <WarmupSelector
-            key={initialLoadComplete ? 'loaded' : 'loading'}
-            initialSelectedIds={warmupExerciseIds}
-            onSelectionChange={setWarmupExerciseIds}
+  // Every other view scrolls below the pinned tier summary, which stays in
+  // view so the live overlay can be watched while typing. Two reasons to
+  // scroll: a long pool plus the warmup list is taller than a phone, and
+  // Save sits at the bottom. And the forms' number pads have no return key:
+  // the Done toolbar above the keyboard is one way to close it, but closing
+  // it must not depend on that toolbar alone (on a real iPhone there was no
+  // way to close it, issue #5). So a tap outside the fields closes the
+  // keyboard ("handled" still lets buttons take the tap), any drag of the
+  // page closes it, and the keyboard's height is added to the scrollable
+  // area so Confirm can be scrolled into view above it.
+  return (
+    <View style={styles.pinnedContainer}>
+      <View style={styles.pinnedSummary}>{tierSummary}</View>
+      <ScrollView
+        testID="program-editor-scroll"
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+      >
+        {view.kind === 'addForm' && (
+          <WeeklyTargetForm
+            key={view.exercise.id}
+            exercise={view.exercise}
+            onWeeklySetsChange={setProposedWeeklySets}
+            onConfirm={handleConfirmAdd}
+            onCancel={handleCancelAdd}
           />
-          <Pressable
-            onPress={handleSave}
-            accessibilityRole="button"
-            accessibilityLabel="Save"
-            style={styles.saveButton}
-          >
-            <Text style={styles.saveButtonText}>Save</Text>
-          </Pressable>
-        </>
-      )}
+        )}
+
+        {view.kind === 'editForm' && (
+          <WeeklyTargetForm
+            key={view.exercise.id}
+            exercise={view.exercise}
+            initialTarget={view.target}
+            onWeeklySetsChange={setProposedWeeklySets}
+            onConfirm={handleConfirmEdit}
+            onCancel={handleCancelEdit}
+          />
+        )}
+
+        {view.kind === 'pool' && (
+          <>
+            <Pressable
+              onPress={() => setView({ kind: 'picker' })}
+              accessibilityRole="button"
+              accessibilityLabel="Add exercise"
+              style={styles.addButton}
+            >
+              <Text style={styles.addButtonText}>Add exercise</Text>
+            </Pressable>
+            <View style={styles.list}>
+              {rows.length === 0 ? (
+                <Text style={styles.emptyText}>No exercises in your program yet.</Text>
+              ) : (
+                rows.map(({ target, exercise }) => (
+                  <ProgramExerciseRow
+                    key={target.exerciseId}
+                    exercise={exercise}
+                    target={target}
+                    onPress={() => onEditRequest(target)}
+                    onRemove={() => removeTarget(target.exerciseId)}
+                  />
+                ))
+              )}
+            </View>
+            <WarmupSelector
+              key={initialLoadComplete ? 'loaded' : 'loading'}
+              initialSelectedIds={warmupExerciseIds}
+              onSelectionChange={setWarmupExerciseIds}
+            />
+            <Pressable
+              onPress={handleSave}
+              accessibilityRole="button"
+              accessibilityLabel="Save"
+              style={styles.saveButton}
+            >
+              <Text style={styles.saveButtonText}>Save</Text>
+            </Pressable>
+          </>
+        )}
+      </ScrollView>
     </View>
   );
 }
@@ -308,6 +335,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+    padding: 16,
+    gap: 16,
+  },
+  pinnedContainer: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  pinnedSummary: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
     padding: 16,
     gap: 16,
   },

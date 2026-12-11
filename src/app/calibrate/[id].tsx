@@ -17,12 +17,14 @@ const TIME_BUCKETS = ['short', 'moderate', 'long'] as const;
 type TimeBucket = Extract<TimeTaken, { kind: 'approximate' }>['bucket'];
 
 /**
- * Shared by every text field on the form. iOS's number and decimal pads
- * have no return key, and in the multiline notes field return adds a new
- * line, so without this toolbar the keyboard could only be dismissed by
- * dragging the form. Same approach as `WeeklyTargetForm`.
+ * The Done toolbar for the notes field, where return adds a new line.
+ * Only notes uses it: on the New Architecture an InputAccessoryView
+ * attaches to just one text field, so sharing it left the other fields
+ * without a Done button (issue #5). The number fields get React Native's
+ * own Done toolbar from `returnKeyType="done"` instead, as in
+ * `WeeklyTargetForm`.
  */
-const DONE_ACCESSORY_VIEW_ID = 'calibration-form-done';
+const NOTES_DONE_ACCESSORY_VIEW_ID = 'calibration-notes-done';
 
 /**
  * 5-point thumbs scale from spec.md's "2. Calibration flow" (mental
@@ -200,8 +202,8 @@ export default function CalibrationForm() {
   // `automaticallyAdjustKeyboardInsets` shrinks the scrollable area by the
   // keyboard's height while it's up, so the fields near the bottom (notes,
   // then Save) can be scrolled above it instead of sitting underneath.
-  // Dragging the form down also dismisses the keyboard. The Done toolbar
-  // sits beside the scroll view, as in `WeeklyTargetForm`.
+  // Dragging the form down also dismisses the keyboard. The notes Done
+  // toolbar sits beside the scroll view.
   return (
     <>
     <ScrollView
@@ -239,7 +241,7 @@ export default function CalibrationForm() {
           onChangeText={setReps}
           placeholder="0"
           placeholderTextColor={colors.textMuted}
-          inputAccessoryViewID={DONE_ACCESSORY_VIEW_ID}
+          returnKeyType="done"
           accessibilityLabel="Reps completed"
         />
       </View>
@@ -253,7 +255,7 @@ export default function CalibrationForm() {
           onChangeText={setWeight}
           placeholder="0"
           placeholderTextColor={colors.textMuted}
-          inputAccessoryViewID={DONE_ACCESSORY_VIEW_ID}
+          returnKeyType="done"
           accessibilityLabel="Weight used (lbs)"
         />
       </View>
@@ -328,7 +330,7 @@ export default function CalibrationForm() {
               onChangeText={setSeconds}
               placeholder="0"
               placeholderTextColor={colors.textMuted}
-              inputAccessoryViewID={DONE_ACCESSORY_VIEW_ID}
+              returnKeyType="done"
               accessibilityLabel="Time taken (seconds)"
             />
           </>
@@ -364,7 +366,7 @@ export default function CalibrationForm() {
           multiline
           placeholder="Anything else worth remembering"
           placeholderTextColor={colors.textMuted}
-          inputAccessoryViewID={DONE_ACCESSORY_VIEW_ID}
+          inputAccessoryViewID={NOTES_DONE_ACCESSORY_VIEW_ID}
           accessibilityLabel="Notes (optional)"
         />
       </View>
@@ -380,7 +382,7 @@ export default function CalibrationForm() {
       </Pressable>
     </ScrollView>
 
-    <InputAccessoryView nativeID={DONE_ACCESSORY_VIEW_ID}>
+    <InputAccessoryView nativeID={NOTES_DONE_ACCESSORY_VIEW_ID}>
       <View style={styles.accessoryToolbar}>
         <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" accessibilityLabel="Done">
           <Text style={styles.accessoryDoneText}>Done</Text>

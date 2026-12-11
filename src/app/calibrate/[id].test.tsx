@@ -63,20 +63,33 @@ describe('CalibrationForm', () => {
     const dismissSpy = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
     await render(<CalibrationForm />);
 
-    const fields = ['Reps completed', 'Weight used (lbs)', 'Time taken (seconds)', 'Notes (optional)'];
-    const accessoryIds = fields.map((label) => screen.getByLabelText(label).props.inputAccessoryViewID);
-    expect(accessoryIds[0]).toEqual(expect.any(String));
-    expect(new Set(accessoryIds).size).toBe(1);
+    // The number fields get React Native's own Done toolbar from
+    // returnKeyType. A shared InputAccessoryView attaches to only one field
+    // on the New Architecture (issue #5), so none of them may use one.
+    for (const label of ['Reps completed', 'Weight used (lbs)', 'Time taken (seconds)']) {
+      const field = screen.getByLabelText(label);
+      expect(field.props.returnKeyType).toBe('done');
+      expect(field.props.inputAccessoryViewID).toBeUndefined();
+      // The toolbar only appears on number pads, and its Done only closes
+      // the keyboard when submitting blurs the field (the single-line default).
+      expect(['number-pad', 'decimal-pad']).toContain(field.props.keyboardType);
+      expect(field.props.multiline).toBeFalsy();
+      expect(field.props.blurOnSubmit).not.toBe(false);
+      expect(field.props.submitBehavior ?? 'blurAndSubmit').toBe('blurAndSubmit');
+    }
 
-    // iOS shows the toolbar only for fields whose inputAccessoryViewID
-    // matches the accessory view's nativeID, so check the Done button
-    // really sits inside a view with that id.
+    // Return adds a new line in notes, so notes has a Done toolbar of its
+    // own. iOS shows it only when the field's inputAccessoryViewID matches
+    // the accessory view's nativeID, so check the Done button really sits
+    // inside a view with that id.
+    const notesAccessoryId = screen.getByLabelText('Notes (optional)').props.inputAccessoryViewID;
+    expect(notesAccessoryId).toEqual(expect.any(String));
     const doneButton = screen.getByLabelText('Done');
     let ancestor = doneButton.parent;
     while (ancestor && ancestor.props.nativeID === undefined) {
       ancestor = ancestor.parent;
     }
-    expect(ancestor?.props.nativeID).toBe(accessoryIds[0]);
+    expect(ancestor?.props.nativeID).toBe(notesAccessoryId);
 
     await fireEvent.press(doneButton);
 
