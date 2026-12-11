@@ -654,6 +654,40 @@ describe('WorkoutScreen (/workout)', () => {
       expect(await getCurrentWorkout()).toBeNull();
     });
 
+    it('ignores a rep tap made while the save is still being stored', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+      await logReps(10, 'Bench Press');
+      await fireEvent.press(screen.getByLabelText('Finish workout'));
+
+      // Hold the write of the finished list until after the extra tap.
+      let release: () => void = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const originalSetItem = AsyncStorage.setItem;
+      const setItem = jest.spyOn(AsyncStorage, 'setItem').mockImplementation(async (key: string, value: string) => {
+        if (key === 'workouts') {
+          await held;
+        }
+        return originalSetItem(key, value);
+      });
+
+      await fireEvent.press(screen.getByLabelText('Save workout'));
+      await fireEvent.press(screen.getByLabelText('Log 10 reps of Bench Press'));
+      release();
+
+      await waitFor(() => {
+        expect(screen.getByText('Workout saved')).toBeOnTheScreen();
+      });
+      setItem.mockRestore();
+      expect(await getCurrentWorkout()).toBeNull();
+      const finished = await getFinishedWorkouts();
+      expect(finished).toHaveLength(1);
+      expect(finished[0].exercises[0].sets).toEqual([{ reps: 10, weight: 135 }]);
+    });
+
     it('Keep going closes the question and saves nothing', async () => {
       await storeProgram(seededProgram());
       await renderPicker();

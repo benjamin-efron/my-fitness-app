@@ -18,6 +18,15 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
+/** Makes the next `setItem` write only after a short real delay. */
+function slowNextSetItem() {
+  const originalSetItem = AsyncStorage.setItem;
+  jest.spyOn(AsyncStorage, 'setItem').mockImplementationOnce(async (key: string, value: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return originalSetItem(key, value);
+  });
+}
+
 const workout: Workout = {
   dayNumber: 1,
   startedAt: '2026-02-01T09:00:00.000Z',
@@ -54,6 +63,9 @@ const program: Program = {
 };
 
 afterEach(async () => {
+  // Lets a slowed write finish before storage is wiped.
+  await getCurrentWorkout();
+  jest.restoreAllMocks();
   await AsyncStorage.clear();
   jest.useRealTimers();
 });
@@ -112,6 +124,9 @@ describe('unfinished workout', () => {
     const first = { ...workout, dayNumber: 1 };
     const second = { ...workout, dayNumber: 2 };
 
+    // The first write is slow, so without the queue the second would land
+    // first and then be overwritten.
+    slowNextSetItem();
     saveCurrentWorkout(first);
     saveCurrentWorkout(second);
 
@@ -119,6 +134,9 @@ describe('unfinished workout', () => {
   });
 
   it('a discard made after a save that nobody waited for still wins', async () => {
+    // The save's write is slow, so without the queue the discard would run
+    // first and the save would bring the workout back.
+    slowNextSetItem();
     saveCurrentWorkout(workout);
     await discardCurrentWorkout();
 

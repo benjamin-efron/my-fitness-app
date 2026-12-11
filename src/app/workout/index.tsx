@@ -102,6 +102,11 @@ export default function WorkoutScreen() {
 
   /** Shows a changed workout and saves it. Saves are queued in order, so nothing waits for them. */
   function apply(next: Workout) {
+    // A tap while Save or Discard is being stored would queue a save behind
+    // it and bring the workout back, so it's ignored.
+    if (busy.current) {
+      return;
+    }
     setWorkout(next);
     saveCurrentWorkout(next);
   }

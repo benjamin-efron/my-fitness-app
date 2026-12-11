@@ -72,7 +72,7 @@ Starting a day SHALL create an unfinished workout holding a copy of that day's p
 
 ### Requirement: Workout screen
 
-The workout screen SHALL show, at the top, the line "Day N · <logged> of <planned> sets · <done> of <count> exercises done", where an exercise is done once its logged sets reach its planned sets. Below it SHALL be one row per exercise in the workout's order, showing the exercise's name and "<logged> of <planned> sets", or "Done · <logged> of <planned> sets" once it is done. Exactly one exercise, or none, SHALL be open at a time. Tapping a closed exercise's row SHALL open it and close any other; tapping the open exercise's row SHALL close it. An open exercise SHALL show its plan as "Plan: <sets> sets · <reps> reps · <weight> lbs", with "—" for reps or weight the plan doesn't have, its logged sets, its weight controls (see "Logging weight") and its rep buttons (see "Logging sets and reps"). Nothing SHALL open automatically when an exercise is done.
+The workout screen SHALL show, at the top, the line "Day N · <logged> of <planned> sets · <done> of <count> exercises done", where an exercise is done once its logged sets reach its planned sets. Below it SHALL be one row per exercise in the workout's order, showing the exercise's name and "<logged> of <planned> sets", or "Done · <logged> of <planned> sets" once it is done. Exactly one exercise, or none, SHALL be open at a time. Tapping a closed exercise's row SHALL open it and close any other; tapping the open exercise's row SHALL close it. An open exercise SHALL show its plan as "Plan: <sets> sets · <reps> reps · <weight> lbs", with "—" for reps or weight the plan doesn't have, its logged sets, its weight controls (see "Logging weight") and its rep buttons (see "Logging sets and reps"). Nothing SHALL open automatically when an exercise is done. Wherever this screen or the saved summary below counts sets as "<n> sets" after a number, a count of one SHALL read "1 set" instead, except in the finishing question's "planned sets logged".
 
 #### Scenario: Done and left at a glance
 
@@ -189,7 +189,7 @@ The unfinished workout SHALL be saved when it starts and after every change to i
 
 Below the exercises, the workout screen SHALL show a "Finish workout" action and a "Discard workout" action. Tapping "Finish workout" SHALL replace them with a question. When any set is logged it SHALL read "Save this workout? <logged> of <planned> planned sets logged." with "Keep going" and "Save workout". When no set is logged it SHALL read "No sets logged yet, so there's nothing to save." with "Keep going" and "Discard workout". "Keep going" SHALL close the question and change nothing.
 
-"Save workout" SHALL save the workout, with the time it finished, at the end of the list of finished workouts, clear the unfinished workout, and show "Workout saved", the line "Day N · <logged> sets logged", one line per exercise reading `<name>: ` followed by its sets as on the workout screen, or `<name>: skipped` when it has none, and a "Done" action. "Done" SHALL go back to the screen underneath when there is one, or replace the route with `/` otherwise.
+"Save workout" SHALL save the workout, with the time it finished, at the end of the list of finished workouts, clear the unfinished workout, and show "Workout saved", the line "Day N · <logged> sets logged", one line per exercise reading `<name>: ` followed by its sets as on the workout screen, or `<name>: skipped` when it has none, and a "Done" action. Taps on the workout made after "Save workout" or "Discard" and before it has finished storing SHALL change nothing. "Done" SHALL go back to the screen underneath when there is one, or replace the route with `/` otherwise.
 
 #### Scenario: Saving a workout
 
@@ -200,6 +200,11 @@ Below the exercises, the workout screen SHALL show a "Finish workout" action and
 
 - **WHEN** Bench Press has two sets of 10 at 135 lbs, Squat has none, and the user taps "Finish workout" then "Save workout"
 - **THEN** "Workout saved", "Day 1 · 2 sets logged", "Bench Press: 10 × 135 lbs, 10 × 135 lbs" and "Squat: skipped" are shown, the finished workouts end with this one, and there is no unfinished workout
+
+#### Scenario: A tap while saving
+
+- **WHEN** the user taps "Save workout" and then a rep button before the save has finished storing
+- **THEN** the tap logs nothing, the saved workout holds only the sets logged before "Save workout", and there is no unfinished workout afterwards
 
 #### Scenario: Keep going
 

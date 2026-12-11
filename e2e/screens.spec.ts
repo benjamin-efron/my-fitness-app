@@ -261,7 +261,7 @@ const screens: Screen[] = [
     steps: async (page) => {
       await page.getByRole('button', { name: 'Start Day 1' }).click();
       await page.getByRole('button', { name: 'Type weight for Barbell Bench Press' }).click();
-      await expect(page.getByLabel('Weight for Barbell Bench Press')).toHaveValue('135');
+      await expect(page.getByLabel('Weight for Barbell Bench Press', { exact: true })).toHaveValue('135');
     },
   },
   {
