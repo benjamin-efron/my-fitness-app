@@ -526,8 +526,8 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       const scroll = screen.getByTestId('program-editor-scroll');
       // A tap outside the fields closes the keyboard, while buttons still get the tap.
       expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
-      // Dragging the screen down closes the keyboard.
-      expect(scroll.props.keyboardDismissMode).toBe('interactive');
+      // Dragging the page closes the keyboard.
+      expect(scroll.props.keyboardDismissMode).toBe('on-drag');
       // The keyboard's height is added to the scrollable area, so Confirm can be reached.
       expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
       return scroll;
@@ -545,6 +545,9 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       const scroll = expectKeyboardFriendlyScroll();
       expect(within(scroll).getByLabelText('Save')).toBeOnTheScreen();
       expect(within(scroll).getByText('Bench Press')).toBeOnTheScreen();
+      // The tier summary is pinned above the scrolling page, so it stays in view.
+      expect(screen.getByTestId('tier-fill-chest')).toBeOnTheScreen();
+      expect(within(scroll).queryByTestId('tier-fill-chest')).not.toBeOnTheScreen();
     });
 
     it('puts the weekly target form and its Confirm in the same scroll view', async () => {
@@ -561,6 +564,35 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
       const scroll = expectKeyboardFriendlyScroll();
       expect(within(scroll).getByLabelText('Weekly sets')).toBeOnTheScreen();
       expect(within(scroll).getByLabelText('Confirm')).toBeOnTheScreen();
+    });
+
+    it('puts the add form in the scroll view too, with the tier summary and its overlay pinned above it', async () => {
+      mockGetProgram.mockResolvedValue(null);
+      mockGetCalibration.mockResolvedValue(null);
+      mockIsCalibrated.mockResolvedValue(false);
+
+      await render(<WeeklyPlanEditor />);
+
+      await waitFor(() => {
+        expect(mockGetProgram).toHaveBeenCalled();
+      });
+
+      await fireEvent.press(screen.getByLabelText('Add exercise'));
+      await waitFor(() => {
+        expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+      });
+      await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+      await waitFor(() => {
+        expect(mockGetCalibration).toHaveBeenCalledWith('bench-press');
+      });
+
+      const scroll = expectKeyboardFriendlyScroll();
+      expect(within(scroll).getByLabelText('Weekly sets')).toBeOnTheScreen();
+      expect(within(scroll).getByLabelText('Confirm')).toBeOnTheScreen();
+
+      await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '2');
+      expect(screen.getByTestId('tier-proposed-chest')).toBeOnTheScreen();
+      expect(within(scroll).queryByTestId('tier-proposed-chest')).not.toBeOnTheScreen();
     });
 
     it('leaves the picker out of the scroll view, since its list scrolls on its own', async () => {

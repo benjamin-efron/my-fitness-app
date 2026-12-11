@@ -6,8 +6,8 @@ While looking at it: the editor's pool view doesn't scroll at all, so a program 
 
 ## What Changes
 
-- The editor's pool view and both weekly target forms sit in a scroll view.
-- Besides the Done toolbar, a tap outside the fields closes the keyboard, and so does dragging the screen down.
+- The editor's pool view and both weekly target forms sit in a scroll view below the tier summary, which stays pinned at the top.
+- Besides the Done toolbar, a tap outside the fields closes the keyboard, and so does dragging the page.
 - The keyboard's height is added to the scrollable area, so Confirm can be scrolled into view above it.
 - The picker is unchanged: its exercise list already scrolls on its own.
 
