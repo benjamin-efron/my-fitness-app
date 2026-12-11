@@ -29,6 +29,21 @@ describe('Index', () => {
     mockPush.mockClear();
   });
 
+  it('shows Start workout as the first link', async () => {
+    await render(<Index />);
+
+    const links = screen.getAllByRole('link');
+    expect(links[0]).toHaveTextContent('Start workout');
+  });
+
+  it('navigates to /workout when Start workout is pressed', async () => {
+    await render(<Index />);
+
+    await fireEvent.press(screen.getByText('Start workout'));
+
+    expect(mockPush).toHaveBeenCalledWith('/workout');
+  });
+
   it('renders a link to the exercise calibration list', async () => {
     await render(<Index />);
 

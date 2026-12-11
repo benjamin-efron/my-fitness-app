@@ -1,0 +1,186 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { getProgram, saveProgram } from './programStorage';
+import type { Program } from './programStorage';
+import type { Workout } from './workout';
+import {
+  discardCurrentWorkout,
+  finishWorkout,
+  getCurrentWorkout,
+  getFinishedWorkouts,
+  saveCurrentWorkout,
+} from './workoutStorage';
+
+// jest.mock calls are hoisted above imports by the babel-jest transform,
+// so this runs before `./workoutStorage` (and its AsyncStorage import)
+// is evaluated despite the source-order position here.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
+const workout: Workout = {
+  dayNumber: 1,
+  startedAt: '2026-02-01T09:00:00.000Z',
+  exercises: [
+    {
+      exerciseId: 'bench-press',
+      name: 'Bench Press',
+      plannedSets: 3,
+      plannedReps: 10,
+      plannedWeight: 135,
+      weight: 135,
+      sets: [
+        { reps: 10, weight: 135 },
+        { reps: 9, weight: 135 },
+      ],
+    },
+    {
+      exerciseId: 'pull-up',
+      name: 'Pull-Up',
+      plannedSets: 4,
+      plannedReps: null,
+      plannedWeight: null,
+      weight: null,
+      sets: [{ reps: 8, weight: null }],
+    },
+  ],
+};
+
+const program: Program = {
+  exercises: [{ exerciseId: 'bench-press', weeklySets: 6, reps: 10, weight: 135, restSeconds: 90 }],
+  days: [{ exercises: [{ exerciseId: 'bench-press', sets: 3 }] }],
+  warmupExerciseIds: [],
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+afterEach(async () => {
+  await AsyncStorage.clear();
+  jest.useRealTimers();
+});
+
+describe('unfinished workout', () => {
+  it('round-trips a saved unfinished workout', async () => {
+    await saveCurrentWorkout(workout);
+
+    expect(await getCurrentWorkout()).toEqual(workout);
+  });
+
+  it('reads as none when nothing is saved', async () => {
+    expect(await getCurrentWorkout()).toBeNull();
+  });
+
+  it('reads as none, rather than throwing, when the saved text is not JSON', async () => {
+    await AsyncStorage.setItem('currentWorkout', '{not json');
+
+    expect(await getCurrentWorkout()).toBeNull();
+  });
+
+  it("reads as none when an exercise's sets are not a list", async () => {
+    await AsyncStorage.setItem(
+      'currentWorkout',
+      JSON.stringify({ ...workout, exercises: [{ ...workout.exercises[0], sets: 'three' }] })
+    );
+
+    expect(await getCurrentWorkout()).toBeNull();
+  });
+
+  it('reads as none when a logged set has reps that are not a whole number above 0', async () => {
+    await AsyncStorage.setItem(
+      'currentWorkout',
+      JSON.stringify({ ...workout, exercises: [{ ...workout.exercises[0], sets: [{ reps: 0, weight: 135 }] }] })
+    );
+
+    expect(await getCurrentWorkout()).toBeNull();
+  });
+
+  it('reads as none when the workout has no exercises', async () => {
+    await AsyncStorage.setItem('currentWorkout', JSON.stringify({ ...workout, exercises: [] }));
+
+    expect(await getCurrentWorkout()).toBeNull();
+  });
+
+  it('is gone after discarding it', async () => {
+    await saveCurrentWorkout(workout);
+
+    await discardCurrentWorkout();
+
+    expect(await getCurrentWorkout()).toBeNull();
+    expect(await getFinishedWorkouts()).toEqual([]);
+  });
+
+  it('applies saves in the order they were made, even when nobody waits for them', async () => {
+    const first = { ...workout, dayNumber: 1 };
+    const second = { ...workout, dayNumber: 2 };
+
+    saveCurrentWorkout(first);
+    saveCurrentWorkout(second);
+
+    expect((await getCurrentWorkout())?.dayNumber).toBe(2);
+  });
+
+  it('a discard made after a save that nobody waited for still wins', async () => {
+    saveCurrentWorkout(workout);
+    await discardCurrentWorkout();
+
+    expect(await getCurrentWorkout()).toBeNull();
+  });
+});
+
+describe('finished workouts', () => {
+  it('reads as an empty list when nothing is finished', async () => {
+    expect(await getFinishedWorkouts()).toEqual([]);
+  });
+
+  it('appends a finished workout stamped with the time it finished, and clears the unfinished one', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-02-01T10:00:00.000Z'));
+    await saveCurrentWorkout(workout);
+    const first = await finishWorkout(workout);
+
+    jest.setSystemTime(new Date('2026-02-03T10:00:00.000Z'));
+    const second = await finishWorkout({ ...workout, dayNumber: 2, startedAt: '2026-02-03T09:00:00.000Z' });
+
+    expect(first.finishedAt).toBe('2026-02-01T10:00:00.000Z');
+    expect(second.finishedAt).toBe('2026-02-03T10:00:00.000Z');
+    expect(await getFinishedWorkouts()).toEqual([first, second]);
+    expect((await getFinishedWorkouts()).map((entry) => entry.dayNumber)).toEqual([1, 2]);
+    expect(await getCurrentWorkout()).toBeNull();
+  });
+
+  it('keeps the plan it was finished with when the program is saved again afterwards', async () => {
+    await saveProgram(program);
+    await finishWorkout(workout);
+
+    await saveProgram({ ...program, exercises: [{ ...program.exercises[0], weight: 185, reps: 6 }] });
+
+    expect((await getProgram())?.exercises[0].weight).toBe(185);
+    const [saved] = await getFinishedWorkouts();
+    expect(saved.exercises[0]).toMatchObject({ plannedWeight: 135, plannedReps: 10 });
+    expect(saved.exercises[0].sets).toEqual([
+      { reps: 10, weight: 135 },
+      { reps: 9, weight: 135 },
+    ]);
+  });
+
+  it('drops entries that do not fit, keeps the rest, and keeps them when finishing another', async () => {
+    const valid = { ...workout, finishedAt: '2026-01-20T10:00:00.000Z' };
+    await AsyncStorage.setItem('workouts', JSON.stringify([valid, { ...workout }]));
+
+    expect(await getFinishedWorkouts()).toEqual([valid]);
+
+    const added = await finishWorkout(workout);
+
+    expect(await getFinishedWorkouts()).toEqual([valid, added]);
+  });
+
+  it('reads a list that is not a list as empty', async () => {
+    await AsyncStorage.setItem('workouts', JSON.stringify({ ...workout, finishedAt: '2026-01-20T10:00:00.000Z' }));
+
+    expect(await getFinishedWorkouts()).toEqual([]);
+  });
+
+  it('reads text that is not JSON as an empty list', async () => {
+    await AsyncStorage.setItem('workouts', 'oops');
+
+    expect(await getFinishedWorkouts()).toEqual([]);
+  });
+});
