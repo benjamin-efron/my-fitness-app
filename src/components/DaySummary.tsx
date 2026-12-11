@@ -14,6 +14,15 @@ type Props = {
 /** The calibration form's thumbs scale, in the same order: 1 is two thumbs down, 5 is two thumbs up. */
 const EFFORT_LABELS = { 1: '👎👎', 2: '👎', 3: '😐', 4: '👍', 5: '👍👍' } as const;
 
+/** The same scale in words, for VoiceOver, which would otherwise read out each emoji's name. */
+const EFFORT_WORDS = {
+  1: 'two thumbs down',
+  2: 'thumbs down',
+  3: 'neutral',
+  4: 'thumbs up',
+  5: 'two thumbs up',
+} as const;
+
 function muscleGroupLine({ muscleGroup, direct, indirect }: DayMuscleGroupSets): string {
   const parts: string[] = [];
   if (direct > 0) {
@@ -35,8 +44,12 @@ export function DaySummary({ summary, compact = false }: Props) {
   const effortParts = ([1, 2, 3, 4, 5] as const)
     .filter((level) => effort.byEffort[level] > 0)
     .map((level) => `${EFFORT_LABELS[level]} ×${effort.byEffort[level]}`);
+  const effortWords = ([1, 2, 3, 4, 5] as const)
+    .filter((level) => effort.byEffort[level] > 0)
+    .map((level) => `${EFFORT_WORDS[level]}: ${effort.byEffort[level]}`);
   if (effort.notCalibrated > 0) {
     effortParts.push(`not calibrated ×${effort.notCalibrated}`);
+    effortWords.push(`not calibrated: ${effort.notCalibrated}`);
   }
 
   return (
@@ -59,7 +72,7 @@ export function DaySummary({ summary, compact = false }: Props) {
           </View>
           <View style={styles.block}>
             <Text style={styles.label}>Mental effort</Text>
-            <Text style={styles.line} testID="day-effort">
+            <Text style={styles.line} testID="day-effort" accessibilityLabel={effortWords.join(', ')}>
               {effortParts.join(' · ')}
             </Text>
           </View>

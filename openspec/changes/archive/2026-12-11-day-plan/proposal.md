@@ -6,7 +6,7 @@ The roadmap's next feature, Day Plan. The program today is only a weekly pool: h
 
 - A new Day Plan screen at `/program/days`, opened from "Plan days" on the overview. Pick a day (Day 1, Day 2, … up to 7), then tap + and − on each exercise to place its sets on that day. Days can be added and removed. A program never split starts with 3 empty days. Only taps, so no keyboard.
 - Each exercise row says how its sets across all days compare to its weekly target ("3 of 6 weekly sets placed · 3 left to place", "5 of 4 … · 1 over"), and offers "Make weekly target 5" to change the target to match.
-- Each day is summed up: total sets, estimated time, sets per muscle group (direct and indirect), and mental effort as counts of the calibration thumbs ratings. The time model is the archived design's: precise calibration time, else reps × 3/4/5 seconds a rep by calibration bucket (4 with none, 10 reps with none set), plus rest.
+- Each day is summed up: total sets, estimated time, sets per muscle group (direct and indirect), and mental effort as counts of the calibration thumbs ratings. The time model is the archived design's, except that a precise calibration time is scaled from the calibration set's reps to the target's: reps × seconds per rep (from a precise time, or 3/4/5 by calibration bucket, 4 with none; 10 reps when none are set), plus rest.
 - The overview gets a "Days" section: one card per day with its sets, time and exercises, a list of exercises whose days don't add up, and "Plan days".
 - The stored program gets `days`. Removing an exercise in the Weekly Plan editor takes it off every day.
 

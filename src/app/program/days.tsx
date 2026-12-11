@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DaySummary } from '@/components/DaySummary';
 import { colors, typography } from '@/constants/theme';
@@ -40,30 +40,42 @@ export default function DayPlanEditor() {
   const [program, setProgram] = useState<Program | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [targets, setTargets] = useState<ProgramExerciseTarget[]>([]);
-  const [days, setDays] = useState<ProgramDay[]>(() => emptyDays(DEFAULT_DAY_COUNT));
-  const [selectedDay, setSelectedDay] = useState(0);
+  // The days and which one is selected change together (adding a day
+  // selects it, removing one moves the selection), so they live in one
+  // state and every change is worked out from the latest value.
+  const [plan, setPlan] = useState<{ days: ProgramDay[]; selected: number }>(() => ({
+    days: emptyDays(DEFAULT_DAY_COUNT),
+    selected: 0,
+  }));
+  const saving = useRef(false);
   const [calibrations, setCalibrations] = useState<Map<string, CalibrationResult>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      const stored = await getProgram();
-      if (cancelled) {
-        return;
-      }
-      setProgram(stored);
-      if (stored) {
-        setTargets(stored.exercises);
-        // A program that has never been split starts with a few empty days,
-        // since nearly every program needs more than one.
-        setDays(stored.days.length > 0 ? stored.days : emptyDays(DEFAULT_DAY_COUNT));
-        const found = await getCalibrations(stored.exercises.map((target) => target.exerciseId));
+      try {
+        const stored = await getProgram();
+        if (cancelled) {
+          return;
+        }
+        setProgram(stored);
+        if (stored) {
+          setTargets(stored.exercises);
+          // A program that has never been split, or whose days have all been
+          // emptied, starts with a few empty days, since nearly every program
+          // needs more than one.
+          setPlan({ days: hasPlacedSets(stored.days) ? stored.days : emptyDays(DEFAULT_DAY_COUNT), selected: 0 });
+          const found = await getCalibrations(stored.exercises.map((target) => target.exerciseId));
+          if (!cancelled) {
+            setCalibrations(found);
+          }
+        }
+      } finally {
         if (!cancelled) {
-          setCalibrations(found);
+          setLoaded(true);
         }
       }
-      setLoaded(true);
     }
 
     load();
@@ -82,15 +94,25 @@ export default function DayPlanEditor() {
       }),
     [targets, exercisesById]
   );
-  const day = days[Math.min(selectedDay, days.length - 1)];
-  const dayNumber = Math.min(selectedDay, days.length - 1) + 1;
+  const { days } = plan;
+  const dayIndex = Math.min(plan.selected, days.length - 1);
+  const day = days[dayIndex];
+  const dayNumber = dayIndex + 1;
   const summary = useMemo(
     () => summarizeDay(day, targets, exercisesById, calibrations),
     [day, targets, exercisesById, calibrations]
   );
 
-  function changeSets(exerciseId: string, sets: number) {
-    setDays((previous) => withSetsOnDay(previous, dayNumber - 1, exerciseId, sets));
+  function selectDay(index: number) {
+    setPlan((previous) => ({ ...previous, selected: index }));
+  }
+
+  function changeSets(exerciseId: string, change: 1 | -1) {
+    setPlan((previous) => {
+      const index = Math.min(previous.selected, previous.days.length - 1);
+      const sets = setsOnDay(previous.days[index], exerciseId) + change;
+      return { ...previous, days: withSetsOnDay(previous.days, index, exerciseId, Math.max(0, sets)) };
+    });
   }
 
   function matchWeeklyTarget(exerciseId: string, weeklySets: number) {
@@ -100,19 +122,41 @@ export default function DayPlanEditor() {
   }
 
   function addDay() {
-    setDays((previous) => withDayAdded(previous));
-    setSelectedDay(days.length < MAX_DAYS ? days.length : selectedDay);
+    setPlan((previous) => {
+      const added = withDayAdded(previous.days);
+      return { days: added, selected: added.length > previous.days.length ? added.length - 1 : previous.selected };
+    });
   }
 
-  function removeSelectedDay() {
-    setDays((previous) => withDayRemoved(previous, dayNumber - 1));
-    setSelectedDay(Math.max(0, dayNumber - 2));
+  function removeDay(index: number) {
+    setPlan((previous) => {
+      if (previous.days.length <= 1) {
+        return previous;
+      }
+      return { days: withDayRemoved(previous.days, index), selected: Math.max(0, index - 1) };
+    });
+  }
+
+  function confirmRemoveDay() {
+    const index = dayIndex;
+    // An empty day goes straight away. One with sets on it asks first, since
+    // its sets go with it and there's no undo.
+    if (day.exercises.length === 0) {
+      removeDay(index);
+      return;
+    }
+    Alert.alert(`Remove Day ${index + 1}?`, 'Its sets will be taken off the plan.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => removeDay(index) },
+    ]);
   }
 
   async function handleSave() {
-    if (!program) {
+    // A second tap while saving would save twice and go back twice.
+    if (!program || saving.current) {
       return;
     }
+    saving.current = true;
     await saveProgram({
       ...program,
       exercises: targets,
@@ -142,14 +186,17 @@ export default function DayPlanEditor() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    // The day buttons stay pinned while the exercises scroll under them, so
+    // the selected day is always in view while placing sets.
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} stickyHeaderIndices={[0]}>
       <View style={styles.dayChips}>
         {days.map((_, index) => {
           const isSelected = index === dayNumber - 1;
           return (
             <Pressable
               key={index}
-              onPress={() => setSelectedDay(index)}
+              onPress={() => selectDay(index)}
+              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={`Day ${index + 1}`}
               accessibilityState={{ selected: isSelected }}
@@ -160,8 +207,14 @@ export default function DayPlanEditor() {
           );
         })}
         {days.length < MAX_DAYS && (
-          <Pressable onPress={addDay} accessibilityRole="button" accessibilityLabel="Add day" style={styles.chip}>
-            <Text style={styles.chipText}>+ Day</Text>
+          <Pressable
+            onPress={addDay}
+            accessibilityRole="button"
+            accessibilityLabel="Add day"
+            style={styles.chip}
+            hitSlop={6}
+          >
+            <Text style={styles.chipText}>Add day</Text>
           </Pressable>
         )}
       </View>
@@ -171,7 +224,7 @@ export default function DayPlanEditor() {
           <Text style={styles.cardTitle}>{`Day ${dayNumber}`}</Text>
           {days.length > 1 && (
             <Pressable
-              onPress={removeSelectedDay}
+              onPress={confirmRemoveDay}
               accessibilityRole="button"
               accessibilityLabel={`Remove Day ${dayNumber}`}
               style={styles.smallButton}
@@ -194,7 +247,7 @@ export default function DayPlanEditor() {
               <Text style={styles.exerciseName}>{exercise.name}</Text>
               <View style={styles.stepper}>
                 <Pressable
-                  onPress={() => changeSets(target.exerciseId, sets - 1)}
+                  onPress={() => changeSets(target.exerciseId, -1)}
                   disabled={sets === 0}
                   accessibilityRole="button"
                   accessibilityLabel={`One less set of ${exercise.name} on Day ${dayNumber}`}
@@ -208,7 +261,7 @@ export default function DayPlanEditor() {
                   {sets}
                 </Text>
                 <Pressable
-                  onPress={() => changeSets(target.exerciseId, sets + 1)}
+                  onPress={() => changeSets(target.exerciseId, 1)}
                   accessibilityRole="button"
                   accessibilityLabel={`One more set of ${exercise.name} on Day ${dayNumber}`}
                   style={styles.stepButton}
@@ -234,6 +287,7 @@ export default function DayPlanEditor() {
                 accessibilityRole="button"
                 accessibilityLabel={`Make ${exercise.name}'s weekly target ${placed}`}
                 style={styles.matchButton}
+                hitSlop={8}
               >
                 <Text style={styles.smallButtonText}>{`Make weekly target ${placed}`}</Text>
               </Pressable>
@@ -262,6 +316,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+    backgroundColor: colors.background,
+    paddingVertical: 8,
   },
   chip: {
     backgroundColor: colors.filterChip.background,

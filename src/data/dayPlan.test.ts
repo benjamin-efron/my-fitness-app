@@ -122,11 +122,19 @@ describe('reconciling days with weekly targets', () => {
 });
 
 describe('time per set', () => {
-  it('uses a precise calibration time as it is', () => {
-    expect(secondsPerSet(target({ exerciseId: 'bench' }), calibration({ exerciseId: 'bench' }))).toEqual({
-      seconds: 40,
-      rough: false,
-    });
+  it("scales a precise calibration time from the calibration set's reps to the target's", () => {
+    // 40 s for 12 reps to failure is 10 s per 3 reps, so 30 s for 9 reps.
+    const precise = calibration({ exerciseId: 'bench', repsCompleted: 12, time: { kind: 'precise', seconds: 40 } });
+    expect(secondsPerSet(target({ exerciseId: 'bench', reps: 9 }), precise)).toEqual({ seconds: 30, rough: false });
+    // With no reps on the target it assumes 10, so it's a rough guess.
+    const noReps = secondsPerSet(target({ exerciseId: 'bench', reps: null }), precise);
+    expect(noReps.seconds).toBeCloseTo(33.33, 1);
+    expect(noReps.rough).toBe(true);
+  });
+
+  it('falls back to the moderate rate for a calibration with no usable time', () => {
+    const broken = { ...calibration({ exerciseId: 'bench' }), time: undefined } as unknown as CalibrationResult;
+    expect(secondsPerSet(target({ exerciseId: 'bench', reps: 8 }), broken)).toEqual({ seconds: 32, rough: true });
   });
 
   it('uses reps times the bucket rate for an approximate time', () => {
@@ -152,7 +160,7 @@ describe('summarizeDay', () => {
     const day: ProgramDay = {
       exercises: [{ exerciseId: 'dip', sets: 2 }, { exerciseId: 'bench', sets: 4 }],
     };
-    const calibrations = new Map([['bench', calibration({ exerciseId: 'bench', effort: 4 })]]);
+    const calibrations = new Map([['bench', calibration({ exerciseId: 'bench', effort: 4, repsCompleted: 10 })]]);
 
     const summary = summarizeDay(day, targets, exercisesById, calibrations);
 
@@ -163,7 +171,7 @@ describe('summarizeDay', () => {
       { muscleGroup: 'shoulders', direct: 0, indirect: 4 },
       { muscleGroup: 'triceps', direct: 2, indirect: 4 },
     ]);
-    // Bench: 4 × (40 s precise + 90 s rest) = 520. Dip, uncalibrated: 2 × (4 s × 12 reps + 60 s rest) = 216.
+    // Bench: 4 × (40 s precise for 10 reps + 90 s rest) = 520. Dip, uncalibrated: 2 × (4 s × 12 reps + 60 s rest) = 216.
     expect(summary.estimatedSeconds).toBe(736);
     expect(summary.roughEstimateFor).toEqual(['Dip']);
     expect(summary.effort).toEqual({ byEffort: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 0 }, notCalibrated: 1 });

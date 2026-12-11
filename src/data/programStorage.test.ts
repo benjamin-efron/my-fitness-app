@@ -104,6 +104,20 @@ describe('saveProgram / getProgram', () => {
     expect(stored?.days).toEqual([]);
   });
 
+  it('keeps at most seven days', async () => {
+    await AsyncStorage.setItem(
+      'program',
+      JSON.stringify({
+        exercises: [],
+        days: Array.from({ length: 9 }, () => ({ exercises: [] })),
+        warmupExerciseIds: [],
+        updatedAt: '2020-01-01T00:00:00.000Z',
+      })
+    );
+
+    expect((await getProgram())?.days).toHaveLength(7);
+  });
+
   it("drops day entries that don't fit instead of failing", async () => {
     await AsyncStorage.setItem(
       'program',
@@ -120,6 +134,7 @@ describe('saveProgram / getProgram', () => {
               { exerciseId: 'deadlift', sets: 3 }, // not in the weekly targets
               { exerciseId: 'squat', sets: 0 }, // not a positive number of sets
               { exerciseId: 'squat', sets: 'three' },
+              { exerciseId: 'squat', sets: 1.5 }, // not a whole number
             ],
           },
           { exercises: 'not a list' },

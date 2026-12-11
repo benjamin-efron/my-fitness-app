@@ -36,7 +36,7 @@ The archived shape gave each day an `id` for reordering. There is no reordering 
 
 ### Time and effort
 
-Time uses the archived model as written: precise time per set, else reps × 3/4/5 seconds by bucket (4 with no calibration), 10 reps when the target has none, plus rest, flagged as a rough guess whenever it isn't a precise time. Rounded to 5 minutes, since the inputs are rough. Effort is a count per thumbs rating, with uncalibrated exercises counted separately, as archived. The per-muscle-group "fraction of the weekly total" from the archived design is left out to keep the card short: the direct and indirect counts already tell where a muscle's sets land.
+Time mostly follows the archived model: reps × 3/4/5 seconds by bucket (4 with no calibration), 10 reps when the target has none, plus rest. One change: the archived design used a precise calibration time as the time per set, but that time is for the calibration set, which ran to failure at more reps than a working set (targets are about 72% of them). So a precise time is turned into seconds per rep and scaled to the target's reps. It's flagged as a rough guess unless it comes from a precise time and the target has reps. Rounded to 5 minutes, since the inputs are rough. Effort is a count per thumbs rating, with uncalibrated exercises counted separately, as archived. The per-muscle-group "fraction of the weekly total" from the archived design is left out to keep the card short: the direct and indirect counts already tell where a muscle's sets land.
 
 ### Old saved programs
 

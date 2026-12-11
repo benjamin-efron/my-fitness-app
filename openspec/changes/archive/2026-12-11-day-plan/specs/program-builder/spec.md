@@ -9,7 +9,7 @@
 
 The "Days" section SHALL show, when any day has sets, one card per stored day in order, titled "Day N", with that day's total sets and estimated time (see "Day summary") and one line per exercise on the day reading `<name> · <sets> sets` ("1 set" for one), or "Nothing on this day yet." for a day with no sets. When no day has sets it SHALL read "Not split into days yet." When any day has sets and some exercise's sets across days differ from its weekly target, the section SHALL list each such exercise under "These don't add up to their weekly target:" as `<name>: <placed> of <weeklySets> sets placed`. The section SHALL end with a "Plan days" action that opens `/program/days`.
 
-Each exercise row SHALL show the exercise name and the line `<weeklySets> sets/wk · <reps> reps · <weight> lbs · <restSeconds>s rest`, with `—` in place of reps or weight when that value is `null`. Rows on the overview SHALL offer no edit or remove action. Pool and day entries whose `exerciseId` is not in the exercise database SHALL be omitted. A stored program with an empty exercise list still counts as a stored program.
+Each exercise row SHALL show the exercise name and the line `<weeklySets> sets/wk · <reps> reps · <weight> lbs · <restSeconds>s rest`, with `—` in place of reps or weight when that value is `null`. Rows on the overview SHALL offer no edit or remove action. Pool and day entries whose `exerciseId` is not in the exercise database SHALL be omitted, so a program whose days hold only such entries reads as not split. A stored program with an empty exercise list still counts as a stored program.
 
 #### Scenario: No program yet
 
@@ -114,7 +114,7 @@ type Program = {
 
 The weekly target stays the one authoritative number per exercise; days hold how its sets are placed, and the two may disagree (see "Day Plan reconciliation").
 
-`saveProgram` SHALL stamp `updatedAt` with the current time on every save, ignoring any caller-supplied value, and SHALL overwrite the previous program outright. `getProgram()` SHALL return the stored program or `null` if none has been saved. Because earlier builds could save an exercise twice, `getProgram()` SHALL drop any repeat of an `exerciseId`, keeping the first entry and the order. A program saved before days existed SHALL be read with `days` as an empty list. `getProgram()` SHALL keep every stored day, in order, but SHALL drop any day entry that names an exercise not in `exercises`, repeats an exercise already on that day, or has a `sets` value that isn't a positive number; a day whose `exercises` isn't a list reads as an empty day.
+`saveProgram` SHALL stamp `updatedAt` with the current time on every save, ignoring any caller-supplied value, and SHALL overwrite the previous program outright. `getProgram()` SHALL return the stored program or `null` if none has been saved. Because earlier builds could save an exercise twice, `getProgram()` SHALL drop any repeat of an `exerciseId`, keeping the first entry and the order. A program saved before days existed SHALL be read with `days` as an empty list. `getProgram()` SHALL keep the stored days in order, up to 7, but SHALL drop any day entry that names an exercise not in `exercises`, repeats an exercise already on that day, or has a `sets` value that isn't a whole number above 0; a day whose `exercises` isn't a list reads as an empty day.
 
 #### Scenario: Round trip
 
@@ -143,8 +143,13 @@ The weekly target stays the one authoritative number per exercise; days hold how
 
 #### Scenario: Day entries that don't fit
 
-- **WHEN** a stored day lists `bench` twice, an exercise not in the program, and an entry with 0 sets
+- **WHEN** a stored day lists `bench` twice, an exercise not in the program, an entry with 0 sets, and one with 1.5 sets
 - **THEN** `getProgram()` keeps that day with only its first `bench` entry
+
+#### Scenario: More than seven days
+
+- **WHEN** the stored program has 9 days
+- **THEN** `getProgram()` returns the first 7
 
 ## ADDED Requirements
 
@@ -152,8 +157,8 @@ The weekly target stays the one authoritative number per exercise; days hold how
 
 `/program/days` SHALL load the stored program and the calibrations of its exercises. With no stored program, or none of its exercises in the exercise database, it SHALL show only "Add exercises to your program first, then split their weekly sets into days." Otherwise it SHALL show, in one scrolling page:
 
-- A row of day buttons, "Day 1" to "Day N", with the selected day marked, and an "Add day" button while there are fewer than 7 days. Adding a day appends an empty day and selects it.
-- A card for the selected day: its title, a "Remove day" action shown only while there is more than one day, and the day summary (see "Day summary"). Removing a day removes its sets with it; the days after it move up a number, and the day before it (or Day 1) becomes selected.
+- A row of day buttons, "Day 1" to "Day N", with the selected day marked, and an "Add day" button while there are fewer than 7 days. Adding a day appends an empty day and selects it. The row SHALL stay pinned at the top while the rest scrolls.
+- A card for the selected day: its title, a "Remove day" action shown only while there is more than one day, and the day summary (see "Day summary"). Removing an empty day SHALL happen at once; removing a day with sets SHALL first ask "Remove Day N?" with Cancel and Remove. Removing a day removes its sets with it; the days after it move up a number, and the day before it (or Day 1) becomes selected.
 - "Sets on Day N", then one row per programmed exercise in pool order with its name, a − and + stepper for its sets on the selected day, and its reconciliation status (see "Day Plan reconciliation"). − is disabled at 0. Placing sets on a day an exercise wasn't on adds it to the end of that day; taking it to 0 removes it from the day.
 - A Save action.
 
@@ -181,8 +186,13 @@ A program whose stored days have no sets SHALL open with 3 empty days and Day 1 
 
 #### Scenario: Removing a day
 
-- **WHEN** Squat has 2 sets on each of three days and the user removes Day 2
+- **WHEN** Squat has 2 sets on each of three days and the user removes Day 2 and confirms
 - **THEN** two days are left, Day 1 is selected, and Squat's status counts 4 placed sets
+
+#### Scenario: Removing an empty day
+
+- **WHEN** the selected day has no sets and the user taps "Remove day"
+- **THEN** the day is removed without asking
 
 #### Scenario: The only day
 
@@ -236,12 +246,12 @@ Each day SHALL be summed up, in the Day Plan's day card and on the overview's da
 - "Mental effort": how many of the day's exercises sit at each calibration effort rating, using the calibration form's thumbs labels (👎👎 for 1 through 👍👍 for 5), only for ratings with at least one exercise, and how many have no calibration, such as "👍 ×1 · not calibrated ×1".
 - When any exercise's time is a rough guess, "Time is a rough guess for `<names>`."
 
-The estimated time SHALL be the sum over the day's exercises of sets × (seconds per set + `restSeconds`), not counting the warmup. Seconds per set SHALL be the calibration's precise time when it has one. Otherwise it SHALL be reps × a per-rep rate: 3 seconds for a `short` calibration time, 4 for `moderate`, 5 for `long`, and 4 with no calibration; reps come from the weekly target, or 10 while it has none. Any exercise not using a precise time is a rough guess. The time SHALL be shown rounded to the nearest 5 minutes and at least 5, as "about 45 min" or "about 1 h 5 min", and as "0 min" for a day with no sets. Day entries whose exercise or weekly target can't be found SHALL be left out of the summary.
+The estimated time SHALL be the sum over the day's exercises of sets × (seconds per set + `restSeconds`), not counting the warmup. Seconds per set SHALL be reps × a per-rep time. Reps come from the weekly target, or 10 while it has none. The per-rep time SHALL be the calibration's precise time divided by its reps to failure when it has a precise time, since that time is for the calibration set; otherwise 3 seconds for a `short` calibration time, 4 for `moderate`, 5 for `long`, and 4 with no calibration or no usable time. An exercise is a rough guess unless it has a precise time and its target has reps. The time SHALL be shown rounded to the nearest 5 minutes and at least 5, as "about 45 min" or "about 1 h 5 min", and as "0 min" for a day with no sets. Day entries whose exercise or weekly target can't be found SHALL be left out of the summary.
 
 #### Scenario: Calibrated exercise with a precise time
 
-- **WHEN** a day has 4 sets of Bench Press, calibrated with a precise time of 40 seconds and effort 4, with `restSeconds` 90
-- **THEN** the day reads "4 sets · about 10 min", Chest 4 and Triceps 4 indirect, and "👍 ×1", with no rough-guess note
+- **WHEN** a day has 4 sets of Bench Press with 10 target reps, calibrated at 12 reps to failure in a precise 40 seconds with effort 4, and `restSeconds` 90
+- **THEN** each set counts about 33 seconds plus rest, and the day reads "4 sets · about 10 min", Chest 4 and Triceps 4 indirect, and "👍 ×1", with no rough-guess note
 
 #### Scenario: Uncalibrated exercise
 
@@ -256,7 +266,7 @@ The estimated time SHALL be the sum over the day's exercises of sets × (seconds
 #### Scenario: Target with no reps
 
 - **WHEN** an uncalibrated exercise's target has no reps
-- **THEN** each of its sets counts 40 seconds plus rest
+- **THEN** each of its sets counts 40 seconds plus rest, as a rough guess
 
 #### Scenario: Empty day
 

@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { MAX_DAYS } from './dayPlan';
+
 const PROGRAM_KEY = 'program';
 
 export type ProgramExerciseTarget = {
@@ -53,8 +55,8 @@ export async function saveProgram(program: Program): Promise<void> {
  * dropped here, keeping the first, before anything renders it.
  *
  * Programs saved before the Day Plan have no `days`, so they read as
- * not yet split. Day entries that don't fit (not a positive number of
- * sets, an exercise that isn't in the weekly targets, or the same
+ * not yet split. Days past the seventh are dropped, and so are day
+ * entries that don't fit (not a whole number of sets above 0, an exercise that isn't in the weekly targets, or the same
  * exercise twice on one day) are dropped rather than crashing a screen.
  */
 export async function getProgram(): Promise<Program | null> {
@@ -74,7 +76,7 @@ function cleanDays(days: unknown, exercises: ProgramExerciseTarget[]): ProgramDa
     return [];
   }
   const known = new Set(exercises.map((target) => target.exerciseId));
-  return days.map((day) => {
+  return days.slice(0, MAX_DAYS).map((day) => {
     const entries: unknown = day && typeof day === 'object' ? (day as ProgramDay).exercises : undefined;
     if (!Array.isArray(entries)) {
       return { exercises: [] };
@@ -86,7 +88,7 @@ function cleanDays(days: unknown, exercises: ProgramExerciseTarget[]): ProgramDa
       if (typeof exerciseId !== 'string' || !known.has(exerciseId) || seen.has(exerciseId)) {
         continue;
       }
-      if (typeof sets !== 'number' || !Number.isFinite(sets) || sets <= 0) {
+      if (typeof sets !== 'number' || !Number.isInteger(sets) || sets <= 0) {
         continue;
       }
       seen.add(exerciseId);

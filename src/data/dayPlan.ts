@@ -116,19 +116,22 @@ export type DaySummary = {
 
 /**
  * Seconds one set takes, and whether that's a rough guess. A precise
- * calibration time is used as is. Otherwise reps times a per-rep rate:
- * the calibration's short, moderate or long bucket, or moderate with no
- * calibration. Reps come from the target, or a flat 10 while it has none.
+ * calibration time is how long the calibration set took at its reps to
+ * failure, so it becomes a per-rep time scaled to the target's reps.
+ * Otherwise reps times a per-rep rate: the calibration's short, moderate
+ * or long bucket, or moderate with no calibration. Reps come from the
+ * target, or a flat 10 while it has none, which also makes it a rough guess.
  */
 export function secondsPerSet(
   target: ProgramExerciseTarget,
   calibration: CalibrationResult | null | undefined
 ): { seconds: number; rough: boolean } {
-  if (calibration?.time.kind === 'precise') {
-    return { seconds: calibration.time.seconds, rough: false };
-  }
-  const rate = calibration?.time.kind === 'approximate' ? SECONDS_PER_REP[calibration.time.bucket] : SECONDS_PER_REP.moderate;
   const reps = target.reps ?? FALLBACK_REPS;
+  const time = calibration?.time;
+  if (time?.kind === 'precise' && calibration && calibration.repsCompleted > 0) {
+    return { seconds: (time.seconds / calibration.repsCompleted) * reps, rough: target.reps === null };
+  }
+  const rate = time?.kind === 'approximate' ? (SECONDS_PER_REP[time.bucket] ?? SECONDS_PER_REP.moderate) : SECONDS_PER_REP.moderate;
   return { seconds: rate * reps, rough: true };
 }
 

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import DayPlanEditor from './days';
 import type { CalibrationResult } from '@/data/calibrationStorage';
@@ -146,7 +147,7 @@ describe('DayPlanEditor (/program/days)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('day-effort')).toHaveTextContent('👍 ×1');
     });
-    // 4 × (40 s + 90 s rest) = 520 s.
+    // 40 s for 12 reps to failure, scaled to 10 reps: 4 × (33 s + 90 s rest) = 493 s.
     expect(screen.getByTestId('day-summary-headline')).toHaveTextContent('4 sets · about 10 min');
     expect(screen.getByTestId('day-muscle-chest')).toHaveTextContent('Chest 4');
     expect(screen.getByTestId('day-muscle-triceps')).toHaveTextContent('Triceps 4 indirect');
@@ -155,6 +156,7 @@ describe('DayPlanEditor (/program/days)', () => {
     await fireEvent.press(screen.getByLabelText('One more set of Squat on Day 1'));
 
     expect(screen.getByTestId('day-effort')).toHaveTextContent('👍 ×1 · not calibrated ×1');
+    expect(screen.getByTestId('day-effort')).toHaveProp('accessibilityLabel', 'thumbs up: 1, not calibrated: 1');
     expect(screen.getByText('Time is a rough guess for Squat.')).toBeOnTheScreen();
   });
 
@@ -172,23 +174,96 @@ describe('DayPlanEditor (/program/days)', () => {
     expect(screen.queryByLabelText("Make Squat's weekly target 5")).not.toBeOnTheScreen();
   });
 
-  it('adds a day and selects it, and removing a day takes its sets with it', async () => {
+  it('adds a day and selects it', async () => {
     mockGetProgram.mockResolvedValue(
       seededProgram([{ exercises: [{ exerciseId: 'squat', sets: 2 }] }, { exercises: [{ exerciseId: 'squat', sets: 2 }] }])
     );
 
     await renderLoaded();
 
-    await fireEvent.press(screen.getByLabelText('Add day'));
+    await fireEvent.press(screen.getByText('Add day'));
     expect(dayChip(3)).toBeSelected();
     expect(screen.getByText('Sets on Day 3')).toBeOnTheScreen();
+    expect(screen.getByTestId('day-sets-squat')).toHaveTextContent('0');
+  });
+
+  it('asks before removing a day with sets, and its sets go with it', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    mockGetProgram.mockResolvedValue(
+      seededProgram([
+        { exercises: [{ exerciseId: 'squat', sets: 2 }] },
+        { exercises: [{ exerciseId: 'squat', sets: 2 }] },
+        { exercises: [{ exerciseId: 'squat', sets: 2 }] },
+      ])
+    );
+
+    await renderLoaded();
 
     await fireEvent.press(dayChip(2));
     await fireEvent.press(screen.getByLabelText('Remove Day 2'));
 
-    expect(screen.queryByLabelText('Day 3')).not.toBeOnTheScreen();
+    expect(alert).toHaveBeenCalledWith('Remove Day 2?', expect.any(String), expect.any(Array));
+    // Nothing changes until the user picks Remove.
+    expect(dayChip(3)).toBeOnTheScreen();
+    const buttons = alert.mock.calls[0][2] ?? [];
+    await act(async () => {
+      buttons.find((button) => button.text === 'Remove')?.onPress?.();
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Day 3')).not.toBeOnTheScreen();
+    });
     expect(dayChip(1)).toBeSelected();
-    expect(screen.getByTestId('day-status-squat')).toHaveTextContent('2 of 4 weekly sets placed · 2 left to place');
+    expect(screen.getByTestId('day-status-squat')).toHaveTextContent('4 of 4 weekly sets placed');
+    alert.mockRestore();
+  });
+
+  it('removes an empty day without asking', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    mockGetProgram.mockResolvedValue(
+      seededProgram([{ exercises: [{ exerciseId: 'squat', sets: 4 }] }, { exercises: [] }])
+    );
+
+    await renderLoaded();
+
+    await fireEvent.press(dayChip(2));
+    await fireEvent.press(screen.getByLabelText('Remove Day 2'));
+
+    expect(alert).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('Day 2')).not.toBeOnTheScreen();
+    alert.mockRestore();
+  });
+
+  it('keeps sets on each day when switching between days', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram());
+
+    await renderLoaded();
+
+    await fireEvent.press(screen.getByLabelText('One more set of Squat on Day 1'));
+    expect(screen.getByTestId('day-summary-headline')).toHaveTextContent('1 set · about 5 min');
+    await fireEvent.press(screen.getByLabelText('One more set of Squat on Day 1'));
+    await fireEvent.press(dayChip(2));
+    expect(screen.getByTestId('day-sets-squat')).toHaveTextContent('0');
+    await fireEvent.press(dayChip(1));
+
+    expect(screen.getByTestId('day-sets-squat')).toHaveTextContent('2');
+  });
+
+  it('opens with three empty days when every saved day is empty', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([{ exercises: [] }]));
+
+    await renderLoaded();
+
+    expect(dayChip(3)).toBeOnTheScreen();
+  });
+
+  it('offers no way to match the weekly target while nothing is placed', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram());
+
+    await renderLoaded();
+
+    expect(screen.getByTestId('day-status-squat')).toHaveTextContent('0 of 4 weekly sets placed · 4 left to place');
+    expect(screen.queryByText(/Make weekly target/)).not.toBeOnTheScreen();
   });
 
   it('offers no way to remove the only day', async () => {

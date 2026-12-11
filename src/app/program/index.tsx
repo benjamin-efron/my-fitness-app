@@ -104,28 +104,39 @@ export default function ProgramOverview() {
     () => (program ? resolveTargets(program.exercises, exercisesById) : []),
     [program, exercisesById]
   );
-  const isSplit = program ? hasPlacedSets(program.days) : false;
+  // Day entries for exercises missing from the exercise database are left
+  // out, like the weekly rows, so a day holding only those reads as empty.
+  const knownDays = useMemo(
+    () =>
+      program
+        ? program.days.map((day) => ({
+            exercises: day.exercises.filter((entry) => exercisesById.has(entry.exerciseId)),
+          }))
+        : [],
+    [program, exercisesById]
+  );
+  const isSplit = hasPlacedSets(knownDays);
   const dayCards = useMemo(() => {
-    if (!program || !hasPlacedSets(program.days)) {
+    if (!program || !isSplit) {
       return [];
     }
-    return program.days.map((day) => ({
+    return knownDays.map((day) => ({
       summary: summarizeDay(day, program.exercises, exercisesById, calibrations),
       entries: day.exercises.flatMap((entry) => {
         const exercise = exercisesById.get(entry.exerciseId);
         return exercise ? [{ exercise, sets: entry.sets }] : [];
       }),
     }));
-  }, [program, exercisesById, calibrations]);
+  }, [program, isSplit, knownDays, exercisesById, calibrations]);
   const mismatches = useMemo(() => {
-    if (!program || !hasPlacedSets(program.days)) {
+    if (!program || !isSplit) {
       return [];
     }
-    return mismatchedTargets(program.days, program.exercises).flatMap((target) => {
+    return mismatchedTargets(knownDays, program.exercises).flatMap((target) => {
       const exercise = exercisesById.get(target.exerciseId);
-      return exercise ? [{ exercise, ...reconcile(program.days, target) }] : [];
+      return exercise ? [{ exercise, ...reconcile(knownDays, target) }] : [];
     });
-  }, [program, exercisesById]);
+  }, [program, isSplit, knownDays, exercisesById]);
   const selectedWarmups = useMemo(() => {
     if (!program) {
       return [];

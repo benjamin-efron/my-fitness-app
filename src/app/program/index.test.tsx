@@ -254,5 +254,70 @@ describe('ProgramOverview (/program)', () => {
 
       expect(screen.getByText('Bench Press: 4 of 6 sets placed')).toBeOnTheScreen();
     });
+
+    it('says a day with nothing on it is empty', async () => {
+      mockGetProgram.mockResolvedValue(
+        seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 1 })], [], [
+          { exercises: [{ exerciseId: 'bench-press', sets: 1 }] },
+          { exercises: [] },
+        ])
+      );
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('overview-day-2')).toBeOnTheScreen();
+      });
+
+      expect(within(screen.getByTestId('overview-day-1')).getByText('Bench Press · 1 set')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('overview-day-2')).getByText('Nothing on this day yet.')).toBeOnTheScreen();
+    });
+
+    it('counts a program whose days only hold unknown exercises as not split', async () => {
+      mockGetProgram.mockResolvedValue(
+        seededProgram([seededTarget({ exerciseId: 'not-in-database', weeklySets: 3 })], [], [
+          { exercises: [{ exerciseId: 'not-in-database', sets: 3 }] },
+        ])
+      );
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Not split into days yet.')).toBeOnTheScreen();
+      });
+      expect(screen.queryByTestId('overview-day-1')).not.toBeOnTheScreen();
+    });
+
+    it('uses calibrations for the day times', async () => {
+      mockGetProgram.mockResolvedValue(
+        seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 4, reps: 10, restSeconds: 90 })], [], [
+          { exercises: [{ exerciseId: 'bench-press', sets: 4 }] },
+        ])
+      );
+      // 120 s for 10 reps: 4 × (120 s + 90 s rest) = 840 s, 14 min, shown as about 15.
+      mockGetCalibrations.mockResolvedValueOnce(
+        new Map([
+          [
+            'bench-press',
+            {
+              exerciseId: 'bench-press',
+              repsCompleted: 10,
+              weightUsed: 100,
+              time: { kind: 'precise', seconds: 120 },
+              effort: 3,
+              notes: '',
+              calibratedAt: '2026-01-01T00:00:00.000Z',
+            },
+          ],
+        ])
+      );
+
+      await render(<ProgramOverview />);
+
+      await waitFor(() => {
+        expect(within(screen.getByTestId('overview-day-1')).getByText('4 sets · about 15 min')).toBeOnTheScreen();
+      });
+      expect(mockGetCalibrations).toHaveBeenCalledWith(['bench-press']);
+    });
   });
 });

@@ -69,10 +69,10 @@ export async function isCalibrated(exerciseId: string): Promise<boolean> {
 export async function getCalibrations(exerciseIds: string[]): Promise<Map<string, CalibrationResult>> {
   const results = await Promise.all(exerciseIds.map((exerciseId) => getCalibration(exerciseId)));
   const found = new Map<string, CalibrationResult>();
-  for (const result of results) {
+  results.forEach((result, index) => {
     if (result) {
-      found.set(result.exerciseId, result);
+      found.set(exerciseIds[index], result);
     }
-  }
+  });
   return found;
 }
