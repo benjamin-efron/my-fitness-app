@@ -92,6 +92,46 @@ describe('MuscleGroupDrillIn', () => {
     expect(within(screen.getByTestId('drill-in-row-quads')).queryByText(/to reach/)).not.toBeOnTheScreen();
   });
 
+  it('says how many more effective sets fill tier 5 while its bar is not full yet', async () => {
+    // 8 direct sets clear tier 4's threshold of 8, landing in tier 5 at 8 of 12.
+    await renderDrillIn([target('squat', 8)], [squat]);
+
+    expect(rowTexts('quads')).toEqual(['Quads', 'Tier 5', '8 effective sets', '4 more effective sets to fill tier 5', 'Squat · 8 sets/wk']);
+  });
+
+  it('rounds every number to two decimals, weekly sets included', async () => {
+    const pressA = exercise('press-a', 'Press A', ['chest']);
+    const pressB = exercise('press-b', 'Press B', ['chest']);
+    const row = exercise('row', 'Row', ['upper_back'], ['chest']);
+
+    // 0.1 + 0.2 adds up to 0.30000000000000004 in floating point.
+    await renderDrillIn([target('press-a', 0.1), target('press-b', 0.2), target('row', 1)], [pressA, pressB, row]);
+
+    expect(rowTexts('chest')).toEqual([
+      'Chest',
+      'Tier 1',
+      '1.3 effective sets · 0.3 direct + 1 indirect',
+      '0.7 more effective sets to reach tier 2',
+      'Press B · 0.2 sets/wk',
+      'Press A · 0.1 sets/wk',
+      'Row · 1 sets/wk · indirect',
+    ]);
+  });
+
+  it('picks "set" or "sets" by the number as shown, after rounding', async () => {
+    const pressA = exercise('press-a', 'Press A', ['chest']);
+    const pressB = exercise('press-b', 'Press B', ['chest']);
+    const pressC = exercise('press-c', 'Press C', ['chest']);
+
+    // 0.2 + 0.7 + 0.1 adds up to 0.9999999999999999 in floating point, shown as 1.
+    await renderDrillIn(
+      [target('press-a', 0.2), target('press-b', 0.7), target('press-c', 0.1)],
+      [pressA, pressB, pressC]
+    );
+
+    expect(rowTexts('chest').slice(2, 4)).toEqual(['1 effective set', '1 more effective set to reach tier 2']);
+  });
+
   it('says when nothing in the program works a group', async () => {
     await renderDrillIn([target('bench', 6)], [benchPress]);
 

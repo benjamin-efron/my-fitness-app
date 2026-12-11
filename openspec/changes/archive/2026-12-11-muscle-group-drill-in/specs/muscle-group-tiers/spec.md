@@ -28,10 +28,10 @@ The drill-in SHALL start with a line counting the muscle groups that have no eff
 - the group's readable name (see `displayName` in `exercise-calibration`) and "Tier N";
 - the group's tier bar;
 - "N effective sets" ("1 effective set" for exactly one), followed by " · D direct + I indirect" when the group has indirect sets;
-- for tiers 1 to 4, "N more effective sets to reach tier T" ("1 more effective set" for exactly one), and at tier 5, "Top tier";
+- for tiers 1 to 4, "N more effective sets to reach tier T" ("1 more effective set" for exactly one); at tier 5 below its threshold of 12, "N more effective sets to fill tier 5", since the bar is not full yet; and at tier 5 at or above 12, "Top tier";
 - one line for each program exercise that works the group, reading `<name> · <weeklySets> sets/wk`, with " · indirect" added when the exercise works the group as a secondary muscle. Direct lines come first, then the lines are ordered by weekly sets descending, then by their order in the program. When no program exercise works the group, the row SHALL read "Nothing in your program works this yet." instead.
 
-Every number SHALL come from the tier calculation above, through `computeMuscleGroupTiers`, and is shown with at most two decimal places. Pool entries whose exercise is not in the exercise database are left out, as they are from the tier calculation. `drillInRows(pool, exerciseDb)` SHALL compute the rows in order.
+Every number SHALL come from the tier calculation above, through `computeMuscleGroupTiers`, and every number shown, weekly sets included, SHALL be rounded to at most two decimal places, with "set" or "sets" chosen by the rounded number. Pool entries whose exercise is not in the exercise database are left out, as they are from the tier calculation. `drillInRows(pool, exerciseDb)` SHALL compute the rows in order.
 
 #### Scenario: Missing and low groups first
 
@@ -52,6 +52,16 @@ Every number SHALL come from the tier calculation above, through `computeMuscleG
 
 - **WHEN** `quads` gets 12 direct sets
 - **THEN** its row reads "Tier 5", "12 effective sets" and "Top tier", with no "to reach" line
+
+#### Scenario: A group partway into the top tier
+
+- **WHEN** `quads` gets 8 direct sets
+- **THEN** its row reads "Tier 5", "8 effective sets" and "4 more effective sets to fill tier 5"
+
+#### Scenario: Weekly sets with decimals
+
+- **WHEN** `chest` gets 0.1 and 0.2 direct sets from two exercises and 1 indirect set from a third
+- **THEN** its row reads "1.3 effective sets · 0.3 direct + 1 indirect", with no longer decimals
 
 #### Scenario: A group with nothing
 
