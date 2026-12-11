@@ -65,10 +65,19 @@ export default function CalibrateList() {
     }, [exercises])
   );
 
-  // Exactly the picked group, replacing any groups already selected; the
-  // search, equipment and hide-calibrated settings stay as they were.
+  // Exactly the picked group, replacing any groups already selected, with
+  // direct matches first, since filling a gap means calibrating an exercise
+  // that works the group directly. The search is cleared, because leftover
+  // text could hide the group's exercises with no hint why. Equipment and
+  // hide-calibrated stay as they were: both still fit "what can I calibrate
+  // next".
   function showGroup(muscleGroup: MuscleGroup) {
-    setFilters((current) => ({ ...current, muscleGroups: new Set<string>([muscleGroup]) }));
+    setFilters((current) => ({
+      ...current,
+      searchQuery: '',
+      muscleGroups: new Set<string>([muscleGroup]),
+      primaryTierFirst: true,
+    }));
   }
 
   // `exercises` is already in the default count-desc order, and every

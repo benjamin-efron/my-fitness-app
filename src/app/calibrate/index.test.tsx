@@ -387,5 +387,27 @@ describe('CalibrateList', () => {
       expect(screen.queryByText('Low Count Exercise')).not.toBeOnTheScreen();
       expect(within(screen.getByRole('button', { name: 'Muscles' })).getByText('Forearms')).toBeOnTheScreen();
     });
+
+    it('clears the search and puts primary matches first when showing a group from the sheet', async () => {
+      await renderSettledList();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+      await fireEvent(screen.getByLabelText('Secondary matches first'), 'valueChange', true);
+      // A leftover search that matches nothing in the group.
+      await fireEvent.changeText(screen.getByPlaceholderText('Search exercises'), 'zzz');
+      expect(screen.queryByText('Target Primary Exercise')).not.toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group coverage' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Show Glutes exercises' }));
+
+      expect(screen.getByPlaceholderText('Search exercises').props.value).toBe('');
+      expect(screen.getByLabelText('Secondary matches first').props.value).toBe(false);
+      const names = screen
+        .getAllByText(/^Target (Primary|Secondary) Exercise$/)
+        .map((node) => node.props.children);
+      expect(names).toEqual(['Target Primary Exercise', 'Target Secondary Exercise']);
+    });
   });
 });
