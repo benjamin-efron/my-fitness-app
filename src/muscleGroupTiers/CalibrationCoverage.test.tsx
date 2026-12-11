@@ -92,6 +92,16 @@ describe('CalibrationCoverage', () => {
     expect(summaryButton()).toBeOnTheScreen();
   });
 
+  it('closes the sheet when it is swiped down', async () => {
+    await renderCoverage(new Set(['bench']), [benchPress]);
+    await fireEvent.press(summaryButton());
+
+    // A swipe down on an iOS page sheet reaches the app as the modal's request to close.
+    await fireEvent(screen.getByTestId('calibration-coverage'), 'requestClose');
+
+    expect(screen.queryAllByTestId(/^coverage-row-/)).toHaveLength(0);
+  });
+
   it("closes the sheet and calls back with the group when a group's show exercises button is tapped", async () => {
     const onShowGroup = jest.fn();
     await renderCoverage(new Set(['bench']), [benchPress], onShowGroup);
