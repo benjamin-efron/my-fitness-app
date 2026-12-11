@@ -1,5 +1,4 @@
 import type { Exercise } from '@/data/exercises';
-import type { ProgramExerciseTarget } from '@/data/programStorage';
 
 /** The 12 muscle groups tracked for tier calculation, matching the values used in `data/exercises.json`. */
 export const MUSCLE_GROUPS = [
@@ -18,6 +17,17 @@ export const MUSCLE_GROUPS = [
 ] as const;
 
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
+
+/**
+ * One exercise and how many sets of it a week holds: what the tier math and
+ * the drill-in take. A program's weekly targets (`ProgramExerciseTarget`)
+ * fit this shape, and so do the sets logged in a week of workouts (see
+ * `src/data/history.ts`).
+ */
+export type WeeklySets = {
+  exerciseId: string;
+  weeklySets: number;
+};
 
 export type MuscleGroupTier = {
   muscleGroup: MuscleGroup;
@@ -149,13 +159,11 @@ export function computeExerciseDelta(exercise: Exercise, weeklySets: number): Pa
  * muscle groups at once — the shared core the summary and
  * filtered-detail tier views (and the proposal-overlay preview, via
  * `computeTierProgress` above) render from. `exercises` is the Weekly
- * Plan pool (`Program.exercises`); entries whose `exerciseId` isn't
- * found in `exerciseDb` are excluded from every group's sums.
+ * Plan pool (`Program.exercises`), or any other list of weekly sets, such
+ * as a week of logged workouts; entries whose `exerciseId` isn't found in
+ * `exerciseDb` are excluded from every group's sums.
  */
-export function computeMuscleGroupTiers(
-  exercises: ProgramExerciseTarget[],
-  exerciseDb: Exercise[]
-): MuscleGroupTier[] {
+export function computeMuscleGroupTiers(exercises: WeeklySets[], exerciseDb: Exercise[]): MuscleGroupTier[] {
   const exercisesById = new Map(exerciseDb.map((exercise) => [exercise.id, exercise]));
 
   return MUSCLE_GROUPS.map((muscleGroup) => {

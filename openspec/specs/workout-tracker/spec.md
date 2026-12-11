@@ -6,7 +6,7 @@ Logs a workout while it's being done. The user picks one of the program's days (
 
 Out of scope, and constraining future changes until a change says otherwise:
 
-- No history view. Finished workouts are stored for the unbuilt History feature to read.
+- No history view here. Finished workouts are stored for `history` to read.
 - Only one of the program's days can be started. A program that isn't split into days has nothing to start.
 - No adding, removing or reordering exercises during a workout, and no exercise that isn't on the day.
 - No rest timer and no time tracking beyond when the workout started and finished.

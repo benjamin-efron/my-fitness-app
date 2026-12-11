@@ -3,7 +3,14 @@ import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { coverageSampleData, sampleData, splitSampleData, workoutSampleData } from './sample-data';
+import {
+  coverageSampleData,
+  historyNow,
+  historySampleData,
+  sampleData,
+  splitSampleData,
+  workoutSampleData,
+} from './sample-data';
 
 /**
  * Takes a picture of each screen below. Add an entry for any new screen or
@@ -16,6 +23,8 @@ type Screen = {
   path: string;
   /** Saved data to start with. Defaults to none, as if the app was just installed. */
   data?: Record<string, unknown>;
+  /** The time the browser's clock reads, as ISO 8601, for screens that show dates. Defaults to the real time. */
+  now?: string;
   /** Gets to the right place, and checks it arrived. */
   steps: (page: Page) => Promise<void>;
 };
@@ -293,6 +302,37 @@ const screens: Screen[] = [
       await expect(page.getByText('Workout saved')).toBeVisible();
     },
   },
+  {
+    name: 'history-empty',
+    path: '/history',
+    steps: async (page) => {
+      await expect(page.getByText('No workouts yet. Finished workouts show up here, week by week.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible();
+    },
+  },
+  {
+    name: 'history',
+    path: '/history',
+    data: historySampleData,
+    now: historyNow,
+    steps: async (page) => {
+      await expect(page.getByTestId('history-summary')).toHaveText('6 workouts in 4 weeks');
+      await expect(page.getByText('Week of Dec 7')).toBeVisible();
+      await expect(page.getByLabel('Wednesday, Dec 9: worked out', { exact: true })).toBeVisible();
+      await expect(page.getByText('No workouts for 1 week')).toBeVisible();
+    },
+  },
+  {
+    name: 'history-drill-in',
+    path: '/history',
+    data: historySampleData,
+    now: historyNow,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Show muscle groups for the week of Dec 7', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
+      await expect(page.getByTestId('drill-in-row-chest')).toBeVisible();
+    },
+  },
 ];
 
 const folder = process.env.SCREENSHOT_DIR ?? 'screenshots';
@@ -319,6 +359,10 @@ for (const screen of screens) {
         localStorage.setItem(key, JSON.stringify(value));
       }
     }, screen.data ?? {});
+
+    if (screen.now) {
+      await page.clock.setFixedTime(screen.now);
+    }
 
     try {
       await page.goto(screen.path);

@@ -4,7 +4,7 @@
 
 Answers "am I under- or over-building a muscle group" for a weekly program. Given a pool of exercises with weekly set targets, this capability computes, for each of 12 muscle groups, a volume tier (1 to 5) and progress within that tier, and renders the result as tier-colored bars. It also previews an uncommitted change as a hatched extension on those bars. Tapping the summary opens a drill-in that shows, for each group, its tier, its sets, what it needs for the next tier and which exercises give it those sets, with the groups that are missing or low first. Before there is a program, it also shows which muscle groups the calibrated exercises cover, with no tiers, so the calibration list can show what is missing.
 
-Everything here lives in one module, `src/muscleGroupTiers/`: the calculation in `tiers.ts`, `drillIn.ts` and `coverage.ts`, and the views in `TierBar`, `MuscleGroupTierSummary`, `MuscleGroupTierDetail`, `MuscleGroupDrillIn`, `TappableTierSummary`, `CoverageSheet` and `CalibrationCoverage`. Code outside that folder imports only from its entry file, `src/muscleGroupTiers/index.ts`, so the module can be reused on other screens. It still takes a program's pool and the exercise database directly; decoupling it from programs is left for later. `program-builder` uses the tier views: the editor shows the tappable summary, and the overview shows the tappable summary and the detail view. `exercise-calibration` shows the coverage summary on the calibration list.
+Everything here lives in one module, `src/muscleGroupTiers/`: the calculation in `tiers.ts`, `drillIn.ts` and `coverage.ts`, and the views in `TierBar`, `MuscleGroupTierSummary`, `MuscleGroupTierDetail`, `MuscleGroupDrillIn`, `TappableTierSummary`, `CoverageSheet` and `CalibrationCoverage`. Code outside that folder imports only from its entry file, `src/muscleGroupTiers/index.ts`, so the module can be reused on other screens. The calculation and the drill-in take a pool of weekly sets (`WeeklySets`: an `exerciseId` and its `weeklySets`), which a program's weekly targets fit, and the exercise database. `program-builder` uses the tier views: the editor shows the tappable summary, and the overview shows the tappable summary and the detail view. `history` shows the tappable summary for each week, from the sets logged that week. `exercise-calibration` shows the coverage summary on the calibration list.
 
 Tiers are a weekly construct: the calculation only ever takes weekly set totals.
 
@@ -193,9 +193,9 @@ Both views SHALL accept an optional set of per-group proposed deltas (additional
 
 ### Requirement: Opening the drill-in
 
-`TappableTierSummary` SHALL show the summary view as one pressable area with the accessibility role "button" and the label "Show muscle group details". Tapping it SHALL close the keyboard if one is open and open the drill-in as a sheet that slides up over the current screen (an iOS page sheet). The sheet SHALL have a "Done" button at its top. Tapping Done, or swiping the sheet down, SHALL close it. The sheet is shown over the screen rather than in place of it, so closing it returns to that screen as it was.
+`TappableTierSummary` SHALL show the summary view as one pressable area with the accessibility role "button" and the label "Show muscle group details", or the label the screen gives. Tapping it SHALL close the keyboard if one is open and open the drill-in as a sheet that slides up over the current screen (an iOS page sheet). The sheet SHALL have the title "Muscle groups", or the title the screen gives, and a "Done" button at its top. Tapping Done, or swiping the sheet down, SHALL close it. The sheet is shown over the screen rather than in place of it, so closing it returns to that screen as it was.
 
-The screen passes in the program pool the drill-in describes separately from the tiers the summary draws, so a screen can draw a preview on the bars that the drill-in leaves out. The drill-in SHALL NOT show which day of the Day Plan a group's sets fall on.
+The screen passes in the program pool the drill-in describes separately from the tiers the summary draws, so a screen can draw a preview on the bars that the drill-in leaves out. A pool is any list of exercises with weekly sets (`exerciseId` and `weeklySets`), so a screen can describe sets that aren't a program's, such as a week of logged workouts (see `history`). A screen can also give the line a group with nothing reads (see "Drill-in rows"). The drill-in SHALL NOT show which day of the Day Plan a group's sets fall on.
 
 #### Scenario: Opening the drill-in
 
@@ -212,6 +212,11 @@ The screen passes in the program pool the drill-in describes separately from the
 - **WHEN** the drill-in is open and the user swipes it down
 - **THEN** the drill-in closes
 
+#### Scenario: A screen's own wording
+
+- **WHEN** a screen gives the label "Show muscle groups for the week of Dec 7", the title "Week of Dec 7" and the line "Nothing you logged this week works this.", and the user taps the summary
+- **THEN** the button has that label, the sheet is titled "Week of Dec 7", and a group nothing works reads "Nothing you logged this week works this."
+
 ### Requirement: Drill-in rows
 
 The drill-in SHALL start with a line counting the muscle groups that have no effective sets: "N muscle groups have no sets yet.", "1 muscle group has no sets yet." for one, or "Every muscle group has some sets." for none. It SHALL then show one row for each of the 12 muscle groups, ordered so that the groups that are missing or low come first: by current tier ascending, then by effective sets ascending, then alphabetically by muscle group identifier. A group with no sets is always at tier 1 with 0 effective sets, so the groups with nothing come first. Each row SHALL show:
@@ -220,7 +225,7 @@ The drill-in SHALL start with a line counting the muscle groups that have no eff
 - the group's tier bar;
 - "N effective sets" ("1 effective set" for exactly one), followed by " · D direct + I indirect" when the group has indirect sets;
 - for tiers 1 to 4, "N more effective sets to reach tier T" ("1 more effective set" for exactly one); at tier 5 below its threshold of 12, "N more effective sets to fill tier 5", since the bar is not full yet; and at tier 5 at or above 12, "Top tier";
-- one line for each way a program exercise works the group, reading `<name> · <weeklySets> sets/wk`, with " · indirect" added when the exercise works the group as a secondary muscle. Direct lines come first, then the lines are ordered by weekly sets descending, then by their order in the program. When no program exercise works the group, the row SHALL read "Nothing in your program works this yet." instead. An exercise that lists the group as both a primary and a secondary muscle gets both a direct and an indirect line.
+- one line for each way a program exercise works the group, reading `<name> · <weeklySets> sets/wk`, with " · indirect" added when the exercise works the group as a secondary muscle. Direct lines come first, then the lines are ordered by weekly sets descending, then by their order in the program. When no program exercise works the group, the row SHALL read "Nothing in your program works this yet." instead, or the line the screen gives (see "Opening the drill-in"). An exercise that lists the group as both a primary and a secondary muscle gets both a direct and an indirect line.
 
 Every number SHALL come from the tier calculation above, through `computeMuscleGroupTiers`, and every number shown, weekly sets included, SHALL be rounded to at most two decimal places, with "set" or "sets" in the effective-sets lines chosen by the rounded number. Exercise lines always read "sets/wk", as the program's exercise rows do. Pool entries whose exercise is not in the exercise database are left out, as they are from the tier calculation. `drillInRows(pool, exerciseDb)` SHALL compute the rows in order.
 
