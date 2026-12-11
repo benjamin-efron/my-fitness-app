@@ -12,6 +12,7 @@ So you get wide freedom in how you build, and in return you make the result easy
 ## Where things live
 
 - **`openspec/roadmap.md`** is what we want.
+- **GitHub issues labelled `bug`** are what's broken.
 - **`openspec/specs/`** is what the app does now.
 - **`openspec/changes/`** is work in progress, one change per PR.
 - **`openspec/changes/archive/`** is past work. Each `design.md` there says why things were built that way.
@@ -31,6 +32,16 @@ Take the work from the user's request, or from the first unfinished part of the 
 Work that changes no behavior, or that makes the app match its existing spec, needs no OpenSpec change.
 
 If the `openspec` command is missing, use `npx -y @fission-ai/openspec@1.13.2`.
+
+## Bugs
+
+Bugs go in GitHub issues, not in the roadmap. That way logging one doesn't need a PR, and the roadmap stays a list of features to build.
+
+- **Log a bug as an issue** with the `bug` label whenever you find one or the user reports one, including problems you notice but don't fix in your current work. Say what happens, what should happen, how to make it happen, and what you found in the code. Keep what's confirmed apart from what you're guessing.
+- **Look for an existing issue first,** and add to it instead of opening a duplicate.
+- **When you fix one,** put `Fixes #<number>` in the PR description so merging closes it.
+
+Fixing a bug follows the same steps as any other change, starting with a test that fails because of it. Use the `bug-diagnosis` skill when the cause isn't obvious.
 
 ## When to get approval first
 
