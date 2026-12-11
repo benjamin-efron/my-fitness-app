@@ -1,0 +1,178 @@
+import { useMemo } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { drillInRows } from './drillIn';
+import type { DrillInRow, DrillInSource } from './drillIn';
+import { TierBar } from './TierBar';
+import { colors, typography } from '@/constants/theme';
+import { displayName } from '@/data/displayNames';
+import type { Exercise } from '@/data/exercises';
+import type { ProgramExerciseTarget } from '@/data/programStorage';
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  /** The program the drill-in describes. */
+  pool: ProgramExerciseTarget[];
+  exercises: Exercise[];
+};
+
+/** Part sets come from discounted indirect sets (quarters or halves), so two decimals always suffice. */
+function formatSets(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
+function setsWord(value: number): string {
+  return value === 1 ? 'set' : 'sets';
+}
+
+function noSetsLine(rows: DrillInRow[]): string {
+  const count = rows.filter((row) => row.effectiveSets === 0).length;
+  if (count === 0) {
+    return 'Every muscle group has some sets.';
+  }
+  return count === 1 ? '1 muscle group has no sets yet.' : `${count} muscle groups have no sets yet.`;
+}
+
+function effectiveLine(row: DrillInRow): string {
+  const effective = `${formatSets(row.effectiveSets)} effective ${setsWord(row.effectiveSets)}`;
+  return row.indirect > 0 ? `${effective} · ${row.direct} direct + ${row.indirect} indirect` : effective;
+}
+
+function nextTierLine(row: DrillInRow): string {
+  if (row.setsToNextTier === null) {
+    return 'Top tier';
+  }
+  return `${formatSets(row.setsToNextTier)} more effective ${setsWord(row.setsToNextTier)} to reach tier ${row.currentTier + 1}`;
+}
+
+function sourceLine(source: DrillInSource): string {
+  const line = `${source.name} · ${source.weeklySets} sets/wk`;
+  return source.indirect ? `${line} · indirect` : line;
+}
+
+function DrillInRowView({ row }: { row: DrillInRow }) {
+  return (
+    <View style={styles.row} testID={`drill-in-row-${row.muscleGroup}`}>
+      <View style={styles.rowHeader}>
+        <Text style={styles.groupName}>{displayName(row.muscleGroup)}</Text>
+        <Text style={styles.tier}>{`Tier ${row.currentTier}`}</Text>
+      </View>
+      <TierBar tier={row} testIDPrefix="drill-in" />
+      <Text style={styles.detail}>{effectiveLine(row)}</Text>
+      <Text style={styles.detail}>{nextTierLine(row)}</Text>
+      {row.sources.length === 0 ? (
+        <Text style={styles.nothing}>Nothing in your program works this yet.</Text>
+      ) : (
+        row.sources.map((source) => (
+          <Text key={`${source.exerciseId}-${source.indirect ? 'indirect' : 'direct'}`} style={styles.source}>
+            {sourceLine(source)}
+          </Text>
+        ))
+      )}
+    </View>
+  );
+}
+
+/**
+ * The muscle group drill-in: a sheet that slides up over the current screen
+ * and lists every muscle group with its tier, its sets, what the next tier
+ * needs and which exercises give it sets, missing and low groups first. It
+ * covers the screen rather than replacing it, so whatever the screen had in
+ * progress is still there when it closes. Done closes it, and so does a
+ * swipe down, which iOS reports as `onRequestClose`. Usually shown through
+ * `TappableTierSummary`, which owns `visible`.
+ */
+export function MuscleGroupDrillIn({ visible, onClose, pool, exercises }: Props) {
+  const rows = useMemo(() => drillInRows(pool, exercises), [pool, exercises]);
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+      testID="muscle-group-drill-in"
+    >
+      <View style={styles.sheet}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Muscle groups</Text>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Done" hitSlop={8}>
+            <Text style={styles.done}>Done</Text>
+          </Pressable>
+        </View>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text style={styles.summaryLine}>{noSetsLine(rows)}</Text>
+          {rows.map((row) => (
+            <DrillInRowView key={row.muscleGroup} row={row} />
+          ))}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  title: {
+    ...typography.cardTitle,
+    color: colors.text,
+  },
+  done: {
+    ...typography.cardTitle,
+    color: colors.text,
+  },
+  content: {
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+    gap: 12,
+  },
+  summaryLine: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  row: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 12,
+    padding: 12,
+    gap: 4,
+  },
+  rowHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 2,
+  },
+  groupName: {
+    ...typography.cardTitle,
+    color: colors.text,
+  },
+  tier: {
+    ...typography.label,
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+  detail: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  source: {
+    ...typography.label,
+    color: colors.text,
+  },
+  nothing: {
+    ...typography.label,
+    color: colors.warning,
+  },
+});

@@ -12,7 +12,7 @@ import type { Exercise } from '@/data/exercises';
 import { withoutUnknownExercises } from '@/data/dayPlan';
 import { getProgram, saveProgram } from '@/data/programStorage';
 import type { ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
-import { computeExerciseDelta, computeMuscleGroupTiers, MuscleGroupTierSummary } from '@/muscleGroupTiers';
+import { computeExerciseDelta, computeMuscleGroupTiers, TappableTierSummary } from '@/muscleGroupTiers';
 
 /**
  * Which of the editor's four mutually-exclusive views is showing.
@@ -226,7 +226,12 @@ export default function WeeklyPlanEditor() {
     }
   }
 
-  const tierSummary = <MuscleGroupTierSummary tiers={tiers} proposedDeltas={proposedDeltas} />;
+  // The bars preview an open form's unconfirmed weekly sets, while the
+  // drill-in describes the program as confirmed: the whole pool, with an
+  // entry being edited still at its confirmed value.
+  const tierSummary = (
+    <TappableTierSummary tiers={tiers} proposedDeltas={proposedDeltas} pool={pool} exercises={exercises} />
+  );
 
   // The picker brings its own scrolling list, and a list inside a ScrollView
   // breaks the list's scrolling, so the picker view stays a plain View.

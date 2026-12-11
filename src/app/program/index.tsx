@@ -14,7 +14,7 @@ import { getProgram } from '@/data/programStorage';
 import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
 import { loadWarmupExercises } from '@/data/warmupExercises';
 import type { WarmupExercise } from '@/data/warmupExercises';
-import { computeMuscleGroupTiers, MuscleGroupTierDetail, MuscleGroupTierSummary } from '@/muscleGroupTiers';
+import { computeMuscleGroupTiers, MuscleGroupTierDetail, TappableTierSummary } from '@/muscleGroupTiers';
 
 type ResolvedTarget = {
   target: ProgramExerciseTarget;
@@ -53,6 +53,9 @@ function resolveTargets(pool: ProgramExerciseTarget[], exercisesById: Map<string
  * navigation params — the same is true of the empty state's "Build your
  * program" action, which lands on the same route with nothing saved to
  * load.
+ *
+ * Tapping the summary opens the muscle group drill-in for the stored
+ * program (`TappableTierSummary`).
  *
  * Below the summary, a "Set counts" section (`MuscleGroupTierDetail`)
  * lets the user pick muscle groups and see their exact numbers, which
@@ -161,7 +164,7 @@ export default function ProgramOverview() {
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      <MuscleGroupTierSummary tiers={tiers} />
+      <TappableTierSummary tiers={tiers} pool={program.exercises} exercises={exercises} />
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Set counts</Text>
         <Text style={styles.sectionHint}>Pick muscle groups to see their exact weekly sets.</Text>
