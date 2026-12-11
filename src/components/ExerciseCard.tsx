@@ -1,11 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
+import { displayNames } from '@/data/displayNames';
 import type { Exercise } from '@/data/exercises';
 
 type Props = {
   exercise: Exercise;
   calibrated: boolean;
+  /** Shows an "In program" badge; set by the Program Builder picker for exercises already in the pool. */
+  inProgram?: boolean;
   onPress: () => void;
 };
 
@@ -20,7 +23,7 @@ type Props = {
  * styling between the two, so keep any color changes here in sync
  * with that screen by hand.
  */
-export function ExerciseCard({ exercise, calibrated, onPress }: Props) {
+export function ExerciseCard({ exercise, calibrated, inProgram = false, onPress }: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -29,21 +32,28 @@ export function ExerciseCard({ exercise, calibrated, onPress }: Props) {
     >
       <View style={styles.header}>
         <Text style={styles.name}>{exercise.name}</Text>
-        {calibrated && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Calibrated</Text>
-          </View>
-        )}
+        <View style={styles.badges}>
+          {inProgram && (
+            <View style={[styles.badge, styles.inProgramBadge]}>
+              <Text style={[styles.badgeText, styles.inProgramBadgeText]}>In program</Text>
+            </View>
+          )}
+          {calibrated && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>Calibrated</Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {exercise.primaryMuscles.length > 0 && (
-        <Text style={styles.primaryMuscles}>{exercise.primaryMuscles.join(', ')}</Text>
+        <Text style={styles.primaryMuscles}>{displayNames(exercise.primaryMuscles)}</Text>
       )}
       {exercise.secondaryMuscles.length > 0 && (
-        <Text style={styles.secondaryMuscles}>{exercise.secondaryMuscles.join(', ')}</Text>
+        <Text style={styles.secondaryMuscles}>{displayNames(exercise.secondaryMuscles)}</Text>
       )}
 
-      <Text style={styles.equipment}>{exercise.equipment.join(', ')}</Text>
+      <Text style={styles.equipment}>{displayNames(exercise.equipment)}</Text>
     </Pressable>
   );
 }
@@ -66,6 +76,10 @@ const styles = StyleSheet.create({
     color: colors.text,
     flexShrink: 1,
   },
+  badges: {
+    flexDirection: 'row',
+    gap: 6,
+  },
   badge: {
     backgroundColor: colors.calibratedBadge.background,
     borderRadius: 999,
@@ -75,6 +89,12 @@ const styles = StyleSheet.create({
   badgeText: {
     ...typography.badge,
     color: colors.calibratedBadge.text,
+  },
+  inProgramBadge: {
+    backgroundColor: colors.filterChip.background,
+  },
+  inProgramBadgeText: {
+    color: colors.filterChip.text,
   },
   primaryMuscles: {
     ...typography.label,

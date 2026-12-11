@@ -7,6 +7,8 @@ import type { Exercise } from '@/data/exercises';
 type Props = {
   exercises: Exercise[];
   calibratedIds: ReadonlySet<string>;
+  /** Exercises to mark "In program" (the Program Builder picker only). */
+  inProgramIds?: ReadonlySet<string>;
   onExercisePress: (exercise: Exercise) => void;
   /**
    * FlatList virtualization override, left unset in production so
@@ -33,7 +35,7 @@ type Props = {
  * exercise database, an unvirtualized render is a genuine on-device
  * performance/memory concern.
  */
-export function ExerciseList({ exercises, calibratedIds, onExercisePress, initialNumToRender }: Props) {
+export function ExerciseList({ exercises, calibratedIds, inProgramIds, onExercisePress, initialNumToRender }: Props) {
   return (
     <FlatList
       style={styles.container}
@@ -44,10 +46,13 @@ export function ExerciseList({ exercises, calibratedIds, onExercisePress, initia
         <ExerciseCard
           exercise={item}
           calibrated={calibratedIds.has(item.id)}
+          inProgram={inProgramIds?.has(item.id) ?? false}
           onPress={() => onExercisePress(item)}
         />
       )}
       initialNumToRender={initialNumToRender}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
     />
   );
 }

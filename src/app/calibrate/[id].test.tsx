@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Keyboard } from 'react-native';
 
 import CalibrationForm from './[id]';
 import { getCalibration, saveCalibration } from '@/data/calibrationStorage';
@@ -53,9 +54,42 @@ describe('CalibrationForm', () => {
     await render(<CalibrationForm />);
 
     expect(screen.getByText('Barbell Bench Press')).toBeOnTheScreen();
-    expect(screen.getByText('chest')).toBeOnTheScreen();
-    expect(screen.getByText('triceps, shoulders')).toBeOnTheScreen();
-    expect(screen.getByText('barbell, bench')).toBeOnTheScreen();
+    expect(screen.getByText('Chest')).toBeOnTheScreen();
+    expect(screen.getByText('Triceps, Shoulders')).toBeOnTheScreen();
+    expect(screen.getByText('Barbell, Bench')).toBeOnTheScreen();
+  });
+
+  it('gives every text field, including notes, a Done toolbar that dismisses the keyboard', async () => {
+    const dismissSpy = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    await render(<CalibrationForm />);
+
+    const fields = ['Reps completed', 'Weight used (lbs)', 'Time taken (seconds)', 'Notes (optional)'];
+    const accessoryIds = fields.map((label) => screen.getByLabelText(label).props.inputAccessoryViewID);
+    expect(accessoryIds[0]).toEqual(expect.any(String));
+    expect(new Set(accessoryIds).size).toBe(1);
+
+    // iOS shows the toolbar only for fields whose inputAccessoryViewID
+    // matches the accessory view's nativeID, so check the Done button
+    // really sits inside a view with that id.
+    const doneButton = screen.getByLabelText('Done');
+    let ancestor = doneButton.parent;
+    while (ancestor && ancestor.props.nativeID === undefined) {
+      ancestor = ancestor.parent;
+    }
+    expect(ancestor?.props.nativeID).toBe(accessoryIds[0]);
+
+    await fireEvent.press(doneButton);
+
+    expect(dismissSpy).toHaveBeenCalledTimes(1);
+    dismissSpy.mockRestore();
+  });
+
+  it('lets the form scroll clear of the keyboard and be dragged to dismiss it', async () => {
+    await render(<CalibrationForm />);
+
+    const scrollView = screen.getByTestId('calibration-form');
+    expect(scrollView.props.automaticallyAdjustKeyboardInsets).toBe(true);
+    expect(scrollView.props.keyboardDismissMode).toBe('interactive');
   });
 
   it('disables Save when the form is empty', async () => {

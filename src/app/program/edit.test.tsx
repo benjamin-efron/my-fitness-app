@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import WeeklyPlanEditor from './edit';
@@ -7,9 +7,18 @@ import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
 const mockGetProgram = jest.fn<Promise<Program | null>, []>();
 const mockSaveProgram = jest.fn<Promise<void>, [Program]>();
 const mockReplace = jest.fn();
+const mockBack = jest.fn();
+// Whether the editor has a screen under it to go back to. False by default,
+// as when the editor is opened directly; tests that cover the normal
+// overview-then-editor path set it to true.
+const mockCanGoBack = jest.fn(() => false);
 
 jest.mock('expo-router', () => ({
-  router: { replace: (...args: unknown[]) => mockReplace(...args) },
+  router: {
+    replace: (...args: unknown[]) => mockReplace(...args),
+    back: () => mockBack(),
+    canGoBack: () => mockCanGoBack(),
+  },
 }));
 
 jest.mock('@/data/exercises', () => ({
@@ -62,6 +71,9 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     mockIsCalibrated.mockReset();
     mockSaveProgram.mockReset();
     mockReplace.mockClear();
+    mockBack.mockClear();
+    mockCanGoBack.mockReset();
+    mockCanGoBack.mockReturnValue(false);
   });
 
   it('renders zero rows and an all-tier-1, 0% tier visualization for an empty starting pool', async () => {
@@ -388,5 +400,124 @@ describe('WeeklyPlanEditor (/program/edit)', () => {
     });
 
     expect(mockReplace).toHaveBeenCalledWith('/program');
+  });
+
+  it('Save goes back to the overview it came from instead of stacking a new one', async () => {
+    mockGetProgram.mockResolvedValue(null);
+    mockSaveProgram.mockResolvedValue(undefined);
+    mockCanGoBack.mockReturnValue(true);
+
+    await render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    await fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+    expect(mockSaveProgram).toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('Cancel in the picker returns to the pool view without changing the pool', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+    mockIsCalibrated.mockResolvedValue(false);
+
+    await render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByTestId('exercise-card-bench-press')).not.toBeOnTheScreen();
+    expect(screen.getByLabelText('Add exercise')).toBeOnTheScreen();
+    expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(1);
+    expect(screen.getByText(/6 sets\/wk/)).toBeOnTheScreen();
+  });
+
+  it('starts the picker with cleared filters each time it opens', async () => {
+    mockGetProgram.mockResolvedValue(null);
+    mockIsCalibrated.mockResolvedValue(false);
+
+    await render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(mockGetProgram).toHaveBeenCalled();
+    });
+
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('Search exercises')).toBeOnTheScreen();
+    });
+    await fireEvent.changeText(screen.getByLabelText('Search exercises'), 'bench');
+    await fireEvent(screen.getByLabelText('Calibrated only'), 'valueChange', true);
+    expect(screen.getByLabelText('Calibrated only').props.value).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
+    await waitFor(() => {
+      expect(screen.getByLabelText('Search exercises')).toBeOnTheScreen();
+    });
+
+    expect(screen.getByLabelText('Search exercises').props.value).toBe('');
+    expect(screen.getByLabelText('Calibrated only').props.value).toBe(false);
+  });
+
+  it('picking an exercise already in the pool opens its edit form, and confirming keeps a single entry', async () => {
+    mockGetProgram.mockResolvedValue(
+      seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 })])
+    );
+    mockIsCalibrated.mockResolvedValue(false);
+    mockSaveProgram.mockResolvedValue(undefined);
+
+    await render(<WeeklyPlanEditor />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByLabelText('Add exercise'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen();
+    });
+    expect(within(screen.getByTestId('exercise-card-bench-press')).getByText('In program')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+
+    // The existing entry's own numbers, not a blank add form.
+    expect(screen.getByLabelText('Weekly sets').props.value).toBe('6');
+    expect(screen.getByLabelText('Reps').props.value).toBe('8');
+    expect(screen.getByLabelText('Weight (lbs)').props.value).toBe('135');
+    expect(screen.getByLabelText('Rest (seconds)').props.value).toBe('120');
+
+    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '3');
+    await fireEvent.press(screen.getByText('Confirm'));
+
+    await waitFor(() => {
+      expect(screen.getByText(/3 sets\/wk/)).toBeOnTheScreen();
+    });
+    expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(1);
+
+    await fireEvent.press(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(mockSaveProgram).toHaveBeenCalledWith(
+        expect.objectContaining({
+          exercises: [{ exerciseId: 'bench-press', weeklySets: 3, reps: 8, weight: 135, restSeconds: 120 }],
+        })
+      );
+    });
   });
 });

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TierBar } from './TierBar';
 import { colors, typography } from '@/constants/theme';
+import { displayName } from '@/data/displayNames';
 import { MUSCLE_GROUPS } from '@/data/muscleGroupTiers';
 import type { MuscleGroup, MuscleGroupTier, ProposedDelta } from '@/data/muscleGroupTiers';
 
@@ -24,8 +25,9 @@ const NARROW_SELECTION_LIMIT = 3;
  * shared `TierBar`'s tier-color bar styling. A narrow-enough
  * selection additionally shows each bar's
  * exact effective sets and sets remaining to the next tier (not shown
- * for tier 5, which has no next tier). Used by Program Overview and
- * Weekly Plan.
+ * for tier 5, which has no next tier). Each shown bar is labeled with
+ * its group's readable name, since with several selected the bars alone
+ * don't say which is which. Shown on the Program overview.
  */
 export function MuscleGroupTierDetail({ tiers, proposedDeltas }: Props) {
   const [selected, setSelected] = useState<Set<MuscleGroup>>(new Set());
@@ -55,11 +57,11 @@ export function MuscleGroupTierDetail({ tiers, proposedDeltas }: Props) {
               key={group}
               onPress={() => toggle(group)}
               accessibilityRole="button"
-              accessibilityLabel={`Select ${group}`}
+              accessibilityLabel={`Select ${displayName(group)}`}
               accessibilityState={{ selected: isSelected }}
               style={[styles.chip, isSelected && styles.chipSelected]}
             >
-              <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{group}</Text>
+              <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{displayName(group)}</Text>
             </Pressable>
           );
         })}
@@ -67,6 +69,7 @@ export function MuscleGroupTierDetail({ tiers, proposedDeltas }: Props) {
       <View style={styles.bars}>
         {shown.map((tier) => (
           <View key={tier.muscleGroup} style={styles.barRow}>
+            <Text style={styles.barLabel}>{displayName(tier.muscleGroup)}</Text>
             <TierBar tier={tier} testIDPrefix="detail" proposedDelta={proposedDeltas?.[tier.muscleGroup]} />
             {showNumbers && (
               <View style={styles.numbers}>
@@ -116,6 +119,11 @@ const styles = StyleSheet.create({
   barRow: {
     width: '100%',
     gap: 4,
+  },
+  barLabel: {
+    ...typography.label,
+    color: colors.text,
+    fontWeight: '600',
   },
   numbers: {
     flexDirection: 'row',

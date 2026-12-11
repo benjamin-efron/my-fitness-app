@@ -35,6 +35,10 @@ export async function saveProgram(program: Program): Promise<void> {
 
 /**
  * Returns the stored program, or `null` if none has been saved yet.
+ *
+ * A program holds at most one entry per exercise. Older builds could
+ * save the same exercise twice, so any repeat of an `exerciseId` is
+ * dropped here, keeping the first, before anything renders it.
  */
 export async function getProgram(): Promise<Program | null> {
   const raw = await AsyncStorage.getItem(PROGRAM_KEY);
@@ -43,5 +47,20 @@ export async function getProgram(): Promise<Program | null> {
     return null;
   }
 
-  return JSON.parse(raw) as Program;
+  const program = JSON.parse(raw) as Program;
+  return { ...program, exercises: withoutDuplicateExercises(program.exercises) };
+}
+
+function withoutDuplicateExercises(exercises: ProgramExerciseTarget[]): ProgramExerciseTarget[] {
+  if (!Array.isArray(exercises)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  return exercises.filter((target) => {
+    if (seen.has(target.exerciseId)) {
+      return false;
+    }
+    seen.add(target.exerciseId);
+    return true;
+  });
 }

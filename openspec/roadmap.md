@@ -25,13 +25,7 @@ Built so far: exercise calibration, and the weekly half of the program builder.
 
 **Delegate**
 
-- Adding an exercise that is already in the program creates a duplicate. Editing one copy overwrites both, and removing one removes both.
-- After saving a program, going back may show the old version of the overview.
-- The exercise picker has no way to cancel, and lacks the search and filters the calibration list has.
-- Muscle groups show as raw ids, such as `upper_back`, instead of readable names.
-- On the calibration form, the keyboard covers the notes field and can't be dismissed.
-- The sideways-scrolling filter pills don't feel intuitive. Try something better.
-- The tier detail view, which shows exact set counts, is built but no screen uses it.
+- The sideways-scrolling filter pills don't feel intuitive. Try something better. The calibration list and the exercise picker share one set of filter controls (`ExerciseFilterControls`), so a redesign there covers both.
 
 ## 2. Day Plan
 

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MuscleGroupTierDetail } from './MuscleGroupTierDetail';
+import { displayName } from '@/data/displayNames';
 import { MUSCLE_GROUPS } from '@/data/muscleGroupTiers';
 import type { MuscleGroupTier } from '@/data/muscleGroupTiers';
 
@@ -19,7 +20,7 @@ function tier(
 }
 
 async function selectGroup(muscleGroup: string) {
-  await fireEvent.press(screen.getByRole('button', { name: `Select ${muscleGroup}` }));
+  await fireEvent.press(screen.getByRole('button', { name: `Select ${displayName(muscleGroup)}` }));
 }
 
 describe('MuscleGroupTierDetail', () => {
@@ -91,5 +92,19 @@ describe('MuscleGroupTierDetail', () => {
     await selectGroup('chest');
 
     expect(screen.queryAllByTestId(/-proposed-/)).toHaveLength(0);
+  });
+
+  it('shows readable muscle group names on the chips and on each shown bar', async () => {
+    const tiers = MUSCLE_GROUPS.map((muscleGroup) => tier({ muscleGroup }));
+
+    await render(<MuscleGroupTierDetail tiers={tiers} />);
+
+    expect(screen.getByText('Upper back')).toBeOnTheScreen();
+    expect(screen.queryByText('upper_back')).not.toBeOnTheScreen();
+
+    await selectGroup('upper_back');
+
+    // Once on the chip and once as the shown bar's label.
+    expect(screen.getAllByText('Upper back')).toHaveLength(2);
   });
 });
