@@ -183,3 +183,12 @@ export const gymSampleData: Record<string, unknown> = {
   ...sampleData,
   gym,
 };
+
+/**
+ * The split program with nothing logged this week, for planning a light or
+ * big week. Screens using it fix the clock at `historyNow`, a Thursday, so
+ * "this week" is the week of December 7.
+ */
+export const weekSampleData: Record<string, unknown> = {
+  ...splitSampleData,
+};
