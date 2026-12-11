@@ -1,0 +1,185 @@
+# muscle-group-tiers Specification
+
+## Purpose
+
+Answers "am I under- or over-building a muscle group" for a weekly program. Given a pool of exercises with weekly set targets, this capability computes, for each of 12 muscle groups, a volume tier (1 to 5) and progress within that tier, and renders the result as tier-colored bars. It also previews an uncommitted change as a hatched extension on those bars. The calculation lives in `src/data/muscleGroupTiers.ts`; the rendering in `TierBar`, `MuscleGroupTierSummary`, and `MuscleGroupTierDetail` under `src/components/`. `program-builder` is the only consumer today.
+
+Tiers are a weekly construct: the calculation only ever takes weekly set totals.
+
+Out of scope, and constraining future changes until a change says otherwise:
+
+- No user-selected "which tier am I measuring against" control. Current tier is always a single self-determined value per muscle group.
+- No goal-driven targeting. The visualization is feedback, not a recommender.
+- No tier-up animation, and no indication of how far past a tier boundary a proposed change lands.
+- No low/standard/high effort week preview (set ranges, core/reach sets).
+- Exact tier colors are placeholders in `src/constants/theme.ts`, pending a real theme.
+
+## Requirements
+
+### Requirement: Tracked muscle groups
+
+The system SHALL compute tiers for exactly these 12 muscle groups, matching the identifiers used in `data/exercises.json`: `chest`, `upper_back`, `lats`, `shoulders`, `glutes`, `quads`, `hamstrings`, `biceps`, `triceps`, `core`, `calves`, `forearms`. The list is exported as `MUSCLE_GROUPS`, and consumers SHALL use it rather than redeclaring the list.
+
+#### Scenario: Empty program
+
+- **WHEN** tiers are computed for an empty exercise pool
+- **THEN** the result has one entry for each of the 12 groups, each at tier 1 with 0 effective sets and a fill fraction of 0
+
+### Requirement: Direct and indirect weekly sets
+
+For each muscle group, `direct` SHALL be the sum of `weeklySets` over every pool entry whose exercise lists the group in `primaryMuscles`, and `indirect` SHALL be the same sum over entries whose exercise lists it in `secondaryMuscles`. Pool entries whose `exerciseId` is not found in the exercise database SHALL be excluded from every sum.
+
+#### Scenario: One exercise contributing to several groups
+
+- **WHEN** the pool holds one exercise at 4 weekly sets with primary muscle `chest` and secondary muscles `triceps` and `shoulders`
+- **THEN** `chest` has direct 4 and indirect 0, and `triceps` and `shoulders` each have direct 0 and indirect 4
+
+#### Scenario: Unknown exercise id
+
+- **WHEN** a pool entry's `exerciseId` is not in the exercise database
+- **THEN** it contributes nothing to any muscle group
+
+### Requirement: Tier thresholds and indirect multipliers
+
+Effective sets at tier T SHALL be `effective(T) = direct + indirect × multiplier(T)`, using this table (source: `research/00-summary.md` §6, in the `research/` directory beside this repo):
+
+| Tier | Indirect multiplier | Threshold (effective sets) |
+|---|---|---|
+| 1 | 1.0 | 2 |
+| 2 | 1.0 | 4 |
+| 3 | 0.75 | 6 |
+| 4 | 0.75 | 8 |
+| 5 | 0.5 | 12 |
+
+Direct sets SHALL never be discounted at any tier.
+
+#### Scenario: Indirect sets discounted at a higher tier
+
+- **WHEN** a group has 3 direct and 4 indirect sets
+- **THEN** `effective(1)` and `effective(2)` are 7, `effective(3)` and `effective(4)` are 6, and `effective(5)` is 5
+
+### Requirement: Current tier by sequential advancement
+
+The current tier SHALL be found by sequential advancement, not by an independent per-tier search. Starting at tier 1, a group advances out of its current tier when that tier's own `effective(T)`, computed with that tier's own multiplier, is greater than or equal to that tier's own threshold. It keeps advancing one tier at a time while each tier it enters also clears its own threshold, and settles in the first tier whose own threshold it does not clear, or in tier 5, which is the ceiling. The next tier's multiplier SHALL NOT be consulted when deciding whether to leave the current tier, so a group is never held back at a cleared tier. Every group starts in tier 1; there is no "below tier 1" state.
+
+#### Scenario: Worked example, 3 direct and 4 indirect
+
+- **WHEN** a group has 3 direct and 4 indirect sets
+- **THEN** it clears tier 1 (7 ≥ 2), tier 2 (7 ≥ 4), and tier 3 (6 ≥ 6), does not clear tier 4 (6 < 8), and settles at tier 4
+
+#### Scenario: Worked example, 1 direct and 6 indirect
+
+- **WHEN** a group has 1 direct and 6 indirect sets
+- **THEN** it clears tier 1 (7 ≥ 2) and tier 2 (7 ≥ 4), does not clear tier 3 (5.5 < 6), and settles at tier 3
+
+#### Scenario: No sets
+
+- **WHEN** a group has 0 direct and 0 indirect sets
+- **THEN** it is at tier 1
+
+### Requirement: Effective sets, fill fraction, and sets remaining
+
+For a group at its current tier, the system SHALL report:
+
+- `effectiveSets` = `effective(current tier)`, recomputed at the current tier's own multiplier.
+- `threshold` = the current tier's own threshold.
+- `fillFraction` = `min(1, effectiveSets / threshold)`.
+- Sets remaining to the next tier = `threshold − effectiveSets`, not applicable at tier 5.
+
+A bar therefore represents 0 up to the current tier's own threshold, not the span between the current tier and the next. For tiers 1 to 4 the fill fraction is always strictly below 1, because reaching 1 is exactly the condition that advances the group. Only tier 5 can show a full bar, and a group can also sit partway into tier 5. When a group advances, its effective-set number is unchanged if the two tiers share a multiplier (1 to 2, 3 to 4) and drops if they do not (2 to 3, 4 to 5), because indirect sets are worth less under the stricter multiplier.
+
+`computeTierProgress(direct, indirect)` SHALL expose this calculation for a single direct/indirect pair, and `computeMuscleGroupTiers(pool, exerciseDb)` SHALL return it for all 12 groups along with each group's `direct` and `indirect`.
+
+#### Scenario: Worked example, 3 direct and 4 indirect
+
+- **WHEN** a group has 3 direct and 4 indirect sets
+- **THEN** it reports tier 4, `effectiveSets` 6, `threshold` 8, `fillFraction` 0.75, and 2 sets remaining to tier 5
+
+#### Scenario: Worked example, 1 direct and 6 indirect
+
+- **WHEN** a group has 1 direct and 6 indirect sets
+- **THEN** it reports tier 3, `effectiveSets` 5.5, `threshold` 6, `fillFraction` of about 0.917, and 0.5 sets remaining to tier 4
+
+#### Scenario: Tier 5 at its cap
+
+- **WHEN** a group at tier 5 has effective sets at or above 12
+- **THEN** `fillFraction` is exactly 1
+
+#### Scenario: Tier 5 below its cap
+
+- **WHEN** a group reaches tier 5 with effective sets below 12
+- **THEN** `fillFraction` is `effectiveSets / 12`, below 1
+
+### Requirement: Tier bar
+
+Each muscle group SHALL be drawn as a thin horizontal bar: a full-width track with a solid fill whose width is `fillFraction` of the track and whose color is specific to the current tier. There SHALL be a distinct color for each of tiers 1 to 5, taken from `tierColors` in `src/constants/theme.ts`. On a tier-up the bar recolors and its fill shrinks relative to its width, because the scale it is measured against grew; it never resets to empty.
+
+#### Scenario: Fill width and color
+
+- **WHEN** a group at tier 4 with `fillFraction` 0.75 is drawn
+- **THEN** its fill is 75% of the track width in the tier 4 color
+
+### Requirement: Summary view
+
+`MuscleGroupTierSummary` SHALL render one bar for every muscle group it is given, sorted by current effective sets descending, with ties broken alphabetically by muscle group identifier. Bars SHALL carry no numbers and no labels.
+
+#### Scenario: Ordering
+
+- **WHEN** `quads` has 6 effective sets and `chest` and `biceps` each have 4
+- **THEN** the bars appear in the order `quads`, `biceps`, `chest`
+
+#### Scenario: No numbers
+
+- **WHEN** the summary view is rendered
+- **THEN** no numeric text appears for any bar
+
+### Requirement: Filtered detail view
+
+`MuscleGroupTierDetail` SHALL show a selectable chip for each of the 12 muscle groups, with none selected initially, and render a bar only for each selected group. When between 1 and 3 groups are selected, each bar SHALL additionally show its exact numbers: "N effective sets" and, except at tier 5, "N to next tier". With 4 or more groups selected the numbers SHALL be hidden.
+
+This component is built and tested but is not currently mounted on any screen; the Program overview and the Weekly Plan editor render only the summary view.
+
+#### Scenario: Narrow selection
+
+- **WHEN** the user selects one group that is at tier 4 with 6 effective sets
+- **THEN** one bar is shown with "6 effective sets" and "2 to next tier"
+
+#### Scenario: Tier 5 group selected
+
+- **WHEN** the user selects a group that is at tier 5
+- **THEN** its effective sets are shown and no "to next tier" value is shown
+
+#### Scenario: Wide selection
+
+- **WHEN** the user selects 4 groups
+- **THEN** four bars are shown without numbers
+
+### Requirement: Proposal overlay
+
+Both views SHALL accept an optional set of per-group proposed deltas (additional direct and indirect weekly sets that are not yet confirmed) and draw each as a diagonally hatched extension immediately after the bar's solid fill. The overlay SHALL be purely a rendering addition: the hypothetical state is scored by running confirmed sets plus the delta through the same tier calculation, not through a second calculation mode.
+
+- If the hypothetical state stays in the same tier, the extension's width SHALL be the hypothetical fill fraction minus the confirmed fill fraction, hatched in the current tier's color.
+- If the hypothetical state lands in a higher tier, the extension SHALL fill the rest of the bar (`1 − fillFraction`), hatched in the destination tier's color.
+- If the extension's width would be zero or negative, or no delta is given for a group, no extension SHALL be drawn.
+
+`computeExerciseDelta(exercise, weeklySets)` SHALL produce the delta one exercise would add at a given weekly set count: `weeklySets` direct for each of its primary muscles and `weeklySets` indirect for each of its secondary muscles, summed if a group appears in both, with no entry for groups the exercise does not touch and muscle names outside the 12 tracked groups ignored.
+
+#### Scenario: Delta within the same tier
+
+- **WHEN** a group at tier 1 with 0 effective sets gets a proposed delta of 1 direct set
+- **THEN** a hatched extension 50% of the track wide is drawn in the tier 1 color
+
+#### Scenario: Delta crossing a tier boundary
+
+- **WHEN** a group at tier 1 with 1 effective set gets a proposed delta of 2 direct sets
+- **THEN** the hatched extension fills the remaining 50% of the track in the tier 2 color
+
+#### Scenario: Zero delta
+
+- **WHEN** a group's proposed delta is 0 direct and 0 indirect
+- **THEN** no hatched extension is drawn for it
+
+#### Scenario: Group not touched by the proposal
+
+- **WHEN** a proposal is in progress for an exercise that does not work `calves`
+- **THEN** the `calves` bar is drawn with no extension

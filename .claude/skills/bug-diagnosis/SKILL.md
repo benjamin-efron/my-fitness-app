@@ -1,6 +1,6 @@
 ---
 name: bug-diagnosis
-description: Evidence discipline and a strict eight-section template (Bug Description, Hypothesis, In-Depth Explanation, Evidence, Unknowns, Confidence Level, Validations, Unrelated Findings) for investigating one reported bug without tunneling onto an unrelated finding. Concrete evidence only — code snippets with file:line citations, test/command output — never a claim without a source. Validations splits into human-facing confirmation and coder-facing suggested tests. Reproducing the bug by actually running the app is out of scope for now. Use when investigating a QA finding already triaged as a bug (see `qa-loop`), most directly by the `diagnosis` subagent.
+description: Evidence discipline and a strict eight-section template (Bug Description, Hypothesis, In-Depth Explanation, Evidence, Unknowns, Confidence Level, Validations, Unrelated Findings) for investigating one reported bug without tunneling onto an unrelated finding. Concrete evidence only — code snippets with file:line citations, test/command output — never a claim without a source. Validations splits into human-facing confirmation and implementer-facing suggested tests. Reproducing the bug by actually running the app is out of scope for now. Use when investigating a reported bug, before any fix is written.
 ---
 
 # Bug Diagnosis
@@ -37,7 +37,7 @@ from "forgot to fill this in."
 ### Bug Description
 
 Two to four sentences. What happens, when, and how it differs from
-expected behavior — pulled from the QA finding's actual repro steps,
+expected behavior — pulled from the bug report's actual repro steps,
 not a vague restatement. Someone reading only this section should know
 exactly what bug is being discussed.
 
@@ -109,9 +109,9 @@ Hypothesis entirely.
 
 ### Validations
 
-Two parts. Neither needs to be exhaustive — the coder has room to add
-more as the fix takes shape — but both need to be concrete enough to
-act on without guessing.
+Two parts. Neither needs to be exhaustive — whoever implements the fix
+has room to add more as it takes shape — but both need to be concrete
+enough to act on without guessing.
 
 **Human validation.** A brief description of the working behavior:
 what a person should see in the app once this is fixed, framed against
@@ -128,7 +128,7 @@ test file it belongs in (per `testing`'s co-location convention, e.g.
 new one, and the behavior it should assert, stated as a test
 description the way `testing` requires (e.g. `clamps effort rating
 above 5 down to 5`) — not the test code itself; writing it, red before
-green, is the coder's job per `testing`.
+green, is the job of whoever implements the fix, per `testing`.
 
 If Hypothesis is `Inconclusive`, Human validation can still describe
 the correct end state from Bug Description alone, but Suggested tests
@@ -142,7 +142,7 @@ attention as a possible cause, got investigated seriously, and were
 then ruled out. This is not a catalog of every stray code smell
 noticed along the way; if something was never seriously considered as
 a candidate explanation for *this* symptom, it doesn't belong here —
-mention it to the driver separately instead of growing this section
+mention it to the user separately instead of growing this section
 into a general code-quality note. If nothing was seriously chased and
 ruled out, just say "none."
 
@@ -155,22 +155,12 @@ closed by watching the app run, that's a legitimate Unknown, not a gap
 to guess past (see `BACKLOG.md`'s "bug reproduction flow design" item
 for the actual reproduction-tooling gap this points at).
 
-## Handoff line
-
-Leave one line under the finding pointer, `**Handoff:** _pending_` —
-this is the fix's equivalent of `plan.md`'s per-task handoff line (see
-`ralph-git`): the coder fixing this bug updates it to point at the
-`bugfix/<slug>-review` tag, then the driver repoints it to
-`bugfix/<slug>-done` once the fix is compacted. It's not yours to fill
-in beyond leaving it present — you're diagnosing, not fixing.
-
 ## Full template
 
 `````markdown
 # Diagnosis: <slug>
 
-**Finding:** specs/<feature>/driver/qa-findings.md, finding <N>
-**Handoff:** _pending_
+**Finding:** <where the bug was reported — a file path, or a short quote of the report>
 
 ## Bug Description
 

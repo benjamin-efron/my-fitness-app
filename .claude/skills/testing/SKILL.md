@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Unit and component testing conventions for this Expo/React Native app — Jest with the jest-expo preset, React Native Testing Library for component tests, co-located test files, and a red-before-green (failing test committed before the implementation that passes it) discipline that ties into ralph-git's task-scratch commits. Bans snapshot tests and coverage-percentage gates as gameable. Use when writing or reviewing any test in this repo, or when deciding whether a change is verified enough to hand off to the reviewer subagent.
+description: Unit and component testing conventions for this Expo/React Native app — Jest with the jest-expo preset, React Native Testing Library for component tests, co-located test files, and a red-before-green (failing test committed before the implementation that passes it) discipline. Bans snapshot tests and coverage-percentage gates as gameable. Use when writing or reviewing any test in this repo, or when deciding whether a change is verified enough to hand off for review.
 ---
 
 # Testing
@@ -15,15 +15,15 @@ green. Every rule below exists to close one of those gaps.
 
 - **IMPORTANT: red before green.** Write and commit the failing test
   before writing the implementation that makes it pass — two separate
-  task-scratch commits minimum (see `ralph-git`):
+  commits minimum:
   ```
-  wip(task-3): test — calibration effort clamps to 1-5, currently failing
-  wip(task-3): impl — clamp effort rating, test now passes
+  test: calibration effort clamps to 1-5, currently failing
+  impl: clamp effort rating, test now passes
   ```
   A test written *after* the implementation can be made to pass by
   construction and proves nothing. This pair is the actual evidence a
-  test exercises the change; the reviewer subagent checks for it in
-  the task-scratch history, not just a green suite at the final commit.
+  test exercises the change; a reviewer checks for it in the commit
+  history, not just a green suite at the final commit.
 - **IMPORTANT: run the full gate, every task, before handoff to
   review.** None of the three commands below substitutes for another
   — typecheck and lint catch classes of bugs tests don't, and vice

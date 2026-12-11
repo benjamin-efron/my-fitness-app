@@ -1,5 +1,13 @@
 # Specs
 
+> **Historical.** This directory and the process described below (the
+> "Ralph loop": `spec.md`/`plan.md`, coder/reviewer agents, task tags)
+> are retired. The two dated feature directories here are sealed
+> records and are not edited. Current specs — the source of truth for
+> what the app does — live in `openspec/specs/`, and new work goes
+> through OpenSpec changes in `openspec/changes/`. The agents and
+> skills this document refers to are archived under `.archive/`.
+
 One directory per feature: `specs/<yyyymmdd>-<feature-name>/`, where
 the date is when the spec was first written (not when the feature
 ships) — this keeps directory listing order tracing the order
