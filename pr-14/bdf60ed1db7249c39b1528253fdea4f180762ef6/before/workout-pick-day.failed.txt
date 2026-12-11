@@ -1,0 +1,8 @@
+expect(locator).toBeVisible() failed
+Locator: getByRole('button', { name: 'Start Day 3' })
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toBeVisible" getByRole('button', { name: 'Start Day 3' }) with timeout 5000ms
+  - waiting for getByRole('button', { name: 'Start Day 3' })

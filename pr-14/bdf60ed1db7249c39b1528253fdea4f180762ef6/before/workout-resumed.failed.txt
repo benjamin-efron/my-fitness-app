@@ -1,0 +1,8 @@
+expect(locator).toHaveText(expected) failed
+Locator: getByTestId('workout-progress')
+Expected: "Day 1 · 4 of 6 sets · 1 of 2 exercises done"
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toHaveText" getByTestId('workout-progress') with timeout 5000ms
+  - waiting for getByTestId('workout-progress')

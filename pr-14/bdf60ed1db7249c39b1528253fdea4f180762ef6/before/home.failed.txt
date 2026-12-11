@@ -1,0 +1,8 @@
+expect(locator).toBeVisible() failed
+Locator: getByText('Start workout')
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toBeVisible" getByText('Start workout') with timeout 5000ms
+  - waiting for getByText('Start workout')
