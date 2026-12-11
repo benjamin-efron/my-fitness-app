@@ -2,6 +2,8 @@
 
 What we want the app to become. `openspec/specs/` describes what it does today; where the two differ, the roadmap is the direction.
 
+Bugs aren't listed here. They're tracked as GitHub issues labelled `bug`.
+
 Sections can be as rough or as detailed as is useful. Anything left unsaid is the implementing agent's call. Features are listed in the order to build them.
 
 Each feature is marked:

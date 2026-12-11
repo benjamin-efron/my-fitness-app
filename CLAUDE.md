@@ -61,6 +61,7 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
 
 - `openspec/roadmap.md`: what we want the app to become
 - `openspec/specs/`: what the app does today
+- GitHub issues labelled `bug`: what's broken. Log bugs there, not in the roadmap
 
 ## Development Approach
 
