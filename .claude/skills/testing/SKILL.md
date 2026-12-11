@@ -25,8 +25,7 @@ green. Every rule below exists to close one of those gaps.
   test exercises the change; a reviewer checks for it in the commit
   history, not just a green suite at the final commit.
 - **IMPORTANT: run the full gate, every task, before handoff to
-  review.** None of the three commands below substitutes for another
-  — typecheck and lint catch classes of bugs tests don't, and vice
+  review.** Run `make check`: typecheck and lint catch classes of bugs tests don't, and vice
   versa.
 - **Query by what a user perceives**, not implementation detail:
   `getByText`/`getByRole`/`getByLabelText`; `testID` only as a last
@@ -42,9 +41,9 @@ green. Every rule below exists to close one of those gaps.
 
 ## Tools & commands
 
-- `npm test` — run the Jest suite.
-- `npx tsc --noEmit` — typecheck.
-- `npm run lint` — lint.
+- `make test` — run the Jest suite.
+- `make check` — the full gate: typecheck, lint, tests, specs and the
+  iOS build.
 
 ## Stack
 

@@ -12,16 +12,19 @@ Exact versions are in `package.json`.
 - **AsyncStorage** for all persistence (JSON blobs)
 - **react-native-reanimated** and **react-native-gesture-handler** already installed
 
-## Running the App
+## Commands
 
-```bash
-make start        # start the app for Expo Go: scan the QR code, or press i for the simulator
-make check        # check types, lint, tests, specs and the iOS build
-make screenshots  # take a picture of each screen, into screenshots/
-make update       # move to the newest Expo, then run every check
-```
+Use these rather than the tools behind them. They install packages first if needed, so they work in a fresh checkout.
 
-Keep Makefile commands to one word. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
+| Command | What it does | When to use it |
+|---|---|---|
+| `make start` | Starts the app for Expo Go | To try the app on a phone |
+| `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
+| `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
+| `make check` | Checks types, lint, tests, specs and the iOS build | Before every PR. GitHub runs it too |
+| `make update` | Moves to the newest Expo, then checks everything | When Expo Go stops supporting this version |
+
+When adding a tool, give it a one-word command and a row here. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
 
 ## Project Structure
 

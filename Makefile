@@ -1,8 +1,11 @@
-.PHONY: start check screenshots update
+.PHONY: start test check screenshots update
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
 	npx expo start --go
+
+test: node_modules/.package-lock.json
+	npx jest
 
 # Check that everything still works. GitHub runs this on every pull request.
 check: node_modules/.package-lock.json
