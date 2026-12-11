@@ -1,0 +1,8 @@
+expect(locator).toBeVisible() failed
+Locator: getByText('No workouts yet. Finished workouts show up here, week by week.')
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toBeVisible" getByText('No workouts yet. Finished workouts show up here, week by week.') with timeout 5000ms
+  - waiting for getByText('No workouts yet. Finished workouts show up here, week by week.')
