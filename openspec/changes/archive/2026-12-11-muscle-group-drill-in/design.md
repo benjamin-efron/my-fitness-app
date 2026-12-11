@@ -40,7 +40,9 @@ Rows sort by tier ascending, then effective sets ascending, then name. A group w
 
 Each row reads the numbers off `computeMuscleGroupTiers` and adds only the list of exercises that give the group sets, so the drill-in can't disagree with the bars. "N more effective sets to reach tier T" is the existing threshold minus effective sets. Exercise lines put direct sets before indirect, since direct sets count in full at every tier, then the biggest contributors. An exercise that lists a group as both primary and secondary (none do today) would get one line for each, matching how the math counts it.
 
-The direct and indirect split is shown only when there are indirect sets, because otherwise it repeats the effective number. Weekly sets read "sets/wk" as on the overview's rows. Part sets, which come from discounted indirect sets, show at most two decimals.
+The direct and indirect split is shown only when there are indirect sets, because otherwise it repeats the effective number. Weekly sets read "sets/wk" as on the overview's rows. Every number is rounded to two decimals, and "set" or "sets" is picked from the rounded number: part sets come from discounted indirect sets, and the weekly sets field also takes decimals, whose sums pick up floating-point tails like 0.30000000000000004.
+
+Tier 5 has no next tier, but a group can land in it well short of 12 effective sets (8 direct sets is enough to leave tier 4), which leaves a partly filled bar. So a tier 5 row says how many more effective sets fill it, and "Top tier" only once the bar is full.
 
 ### Readable names
 

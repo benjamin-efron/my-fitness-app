@@ -48,6 +48,10 @@ describe('TappableTierSummary', () => {
     expect(screen.getAllByTestId(/^drill-in-row-/)).toHaveLength(12);
     expect(within(screen.getByTestId('drill-in-row-chest')).getByText('Bench Press · 6 sets/wk')).toBeOnTheScreen();
     expect(dismiss).toHaveBeenCalled();
+    // On iOS, a page sheet that slides up over the screen, which a swipe down closes.
+    const sheet = screen.getByTestId('muscle-group-drill-in');
+    expect(sheet.props.presentationStyle).toBe('pageSheet');
+    expect(sheet.props.animationType).toBe('slide');
   });
 
   it('closes the drill-in when Done is tapped, leaving the summary in place', async () => {

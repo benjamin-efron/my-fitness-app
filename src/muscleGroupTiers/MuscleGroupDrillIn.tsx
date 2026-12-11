@@ -17,13 +17,18 @@ type Props = {
   exercises: Exercise[];
 };
 
-/** Part sets come from discounted indirect sets (quarters or halves), so two decimals always suffice. */
-function formatSets(value: number): string {
-  return String(Math.round(value * 100) / 100);
+/**
+ * Rounds to two decimals. Part sets come from discounted indirect sets and
+ * from decimal weekly sets, whose sums can pick up floating-point tails.
+ */
+function roundSets(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
-function setsWord(value: number): string {
-  return value === 1 ? 'set' : 'sets';
+/** "1 effective set", "2.5 effective sets": the word follows the number as shown. */
+function countOf(value: number, noun: string): string {
+  const shown = roundSets(value);
+  return `${shown} ${noun}${shown === 1 ? '' : 's'}`;
 }
 
 function noSetsLine(rows: DrillInRow[]): string {
@@ -35,19 +40,23 @@ function noSetsLine(rows: DrillInRow[]): string {
 }
 
 function effectiveLine(row: DrillInRow): string {
-  const effective = `${formatSets(row.effectiveSets)} effective ${setsWord(row.effectiveSets)}`;
-  return row.indirect > 0 ? `${effective} · ${row.direct} direct + ${row.indirect} indirect` : effective;
+  const effective = countOf(row.effectiveSets, 'effective set');
+  return row.indirect > 0 ? `${effective} · ${roundSets(row.direct)} direct + ${roundSets(row.indirect)} indirect` : effective;
 }
 
 function nextTierLine(row: DrillInRow): string {
-  if (row.setsToNextTier === null) {
-    return 'Top tier';
+  if (row.setsToNextTier !== null) {
+    return `${countOf(row.setsToNextTier, 'more effective set')} to reach tier ${row.currentTier + 1}`;
   }
-  return `${formatSets(row.setsToNextTier)} more effective ${setsWord(row.setsToNextTier)} to reach tier ${row.currentTier + 1}`;
+  // A group can land in tier 5 well short of its threshold, so its bar isn't full yet.
+  if (row.fillFraction < 1) {
+    return `${countOf(row.threshold - row.effectiveSets, 'more effective set')} to fill tier 5`;
+  }
+  return 'Top tier';
 }
 
 function sourceLine(source: DrillInSource): string {
-  const line = `${source.name} · ${source.weeklySets} sets/wk`;
+  const line = `${source.name} · ${roundSets(source.weeklySets)} sets/wk`;
   return source.indirect ? `${line} · indirect` : line;
 }
 
@@ -64,8 +73,9 @@ function DrillInRowView({ row }: { row: DrillInRow }) {
       {row.sources.length === 0 ? (
         <Text style={styles.nothing}>Nothing in your program works this yet.</Text>
       ) : (
-        row.sources.map((source) => (
-          <Text key={`${source.exerciseId}-${source.indirect ? 'indirect' : 'direct'}`} style={styles.source}>
+        row.sources.map((source, index) => (
+          // By position: the overview's stored pool could in principle list an exercise twice.
+          <Text key={index} style={styles.source}>
             {sourceLine(source)}
           </Text>
         ))
