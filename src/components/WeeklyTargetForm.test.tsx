@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Keyboard } from 'react-native';
 
 import { WeeklyTargetForm } from './WeeklyTargetForm';
 import type { CalibrationResult } from '@/data/calibrationStorage';
@@ -206,17 +205,20 @@ describe('WeeklyTargetForm', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('dismisses the keyboard when the Done control is pressed', async () => {
+  it('gives every field its own native Done button to close the number pad', async () => {
     mockGetCalibration.mockResolvedValue(null);
-    const dismissSpy = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
 
     await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
     await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
 
-    await fireEvent.press(screen.getByLabelText('Done'));
-
-    expect(dismissSpy).toHaveBeenCalledTimes(1);
-
-    dismissSpy.mockRestore();
+    // iOS number pads have no return key. returnKeyType makes React Native
+    // add a Done toolbar to each field itself. A shared InputAccessoryView
+    // can't be used: on the New Architecture it attaches to only one field
+    // (issue #5), so make sure none is wired up.
+    for (const label of ['Weekly sets', 'Reps', 'Weight (lbs)', 'Rest (seconds)']) {
+      const field = screen.getByLabelText(label);
+      expect(field.props.returnKeyType).toBe('done');
+      expect(field.props.inputAccessoryViewID).toBeUndefined();
+    }
   });
 });

@@ -230,7 +230,7 @@ The calibration list and the Program Builder exercise picker SHALL share these c
 
 If `id` does not match any exercise in the database the screen SHALL show "Exercise not found." instead of the form.
 
-The keyboard SHALL never trap the user or hide the field being typed in. Every text field, including notes, SHALL share a "Done" keyboard toolbar that dismisses the keyboard, because the number pads have no return key and return in the notes field adds a new line. The form SHALL scroll so that fields near the bottom can be brought above the keyboard while it is up, and dragging the form down SHALL also dismiss the keyboard.
+The keyboard SHALL never trap the user or hide the field being typed in. Every text field, including notes, SHALL have a "Done" keyboard toolbar that dismisses the keyboard, because the number pads have no return key and return in the notes field adds a new line. The form SHALL scroll so that fields near the bottom can be brought above the keyboard while it is up, and dragging the form down SHALL also dismiss the keyboard.
 
 #### Scenario: Opening the form for a known exercise
 
