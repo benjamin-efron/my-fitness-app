@@ -20,22 +20,37 @@ A personal strength training app for one person, on iOS, with everything stored 
 - **Hard sets are the unit of work.** Every working set is challenging but stops short of failure. Reps and weight change slowly, so how many sets get done matters most.
 - **The week is the unit of planning.** Each muscle group earns a tier from 1 to 5 based on its sets that week. How the sets fall across days is flexible.
 - **Using it mid-workout should take almost no effort.** Prefer a tap over typing, sensible defaults over questions, and few screens.
+- **Every finished flow starts from the home screen.** Once a feature can be used, the home screen links to it.
 
-Built so far: exercise calibration, and the weekly half of the program builder.
+Built so far: exercise calibration, and the program builder's weekly plan and Day Plan.
 
-## 1. Day Plan
+## 1. Warmup picker
 
 **Delegate**
 
-Split the program's weekly sets across a chosen number of days: Day 1, Day 2, and so on, not days of the week. The user places sets by hand, and uneven splits are normal.
+In the program builder, the warmup list sits under the exercises already in the program, so it's hard to tell whether a warmup is in the program or not. Give warmups their own selection page, like the exercise picker, so the two are clearly separate.
 
-- Show where an exercise's daily sets don't add up to its weekly target, with a quick way to change the target to match.
-- For each day, show total sets, sets per muscle group, estimated time, and how mentally demanding it is.
-- The overview shows the days.
+- The editor shows only the warmups already chosen, with a way to open the warmup page and change them.
+- Choosing warmups doesn't lose any unsaved changes to the program's exercises.
 
-There is a detailed earlier design in `.archive/specs/20260720-program-builder-weekly-plan/spec.md`, section 2b and "Reconciling Weekly Plan and Day Plan". Use it as a strong starting point, not a contract.
+## 2. Muscle group drill-in
 
-## 2. Workout Tracker
+**Delegate**
+
+The muscle group bars give a good overall picture, but you can't tap them, so there's no way to see which groups are missing or which tier each one is at. Tapping the bars opens a drill-in view that shows what the program covers and what it's missing.
+
+- For each muscle group, show its tier, its sets, how many more sets reach the next tier, and which exercises give it those sets.
+- Make the groups that are missing or low easy to spot first.
+- Getting back to the program being edited is one tap, and nothing in progress is lost.
+- Works from the program editor and the program overview.
+
+Try the drill-in first as a sheet that slides up over the current screen, so closing it obviously returns you to the program with your edits intact. If that doesn't feel right, the other option is a full screen of its own with a back button.
+
+Not in the first version: showing which day of the Day Plan each group's sets fall on. Decide whether to add it after trying the first version.
+
+The bars and the drill-in will be reused in many places, so they live together in their own folder: one self-contained module that other screens import through a single entry file. This is a subfolder of the app, not a separate npm package. That module may still know about programs for now. Reuse matters more than flexibility: don't add options that no screen uses yet, and decoupling it from the program can come later.
+
+## 3. Workout Tracker
 
 **Delegate**
 
@@ -48,23 +63,25 @@ Log a workout while doing it. The first version won't be the last, so get someth
 - Doing more, less, or only part of the plan is normal and should be just as easy to log.
 - An unfinished workout survives closing the app.
 - Saved workouts are a record of what happened. Later edits to the program must not change them.
+- Add "Start workout" to the home screen once a workout can be logged from start to finish. There's no workout flow in the app yet.
 
-## 3. History
+## 4. History
 
 **Delegate**
 
 Answer two questions at a glance: how often am I working out, and how much am I doing each week?
 
 - The days I worked out.
-- For each week, the tier each muscle group reached, based on the sets actually done.
+- For each week, the tier each muscle group reached, based on the sets actually done. Use the muscle group bars and drill-in from section 2.
+- Add History to the home screen once it works.
 
-## 4. My Gym
+## 5. My Gym
 
 **Delegate**
 
 Record what equipment is available, and use it to narrow exercise lists to what can actually be done. Still rough.
 
-## 5. Flexible weeks
+## 6. Flexible weeks
 
 **Delegate**
 
@@ -75,7 +92,9 @@ On a low-energy week, fit the program into fewer sessions and still reach the bo
 Ideas that aren't ready to build:
 
 - Update the program's reps and weight when workouts consistently beat it. One good day shouldn't be enough.
-- Keep an unfinished program as a draft.
+- Keep an unfinished program as a draft. Today, swiping back out of the program editor loses unsaved changes without asking.
+- Once workouts can be logged, have the home screen show what's next, such as "Day 2 is next", instead of only a list of links.
+- Give every screen a proper title. Some headers show the route's name instead.
 - Animate a bar moving up a tier, since the jump is abrupt.
 - Improve storage. Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
 - A real visual theme, replacing the placeholder in `src/constants/theme.ts`.
