@@ -46,7 +46,9 @@ async function renderSettledPicker(
   await render(<ExercisePicker onSelect={onSelect} onCancel={onCancel} inProgramIds={inProgramIds} />);
 
   await waitFor(() => {
-    expect(screen.getByTestId('exercise-card-calibrated-exercise')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('exercise-card-calibrated-exercise')).getByText('Calibrated')
+    ).toBeOnTheScreen();
   });
 }
 

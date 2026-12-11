@@ -35,7 +35,7 @@ export default function CalibrateList() {
   const [calibratedIds, setCalibratedIds] = useState<ReadonlySet<string>>(new Set());
   const [hideCalibrated, setHideCalibrated] = useState(false);
   const [filters, setFilters] = useState<ExerciseFilters>(EMPTY_FILTERS);
-  const [gymEquipment, setGymEquipment] = useState<ReadonlySet<string> | null>(null);
+  const [gymEquipment, setGymEquipment] = useState<ReadonlySet<string> | null | undefined>(undefined);
 
   // `useFocusEffect` (not a plain `useEffect`) is required here: the
   // root layout's Stack keeps this screen mounted (not unmounted)
@@ -47,7 +47,9 @@ export default function CalibrateList() {
   // (stable) identity, so this re-queries AsyncStorage each time the
   // list becomes visible again — including right after a save. The gym
   // is read here too, so one saved on the My Gym screen takes effect on
-  // return, and set in the same update so the list doesn't flash wider.
+  // return, and set in the same update. Until the first read finishes,
+  // `gymEquipment` is `undefined` and the list is empty, so it never shows
+  // every exercise and then narrows; on later visits the last value stays.
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
@@ -92,7 +94,7 @@ export default function CalibrateList() {
   // single-target split inside `applyExerciseFilters`.
   const visibleExercises = useMemo(
     () =>
-      applyExerciseFilters(exercises, filters, gymEquipment).filter(
+      (gymEquipment === undefined ? ([] as Exercise[]) : applyExerciseFilters(exercises, filters, gymEquipment)).filter(
         (exercise) => !(hideCalibrated && calibratedIds.has(exercise.id))
       ),
     [exercises, filters, gymEquipment, hideCalibrated, calibratedIds]
@@ -106,7 +108,7 @@ export default function CalibrateList() {
           exercises={exercises}
           filters={filters}
           onChange={setFilters}
-          hasGym={gymEquipment !== null}
+          hasGym={gymEquipment != null}
         >
           <View style={styles.toggleRow}>
             <Text style={styles.toggleLabel}>Hide calibrated</Text>

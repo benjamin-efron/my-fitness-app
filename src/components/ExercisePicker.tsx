@@ -42,13 +42,14 @@ export function ExercisePicker({ inProgramIds, onSelect, onCancel }: Props) {
   const [calibratedIds, setCalibratedIds] = useState<ReadonlySet<string>>(new Set());
   const [calibratedOnly, setCalibratedOnly] = useState(false);
   const [filters, setFilters] = useState<ExerciseFilters>(EMPTY_FILTERS);
-  const [gymEquipment, setGymEquipment] = useState<ReadonlySet<string> | null>(null);
+  const [gymEquipment, setGymEquipment] = useState<ReadonlySet<string> | null | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
 
-    // The gym is read with calibration status and both are set together, so
-    // the list doesn't show everything for a moment and then narrow.
+    // The gym is read with calibration status and both are set together.
+    // Until then `gymEquipment` is `undefined` and the list is empty, so it
+    // never shows every exercise for a moment and then narrows.
     async function loadCalibrationStatusAndGym() {
       const [entries, gym] = await Promise.all([
         Promise.all(exercises.map(async (exercise) => [exercise.id, await isCalibrated(exercise.id)] as const)),
@@ -70,7 +71,7 @@ export function ExercisePicker({ inProgramIds, onSelect, onCancel }: Props) {
 
   const visibleExercises = useMemo(
     () =>
-      applyExerciseFilters(exercises, filters, gymEquipment).filter(
+      (gymEquipment === undefined ? ([] as Exercise[]) : applyExerciseFilters(exercises, filters, gymEquipment)).filter(
         (exercise) => !calibratedOnly || calibratedIds.has(exercise.id)
       ),
     [exercises, filters, gymEquipment, calibratedOnly, calibratedIds]
@@ -88,7 +89,7 @@ export function ExercisePicker({ inProgramIds, onSelect, onCancel }: Props) {
         exercises={exercises}
         filters={filters}
         onChange={setFilters}
-        hasGym={gymEquipment !== null}
+        hasGym={gymEquipment != null}
       >
         <View style={styles.toggleRow}>
           <Text style={styles.toggleLabel}>Calibrated only</Text>

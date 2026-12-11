@@ -57,7 +57,13 @@ export default function MyGymScreen() {
 
   async function save() {
     setSaving(true);
-    await saveGym(options.filter((option) => current.has(option)));
+    try {
+      await saveGym(options.filter((option) => current.has(option)));
+    } catch {
+      // Nothing was saved, so the screen stays open and Save can be tried again.
+      setSaving(false);
+      return;
+    }
     if (router.canGoBack()) {
       router.back();
     } else {

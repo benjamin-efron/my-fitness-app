@@ -372,7 +372,7 @@ const screens: Screen[] = [
     steps: async (page) => {
       await expect(page.getByText('My gym only', { exact: true })).toBeVisible();
       await page.getByPlaceholder('Search exercises').fill('Bench Press');
-      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
+      await expect(page.getByTestId('exercise-card-dumbbell_bench_press')).toBeVisible();
       await expect(page.getByTestId('exercise-card-barbell_bench_press')).toBeHidden();
     },
   },
