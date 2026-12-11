@@ -104,17 +104,18 @@ describe('MuscleGroupDrillIn', () => {
     const pressB = exercise('press-b', 'Press B', ['chest']);
     const row = exercise('row', 'Row', ['upper_back'], ['chest']);
 
-    // 0.1 + 0.2 adds up to 0.30000000000000004 in floating point.
-    await renderDrillIn([target('press-a', 0.1), target('press-b', 0.2), target('row', 1)], [pressA, pressB, row]);
+    // Every figure here, weekly sets included, has more than two decimals
+    // before rounding: 0.123 + 0.2 direct, 1.006 indirect.
+    await renderDrillIn([target('press-a', 0.123), target('press-b', 0.2), target('row', 1.006)], [pressA, pressB, row]);
 
     expect(rowTexts('chest')).toEqual([
       'Chest',
       'Tier 1',
-      '1.3 effective sets · 0.3 direct + 1 indirect',
-      '0.7 more effective sets to reach tier 2',
+      '1.33 effective sets · 0.32 direct + 1.01 indirect',
+      '0.67 more effective sets to reach tier 2',
       'Press B · 0.2 sets/wk',
-      'Press A · 0.1 sets/wk',
-      'Row · 1 sets/wk · indirect',
+      'Press A · 0.12 sets/wk',
+      'Row · 1.01 sets/wk · indirect',
     ]);
   });
 
