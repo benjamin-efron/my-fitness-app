@@ -194,6 +194,28 @@ describe('ProgramOverview (/program)', () => {
     expect(screen.getByText('2 to next tier')).toBeOnTheScreen();
   });
 
+  it('opens the muscle group drill-in for the stored program when the tier summary is tapped, and closes it with Done', async () => {
+    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+
+    await render(<ProgramOverview />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+    });
+    expect(screen.queryAllByTestId(/^drill-in-row-/)).toHaveLength(0);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group details' }));
+
+    expect(screen.getAllByTestId(/^drill-in-row-/)).toHaveLength(12);
+    expect(within(screen.getByTestId('drill-in-row-chest')).getByText('Bench Press · 6 sets/wk')).toBeOnTheScreen();
+
+    await fireEvent.press(within(screen.getByTestId('muscle-group-drill-in')).getByRole('button', { name: 'Done' }));
+
+    expect(screen.queryAllByTestId(/^drill-in-row-/)).toHaveLength(0);
+    // The Set counts section is still there alongside it.
+    expect(screen.getByText('Set counts')).toBeOnTheScreen();
+  });
+
   describe('days', () => {
     it('says the program is not split yet when no day has sets, and offers Plan days', async () => {
       mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
