@@ -328,4 +328,64 @@ describe('CalibrateList', () => {
       expect(screen.queryByText('Target Secondary Exercise')).not.toBeOnTheScreen();
     });
   });
+
+  describe('calibration coverage', () => {
+    it('summarizes which muscle groups the calibrated exercises cover, and keeps up when one is calibrated', async () => {
+      await renderSettledList();
+
+      // Only 'calibrated-exercise' is calibrated, and it works no tracked group directly.
+      const summary = screen.getByRole('button', { name: 'Show muscle group coverage' });
+      expect(within(summary).getByText('0 of 12 muscle groups covered')).toBeOnTheScreen();
+
+      // Calibrating 'high-count' (chest and triceps, with shoulders and biceps
+      // indirectly) and 'target-primary' (glutes) covers three groups.
+      mockIsCalibrated.mockImplementation((id: string) =>
+        Promise.resolve(['calibrated-exercise', 'high-count', 'target-primary'].includes(id))
+      );
+      await act(async () => {
+        mockRunFocusEffect();
+      });
+
+      await waitFor(() => {
+        expect(
+          within(screen.getByRole('button', { name: 'Show muscle group coverage' })).getByText(
+            '3 of 12 muscle groups covered'
+          )
+        ).toBeOnTheScreen();
+      });
+      expect(
+        screen.getByText('Missing: Calves, Core, Forearms, Hamstrings, Lats, Quads, Upper back, Biceps, Shoulders')
+      ).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group coverage' }));
+
+      expect(within(screen.getByTestId('coverage-row-chest')).getByText('High Count Exercise')).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId('coverage-row-biceps')).getByText('High Count Exercise · indirect')
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId('coverage-row-calves')).getByText('No calibrated exercise works this yet.')
+      ).toBeOnTheScreen();
+    });
+
+    it('filters the list to exactly the group whose show exercises button is tapped in the sheet, closing the sheet', async () => {
+      await renderSettledList();
+
+      // Start with another group selected, to show the sheet replaces it rather than adding to it.
+      await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
+      await fireEvent.press(screen.getByLabelText('Filter by Glutes'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.getByText('Target Primary Exercise')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group coverage' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Show Forearms exercises' }));
+
+      expect(screen.queryAllByTestId(/^coverage-row-/)).toHaveLength(0);
+      expect(screen.getByText('Non Target Exercise')).toBeOnTheScreen();
+      expect(screen.queryByText('Target Primary Exercise')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Target Secondary Exercise')).not.toBeOnTheScreen();
+      expect(screen.queryByText('Low Count Exercise')).not.toBeOnTheScreen();
+      expect(within(screen.getByRole('button', { name: 'Muscles' })).getByText('Forearms')).toBeOnTheScreen();
+    });
+  });
 });
