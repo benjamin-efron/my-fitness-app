@@ -54,7 +54,7 @@ async function calibrationKeys(): Promise<string[]> {
  * matches what the app sees. A reader that throws on something it can't
  * read gives the unreadable summary, never an error.
  */
-async function describe(read: () => Promise<string | null>): Promise<string> {
+async function summarizeWith(read: () => Promise<string | null>): Promise<string> {
   try {
     return (await read()) ?? UNREADABLE;
   } catch {
@@ -97,6 +97,31 @@ async function describeGym(): Promise<string | null> {
     : count(gym.equipment.length, 'kind of equipment', 'kinds of equipment');
 }
 
+/** Whether a saved calibration has the exercise it belongs to, which is what the app reads it by. */
+function isReadableCalibration(raw: string | null): boolean {
+  try {
+    const value: unknown = raw === null ? null : JSON.parse(raw);
+    const exerciseId = typeof value === 'object' && value !== null ? (value as { exerciseId?: unknown }).exerciseId : null;
+    return typeof exerciseId === 'string';
+  } catch {
+    return false;
+  }
+}
+
+/** Calibration saves one key per exercise, so some can be readable and others not. */
+function summarizeCalibrations(values: (string | null)[]): string | null {
+  if (values.length === 0) {
+    return null;
+  }
+  const readable = values.filter(isReadableCalibration).length;
+  if (readable === 0) {
+    return UNREADABLE;
+  }
+  const calibrated = count(readable, 'exercise calibrated', 'exercises calibrated');
+  const unreadable = values.length - readable;
+  return unreadable > 0 ? `${calibrated}, ${unreadable} can't be read` : calibrated;
+}
+
 async function describeWeek(now: Date): Promise<string> {
   const week = await getWeek(now);
   if (!week) {
@@ -115,15 +140,15 @@ async function describeWeek(now: Date): Promise<string> {
 export async function summarizeSavedData(now: Date): Promise<DataSummary> {
   const keys = new Set(await AsyncStorage.getAllKeys());
   const has = (kind: Exclude<DataKind, 'calibration'>) => keys.has(SINGLE_KEYS[kind]);
-  const calibrated = [...keys].filter((key) => key.startsWith(CALIBRATION_PREFIX)).length;
+  const calibrationEntries = await AsyncStorage.multiGet([...keys].filter((key) => key.startsWith(CALIBRATION_PREFIX)));
 
   return {
-    currentWorkout: has('currentWorkout') ? await describe(describeWorkout) : null,
-    workouts: has('workouts') ? await describe(describeHistory) : null,
-    week: has('week') ? await describe(() => describeWeek(now)) : null,
-    calibration: calibrated > 0 ? count(calibrated, 'exercise calibrated', 'exercises calibrated') : null,
-    program: has('program') ? await describe(describeProgram) : null,
-    gym: has('gym') ? await describe(describeGym) : null,
+    currentWorkout: has('currentWorkout') ? await summarizeWith(describeWorkout) : null,
+    workouts: has('workouts') ? await summarizeWith(describeHistory) : null,
+    week: has('week') ? await summarizeWith(() => describeWeek(now)) : null,
+    calibration: summarizeCalibrations(calibrationEntries.map(([, value]) => value)),
+    program: has('program') ? await summarizeWith(describeProgram) : null,
+    gym: has('gym') ? await summarizeWith(describeGym) : null,
   };
 }
 

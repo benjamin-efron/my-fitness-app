@@ -34,11 +34,11 @@ The summary SHALL read "Nothing saved" when the kind has no key saved, and the C
 - Unfinished workout: "Day N, not finished".
 - Workout history: "N finished workouts", or "1 finished workout".
 - This week: "Light week, for this week" or "Big week, for this week"; "Saved, but not in use this week" when the saved week is for another week or can't be read.
-- Calibration: "N exercises calibrated", or "1 exercise calibrated".
+- Calibration: "N exercises calibrated", or "1 exercise calibrated", counting only calibrations that name their exercise, followed by ", N can't be read" when some `calibration:` keys can't be read. When none can be read, it reads "Saved, but can't be read".
 - Program: "N exercises", or "1 exercise", followed by " on N days" (or " on 1 day") when the program is split into days.
 - My Gym: "N kinds of equipment", "1 kind of equipment", or "Bodyweight only" when the gym has none ticked.
 
-A key that exists but can't be read (not JSON, or not the shape the app reads) SHALL read "Saved, but can't be read", with Clear enabled. Reading the summaries SHALL never crash the screen.
+A key that exists but can't be read (not JSON, or not the shape the app reads) SHALL read "Saved, but can't be read", with Clear enabled. Reading the summaries SHALL never crash the screen: if the saved keys themselves can't be listed, the screen SHALL read "Couldn't read what's saved. Go back and open this screen again." and keep the buttons usable.
 
 #### Scenario: A fresh install
 
@@ -54,6 +54,16 @@ A key that exists but can't be read (not JSON, or not the shape the app reads) S
 
 - **WHEN** an unfinished Day 2 workout, two finished workouts, a light week for this week, two calibrations, a program with two exercises on three days and a gym with three kinds of equipment are saved
 - **THEN** the rows read "Day 2, not finished", "2 finished workouts", "Light week, for this week", "2 exercises calibrated", "2 exercises on 3 days" and "3 kinds of equipment"
+
+#### Scenario: Some calibrations can't be read
+
+- **WHEN** two calibrations are saved and a third `calibration:` key holds text that isn't JSON
+- **THEN** Calibration reads "2 exercises calibrated, 1 can't be read"
+
+#### Scenario: Storage can't be read
+
+- **WHEN** listing the saved keys fails as `/debug` opens
+- **THEN** the screen reads "Couldn't read what's saved. Go back and open this screen again."
 
 #### Scenario: Leftover data
 

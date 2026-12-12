@@ -9,6 +9,7 @@ import type { DataKind, DataSummary } from '@/data/debugData';
 type Target = DataKind | 'everything';
 
 const EVERYTHING_WHAT = 'everything the app has saved';
+const READ_FAILED = "Couldn't read what's saved. Go back and open this screen again.";
 
 function whatOf(target: Target): string {
   return target === 'everything'
@@ -34,11 +35,18 @@ export default function DebugScreen() {
 
   useEffect(() => {
     mounted.current = true;
-    summarizeSavedData(new Date()).then((read) => {
-      if (mounted.current) {
-        setSummary(read);
+    summarizeSavedData(new Date()).then(
+      (read) => {
+        if (mounted.current) {
+          setSummary(read);
+        }
+      },
+      () => {
+        if (mounted.current) {
+          setMessage(READ_FAILED);
+        }
       }
-    });
+    );
     return () => {
       mounted.current = false;
     };
@@ -67,11 +75,18 @@ export default function DebugScreen() {
     } catch {
       outcome = "Couldn't clear that. Try again.";
     }
-    const read = await summarizeSavedData(new Date());
+    let read: DataSummary | null = null;
+    try {
+      read = await summarizeSavedData(new Date());
+    } catch {
+      outcome = READ_FAILED;
+    }
     if (!mounted.current) {
       return;
     }
-    setSummary(read);
+    if (read !== null) {
+      setSummary(read);
+    }
     setAsking(null);
     setMessage(outcome);
     setBusy(false);

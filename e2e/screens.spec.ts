@@ -473,6 +473,7 @@ const screens: Screen[] = [
     data: debugSampleData,
     now: historyNow,
     steps: async (page) => {
+      await expect(page.getByText('4 exercises calibrated')).toBeVisible();
       await page.getByRole('button', { name: 'Clear Calibration' }).click();
       await expect(page.getByText("Clear every calibration? This can't be undone.")).toBeVisible();
       await expect(page.getByRole('button', { name: 'Yes, clear' })).toBeVisible();
@@ -484,6 +485,7 @@ const screens: Screen[] = [
     data: debugSampleData,
     now: historyNow,
     steps: async (page) => {
+      await expect(page.getByText('4 exercises calibrated')).toBeVisible();
       await page.getByRole('button', { name: 'Clear Calibration' }).click();
       await page.getByRole('button', { name: 'Yes, clear' }).click();
       await expect(page.getByText('Cleared every calibration.')).toBeVisible();
