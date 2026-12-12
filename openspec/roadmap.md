@@ -22,7 +22,7 @@ A personal strength training app for one person, on iOS, with everything stored 
 - **Using it mid-workout should take almost no effort.** Prefer a tap over typing, sensible defaults over questions, and few screens.
 - **Every finished flow starts from the home screen.** Once a feature can be used, the home screen links to it.
 
-Built so far: exercise calibration with muscle group coverage, the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in, the workout tracker, history, My Gym, and flexible weeks.
+Built so far: exercise calibration with muscle group coverage, the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in, the workout tracker, history, My Gym, flexible weeks, and debug tools.
 
 Nothing is numbered next. Ideas are under Later.
 
@@ -43,6 +43,5 @@ Ideas that aren't ready to build:
 - Short descriptions of exercises, opened the same way as the equipment descriptions on My Gym. The exercise database has no descriptions today, so they need a source.
 - In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered. Today the coverage spec counts a group as covered only when an exercise works it directly.
 - Styling and ergonomics passes across the app. Do these together with the user at a computer, not as delegated work.
-- Debug tools on the home screen that can clear one kind of saved data at a time, such as calibration, the program or workouts, without wiping everything.
 - In the Program Builder's exercise picker, turn "Calibrated only" on by default. The spec has it off today.
 - In the Program Builder's exercise picker, make exercises already in the program easier to spot. Their cards carry a small "In program" badge today, which is easy to miss.

@@ -44,7 +44,7 @@ describe('Index', () => {
     expect(mockPush).toHaveBeenCalledWith('/workout');
   });
 
-  it('lists History right below Start workout, then This week, above calibration, the program builder and My Gym, which comes last', async () => {
+  it('lists History right below Start workout, then This week, above calibration, the program builder and My Gym, with Debug tools last', async () => {
     await render(<Index />);
 
     expect(screen.getAllByRole('link').map((link) => link.props.children)).toEqual([
@@ -54,7 +54,16 @@ describe('Index', () => {
       'Start Exercise Calibration',
       'Program Builder',
       'My Gym',
+      'Debug tools',
     ]);
+  });
+
+  it('navigates to /debug when Debug tools is pressed', async () => {
+    await render(<Index />);
+
+    await fireEvent.press(screen.getByText('Debug tools'));
+
+    expect(mockPush).toHaveBeenCalledWith('/debug');
   });
 
   it('navigates to /gym when My Gym is pressed', async () => {
