@@ -75,7 +75,12 @@ async function storeProgram(program: Program) {
 }
 
 function workoutExercise(overrides: Partial<WorkoutExercise> & { exerciseId: string; name: string }): WorkoutExercise {
-  return { plannedSets: 3, plannedReps: 10, plannedWeight: 135, weight: 135, sets: [], ...overrides };
+  return { plannedSets: 3, plannedReps: 10, plannedWeight: 135, sets: [], cards: [], ...overrides };
+}
+
+/** `count` set cards at the same reps and weight. */
+function cards(count: number, reps: number | null, weight: number | null) {
+  return Array.from({ length: count }, () => ({ reps, weight }));
 }
 
 async function storeWorkout(workout: unknown) {
@@ -103,8 +108,33 @@ async function startDay(number: number) {
   });
 }
 
+/** Taps `reps` on set card `set` of an exercise. Picks the reps; logs nothing. */
+async function pickReps(reps: number, name: string, set: number) {
+  await fireEvent.press(screen.getByLabelText(`${reps} ${reps === 1 ? 'rep' : 'reps'} for ${name} set ${set}`));
+}
+
+async function complete(set: number, name: string) {
+  await fireEvent.press(screen.getByLabelText(`Complete set ${set} of ${name}`));
+}
+
+/** The number of the exercise's first set card: one more than its done cards. */
+function firstCardNumber(name: string): number {
+  return screen.queryAllByLabelText(new RegExp(`^Undo set \\d+ of ${name}$`)).length + 1;
+}
+
+/** Picks `reps` on the exercise's first set card and completes it. */
 async function logReps(reps: number, name: string) {
-  await fireEvent.press(screen.getByLabelText(`Log ${reps} reps of ${name}`));
+  const set = firstCardNumber(name);
+  await pickReps(reps, name, set);
+  await complete(set, name);
+}
+
+function weightOf(exerciseId: string, set: number) {
+  return screen.getByTestId(`workout-card-weight-${exerciseId}-${set}`);
+}
+
+function doneCard(exerciseId: string, set: number) {
+  return screen.getByTestId(`workout-done-${exerciseId}-${set}`);
 }
 
 describe('WorkoutScreen (/workout)', () => {
@@ -272,10 +302,18 @@ describe('WorkoutScreen (/workout)', () => {
           plannedSets: 4,
           plannedReps: 10,
           plannedWeight: 135,
-          weight: 135,
           sets: [],
+          cards: cards(4, 10, 135),
         },
-        { exerciseId: 'pull-up', name: 'Pull-Up', plannedSets: 2, plannedReps: null, plannedWeight: null, weight: null, sets: [] },
+        {
+          exerciseId: 'pull-up',
+          name: 'Pull-Up',
+          plannedSets: 2,
+          plannedReps: null,
+          plannedWeight: null,
+          sets: [],
+          cards: cards(2, null, null),
+        },
       ]);
     });
 
@@ -341,15 +379,21 @@ describe('WorkoutScreen (/workout)', () => {
   });
 
   describe('starting a workout', () => {
-    it("opens the first exercise with its plan and saves an unfinished workout holding the day's plan", async () => {
+    it("opens the first exercise with its plan and one card per set, and saves an unfinished workout holding the day's plan", async () => {
       await storeProgram(seededProgram());
       await renderPicker();
 
       await startDay(1);
 
       expect(screen.getByText('Plan: 3 sets · 10 reps · 135 lbs')).toBeOnTheScreen();
-      expect(screen.getByTestId('workout-weight-bench-press')).toHaveTextContent('135 lbs');
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('No sets logged yet.');
+      expect(screen.getByText('Set 1')).toBeOnTheScreen();
+      expect(screen.getByText('Set 2')).toBeOnTheScreen();
+      expect(screen.getByText('Set 3')).toBeOnTheScreen();
+      expect(screen.queryByText('Set 4')).not.toBeOnTheScreen();
+      for (const set of [1, 2, 3]) {
+        expect(weightOf('bench-press', set)).toHaveTextContent('135 lbs');
+        expect(screen.getByLabelText(`10 reps for Bench Press set ${set}`)).toBeSelected();
+      }
       const saved = await getCurrentWorkout();
       expect(saved?.dayNumber).toBe(1);
       expect(saved?.exercises).toEqual([
@@ -359,21 +403,35 @@ describe('WorkoutScreen (/workout)', () => {
           plannedSets: 3,
           plannedReps: 10,
           plannedWeight: 135,
-          weight: 135,
           sets: [],
+          cards: cards(3, 10, 135),
         },
-        { exerciseId: 'squat', name: 'Squat', plannedSets: 2, plannedReps: 5, plannedWeight: 225, weight: 225, sets: [] },
+        {
+          exerciseId: 'squat',
+          name: 'Squat',
+          plannedSets: 2,
+          plannedReps: 5,
+          plannedWeight: 225,
+          sets: [],
+          cards: cards(2, 5, 225),
+        },
       ]);
     });
 
-    it('shows dashes and No weight for an exercise whose plan has no reps or weight', async () => {
+    it('shows dashes, No weight, no reps picked and a disabled Complete for an exercise whose plan has no reps or weight', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
 
       await startDay(3);
 
       expect(screen.getByText('Plan: 4 sets · — reps · — lbs')).toBeOnTheScreen();
-      expect(screen.getByTestId('workout-weight-pull-up')).toHaveTextContent('No weight');
+      for (const set of [1, 2, 3, 4]) {
+        expect(weightOf('pull-up', set)).toHaveTextContent('No weight');
+        expect(screen.getByLabelText(`Complete set ${set} of Pull-Up`)).toBeDisabled();
+      }
+      for (const reps of [8, 9, 10, 11, 12]) {
+        expect(screen.getByLabelText(`${reps} reps for Pull-Up set 1`)).not.toBeSelected();
+      }
     });
   });
 
@@ -392,14 +450,17 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await logReps(10, 'Bench Press');
-      await logReps(10, 'Bench Press');
+      await complete(1, 'Bench Press');
+      await complete(2, 'Bench Press');
 
       expect(screen.getByTestId('workout-progress')).toHaveTextContent('Day 1 · 2 of 5 sets · 1 of 2 exercises done');
       expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('Done · 2 of 2 sets');
       expect(screen.getByTestId('workout-status-squat')).toHaveTextContent('0 of 3 sets');
-      expect(screen.getByLabelText('Log 10 reps of Bench Press')).toBeOnTheScreen();
-      expect(screen.queryByLabelText('Log 5 reps of Squat')).not.toBeOnTheScreen();
+      expect(doneCard('bench-press', 1)).toBeOnTheScreen();
+      expect(doneCard('bench-press', 2)).toBeOnTheScreen();
+      expect(screen.queryByLabelText(/^Complete set \d+ of Bench Press$/)).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('Add a set of Bench Press')).toBeOnTheScreen();
+      expect(screen.queryByLabelText('Complete set 1 of Squat')).not.toBeOnTheScreen();
     });
 
     it('opens a tapped exercise and closes the one that was open', async () => {
@@ -409,8 +470,8 @@ describe('WorkoutScreen (/workout)', () => {
 
       await fireEvent.press(screen.getByText('Squat'));
 
-      expect(screen.getByLabelText('Log 5 reps of Squat')).toBeOnTheScreen();
-      expect(screen.queryByLabelText('Log 10 reps of Bench Press')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('Complete set 1 of Squat')).toBeOnTheScreen();
+      expect(screen.queryByLabelText('Complete set 1 of Bench Press')).not.toBeOnTheScreen();
     });
 
     it('closes the open exercise when its row is tapped', async () => {
@@ -420,22 +481,41 @@ describe('WorkoutScreen (/workout)', () => {
 
       await fireEvent.press(screen.getByText('Bench Press'));
 
-      expect(screen.queryByLabelText('Log 10 reps of Bench Press')).not.toBeOnTheScreen();
-      expect(screen.queryByLabelText('Log 5 reps of Squat')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Complete set 1 of Bench Press')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Complete set 1 of Squat')).not.toBeOnTheScreen();
       expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('0 of 3 sets');
     });
   });
 
   describe('logging sets and reps', () => {
-    it('logs a set of the tapped reps at the current weight', async () => {
+    it('picking reps marks them on that card only and logs nothing', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
 
-      await logReps(10, 'Bench Press');
+      await pickReps(9, 'Bench Press', 1);
 
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('Sets: 10 × 135 lbs');
+      expect(screen.getByLabelText('9 reps for Bench Press set 1')).toBeSelected();
+      expect(screen.getByLabelText('10 reps for Bench Press set 1')).not.toBeSelected();
+      expect(screen.getByLabelText('10 reps for Bench Press set 2')).toBeSelected();
+      expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('0 of 3 sets');
+      expect(screen.queryByLabelText(/^Undo set/)).not.toBeOnTheScreen();
+      expect((await getCurrentWorkout())?.exercises[0].sets).toEqual([]);
+    });
+
+    it("Complete logs the card's reps and weight as a green done card, and the rest of the cards stay", async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+
+      await pickReps(9, 'Bench Press', 1);
+      await complete(1, 'Bench Press');
+
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 9 × 135 lbs');
       expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('1 of 3 sets');
+      expect(screen.queryByLabelText('Complete set 1 of Bench Press')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('Complete set 2 of Bench Press')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Complete set 3 of Bench Press')).toBeOnTheScreen();
     });
 
     it('offers the planned reps and two either side, with the planned reps marked', async () => {
@@ -444,91 +524,85 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
 
       for (const reps of [8, 9, 11, 12]) {
-        expect(screen.getByLabelText(`Log ${reps} reps of Bench Press`)).not.toBeSelected();
+        expect(screen.getByLabelText(`${reps} reps for Bench Press set 1`)).not.toBeSelected();
       }
-      expect(screen.getByLabelText('Log 10 reps of Bench Press')).toBeSelected();
-      expect(screen.queryByLabelText('Log 7 reps of Bench Press')).not.toBeOnTheScreen();
-      expect(screen.queryByLabelText('Log 13 reps of Bench Press')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('10 reps for Bench Press set 1')).toBeSelected();
+      expect(screen.queryByLabelText('7 reps for Bench Press set 1')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('13 reps for Bench Press set 1')).not.toBeOnTheScreen();
     });
 
     it('offers 1 to 5 reps when the plan is 2', async () => {
       await storeProgram(
-        seededProgram([{ exercises: [{ exerciseId: 'bench-press', sets: 3 }] }], [{ ...bench, reps: 2 }])
+        seededProgram([{ exercises: [{ exerciseId: 'bench-press', sets: 1 }] }], [{ ...bench, reps: 2 }])
       );
       await renderPicker();
       await startDay(1);
 
-      expect(screen.getByLabelText('Log 1 rep of Bench Press')).toBeOnTheScreen();
+      expect(screen.getByLabelText('1 rep for Bench Press set 1')).toBeOnTheScreen();
       for (const reps of [2, 3, 4, 5]) {
-        expect(screen.getByLabelText(`Log ${reps} reps of Bench Press`)).toBeOnTheScreen();
+        expect(screen.getByLabelText(`${reps} reps for Bench Press set 1`)).toBeOnTheScreen();
       }
-      expect(screen.getByLabelText('Log 2 reps of Bench Press')).toBeSelected();
-      expect(screen.queryByLabelText('Log 6 reps of Bench Press')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('2 reps for Bench Press set 1')).toBeSelected();
+      expect(screen.queryByLabelText('6 reps for Bench Press set 1')).not.toBeOnTheScreen();
     });
 
-    it('centres the rep buttons on 10 when the plan has no reps', async () => {
+    it('centres the rep buttons on 10 when the plan has no reps, and Complete works once reps are picked', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(3);
 
       for (const reps of [8, 9, 10, 11, 12]) {
-        expect(screen.getByLabelText(`Log ${reps} reps of Pull-Up`)).toBeOnTheScreen();
+        expect(screen.getByLabelText(`${reps} reps for Pull-Up set 1`)).toBeOnTheScreen();
       }
-      expect(screen.queryByLabelText('Log 7 reps of Pull-Up')).not.toBeOnTheScreen();
+      await pickReps(8, 'Pull-Up', 1);
+      expect(screen.getByLabelText('Complete set 1 of Pull-Up')).toBeEnabled();
+      await complete(1, 'Pull-Up');
+
+      expect(doneCard('pull-up', 1)).toHaveTextContent('Set 1 · 8 reps');
     });
 
-    it('logs past the planned sets, at whatever reps were tapped', async () => {
+    it('typed reps from Other become the card\'s reps, shown after the five and marked, without logging', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
 
-      await logReps(10, 'Bench Press');
-      await logReps(9, 'Bench Press');
-      await logReps(8, 'Bench Press');
-      await logReps(8, 'Bench Press');
+      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 1'), '15');
+      await fireEvent.press(screen.getByLabelText('Set reps for Bench Press set 1'));
 
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent(
-        'Sets: 10 × 135 lbs, 9 × 135 lbs, 8 × 135 lbs, 8 × 135 lbs'
-      );
-      expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('Done · 4 of 3 sets');
+      expect(screen.getByLabelText('15 reps for Bench Press set 1')).toBeSelected();
+      expect(screen.getByLabelText('10 reps for Bench Press set 1')).not.toBeSelected();
+      expect(screen.queryByLabelText('Reps for Bench Press set 1')).not.toBeOnTheScreen();
+      expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('0 of 3 sets');
+      await complete(1, 'Bench Press');
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 15 × 135 lbs');
     });
 
-    it('logs typed reps from Other and closes the field', async () => {
+    it("sets typed reps from the keyboard's Done key", async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press'));
-      await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press'), '15');
-      await fireEvent.press(screen.getByLabelText('Log typed reps of Bench Press'));
+      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 2'));
+      await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 2'), '6');
+      await fireEvent(screen.getByLabelText('Reps for Bench Press set 2'), 'submitEditing');
 
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('Sets: 15 × 135 lbs');
-      expect(screen.queryByLabelText('Reps for Bench Press')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('6 reps for Bench Press set 2')).toBeSelected();
+      expect(screen.queryByLabelText('Reps for Bench Press set 2')).not.toBeOnTheScreen();
     });
 
-    it("logs typed reps from the keyboard's Done key", async () => {
+    it('changes nothing and keeps the field open for typed reps of 0', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press'));
-      await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press'), '6');
-      await fireEvent(screen.getByLabelText('Reps for Bench Press'), 'submitEditing');
+      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 1'), '0');
+      await fireEvent.press(screen.getByLabelText('Set reps for Bench Press set 1'));
 
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('Sets: 6 × 135 lbs');
-    });
-
-    it('logs nothing and keeps the field open for typed reps of 0', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press'));
-      await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press'), '0');
-      await fireEvent.press(screen.getByLabelText('Log typed reps of Bench Press'));
-
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('No sets logged yet.');
-      expect(screen.getByLabelText('Reps for Bench Press')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Reps for Bench Press set 1')).toBeOnTheScreen();
+      expect(screen.getByLabelText('10 reps for Bench Press set 1')).toBeSelected();
+      expect(screen.queryByLabelText('0 reps for Bench Press set 1')).not.toBeOnTheScreen();
     });
 
     it('opens no text field until one is asked for', async () => {
@@ -536,49 +610,97 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      expect(screen.queryByLabelText('Reps for Bench Press')).not.toBeOnTheScreen();
-      expect(screen.queryByLabelText('Weight for Bench Press')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Reps for Bench Press set 1')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Weight for Bench Press set 1')).not.toBeOnTheScreen();
     });
 
-    it('Undo last set takes back only the last set', async () => {
+    it('completes cards out of order, numbering done cards in the order completed', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
-      expect(screen.queryByLabelText('Undo last set of Bench Press')).not.toBeOnTheScreen();
+
+      await pickReps(8, 'Bench Press', 2);
+      await complete(2, 'Bench Press');
+
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 8 × 135 lbs');
+      expect(screen.getByLabelText('10 reps for Bench Press set 2')).toBeSelected();
+      expect(screen.getByLabelText('10 reps for Bench Press set 3')).toBeSelected();
+      expect(screen.queryByLabelText('Complete set 4 of Bench Press')).not.toBeOnTheScreen();
+    });
+
+    it('Add set adds a card at the last set, and logs past the planned sets', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
 
       await logReps(10, 'Bench Press');
       await logReps(9, 'Bench Press');
-      await fireEvent.press(screen.getByLabelText('Undo last set of Bench Press'));
+      await logReps(8, 'Bench Press');
+      await fireEvent.press(screen.getByLabelText('Add a set of Bench Press'));
 
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('Sets: 10 × 135 lbs');
+      expect(screen.getByLabelText('8 reps for Bench Press set 4')).toBeSelected();
+      expect(weightOf('bench-press', 4)).toHaveTextContent('135 lbs');
+      await complete(4, 'Bench Press');
+      expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('Done · 4 of 3 sets');
+      expect(doneCard('bench-press', 4)).toHaveTextContent('Set 4 · 8 × 135 lbs');
+    });
+
+    it('Undo takes back any set and puts it back as the first card with its reps and weight', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+      await logReps(10, 'Bench Press');
+      await logReps(8, 'Bench Press');
+
+      await fireEvent.press(screen.getByLabelText('Undo set 1 of Bench Press'));
+
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 8 × 135 lbs');
+      expect(screen.queryByTestId('workout-done-bench-press-2')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('10 reps for Bench Press set 2')).toBeSelected();
+      expect(weightOf('bench-press', 2)).toHaveTextContent('135 lbs');
+      expect(screen.getByLabelText('Complete set 3 of Bench Press')).toBeOnTheScreen();
       expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('1 of 3 sets');
+      expect((await getCurrentWorkout())?.exercises[0].sets).toEqual([{ reps: 8, weight: 135 }]);
     });
   });
 
   describe('logging weight', () => {
-    it('steps the weight by 5 lbs and logs the next set at the new weight', async () => {
+    it("steps a card's weight by 5 lbs, carries it to the later cards, and completes at the new weight", async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('More weight for Bench Press'));
-      await fireEvent.press(screen.getByLabelText('More weight for Bench Press'));
-      await logReps(8, 'Bench Press');
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await complete(1, 'Bench Press');
 
-      expect(screen.getByTestId('workout-weight-bench-press')).toHaveTextContent('145 lbs');
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('Sets: 8 × 145 lbs');
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 10 × 145 lbs');
+      expect(weightOf('bench-press', 2)).toHaveTextContent('145 lbs');
+      expect(weightOf('bench-press', 3)).toHaveTextContent('145 lbs');
     });
 
-    it('keeps earlier sets at the weight they were logged at', async () => {
+    it('changes the later cards but not the earlier ones', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
 
-      await logReps(10, 'Bench Press');
-      await fireEvent.press(screen.getByLabelText('Less weight for Bench Press'));
-      await logReps(10, 'Bench Press');
+      await fireEvent.press(screen.getByLabelText('Less weight for Bench Press set 2'));
 
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('Sets: 10 × 135 lbs, 10 × 130 lbs');
+      expect(weightOf('bench-press', 1)).toHaveTextContent('135 lbs');
+      expect(weightOf('bench-press', 2)).toHaveTextContent('130 lbs');
+      expect(weightOf('bench-press', 3)).toHaveTextContent('130 lbs');
+    });
+
+    it('keeps logged sets at the weight they were completed at', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+      await complete(1, 'Bench Press');
+
+      await fireEvent.press(screen.getByLabelText('Less weight for Bench Press set 2'));
+
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 10 × 135 lbs');
+      expect(weightOf('bench-press', 2)).toHaveTextContent('130 lbs');
     });
 
     it('disables − with no weight, and + makes it 5 lbs', async () => {
@@ -586,22 +708,19 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(3);
 
-      expect(screen.getByLabelText('Less weight for Pull-Up')).toBeDisabled();
-      await fireEvent.press(screen.getByLabelText('More weight for Pull-Up'));
+      expect(screen.getByLabelText('Less weight for Pull-Up set 1')).toBeDisabled();
+      await fireEvent.press(screen.getByLabelText('More weight for Pull-Up set 1'));
 
-      expect(screen.getByTestId('workout-weight-pull-up')).toHaveTextContent('5 lbs');
-      expect(screen.getByLabelText('Less weight for Pull-Up')).toBeEnabled();
+      expect(weightOf('pull-up', 1)).toHaveTextContent('5 lbs');
     });
 
     it('disables − at 0 lbs', async () => {
-      await storeProgram(seededProgram([{ exercises: [{ exerciseId: 'bench-press', sets: 3 }] }], [{ ...bench, weight: 5 }]));
+      await storeProgram(seededProgram([{ exercises: [{ exerciseId: 'bench-press', sets: 1 }] }], [{ ...bench, weight: 0 }]));
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Less weight for Bench Press'));
-
-      expect(screen.getByTestId('workout-weight-bench-press')).toHaveTextContent('0 lbs');
-      expect(screen.getByLabelText('Less weight for Bench Press')).toBeDisabled();
+      expect(weightOf('bench-press', 1)).toHaveTextContent('0 lbs');
+      expect(screen.getByLabelText('Less weight for Bench Press set 1')).toBeDisabled();
     });
 
     it('sets a typed weight, reading a comma as a decimal point, and closes the field', async () => {
@@ -609,13 +728,13 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press'));
-      expect(screen.getByLabelText('Weight for Bench Press')).toHaveDisplayValue('135');
-      await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press'), '137,5');
-      await fireEvent.press(screen.getByLabelText('Set weight for Bench Press'));
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 1'));
+      expect(screen.getByLabelText('Weight for Bench Press set 1')).toHaveDisplayValue('135');
+      await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), '137,5');
+      await fireEvent.press(screen.getByLabelText('Set weight for Bench Press set 1'));
 
-      expect(screen.getByTestId('workout-weight-bench-press')).toHaveTextContent('137.5 lbs');
-      expect(screen.queryByLabelText('Weight for Bench Press')).not.toBeOnTheScreen();
+      expect(weightOf('bench-press', 1)).toHaveTextContent('137.5 lbs');
+      expect(screen.queryByLabelText('Weight for Bench Press set 1')).not.toBeOnTheScreen();
     });
 
     it('changes nothing and keeps the field open for a typed weight that is not a number', async () => {
@@ -623,26 +742,26 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press'));
-      await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press'), '-5');
-      await fireEvent.press(screen.getByLabelText('Set weight for Bench Press'));
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 1'));
+      await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), 'heavy');
+      await fireEvent.press(screen.getByLabelText('Set weight for Bench Press set 1'));
 
-      expect(screen.getByTestId('workout-weight-bench-press')).toHaveTextContent('135 lbs');
-      expect(screen.getByLabelText('Weight for Bench Press')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Weight for Bench Press set 1')).toBeOnTheScreen();
+      expect(weightOf('bench-press', 1)).toHaveTextContent('135 lbs');
     });
 
-    it('makes a cleared typed weight No weight, and later sets read as reps only', async () => {
+    it('makes a cleared typed weight No weight, and the completed set reads as reps only', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press'));
-      await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press'), '');
-      await fireEvent(screen.getByLabelText('Weight for Bench Press'), 'submitEditing');
-      await logReps(10, 'Bench Press');
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 1'));
+      await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), '');
+      await fireEvent.press(screen.getByLabelText('Set weight for Bench Press set 1'));
+      expect(weightOf('bench-press', 1)).toHaveTextContent('No weight');
+      await complete(1, 'Bench Press');
 
-      expect(screen.getByTestId('workout-weight-bench-press')).toHaveTextContent('No weight');
-      expect(screen.getByTestId('workout-sets-bench-press')).toHaveTextContent('Sets: 10 reps');
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 10 reps');
     });
   });
 
@@ -652,12 +771,25 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await logReps(10, 'Bench Press');
-      await fireEvent.press(screen.getByLabelText('More weight for Bench Press'));
+      await pickReps(9, 'Bench Press', 1);
+      await complete(1, 'Bench Press');
 
       const saved = await getCurrentWorkout();
-      expect(saved?.exercises[0].sets).toEqual([{ reps: 10, weight: 135 }]);
-      expect(saved?.exercises[0].weight).toBe(140);
+      expect(saved?.exercises[0].sets).toEqual([{ reps: 9, weight: 135 }]);
+      expect(saved?.exercises[0].cards).toEqual(cards(2, 10, 135));
+    });
+
+    it('saves reps and weight picked on a card before it is completed', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+
+      await pickReps(8, 'Bench Press', 1);
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+
+      const saved = await getCurrentWorkout();
+      expect(saved?.exercises[0].sets).toEqual([]);
+      expect(saved?.exercises[0].cards[0]).toEqual({ reps: 8, weight: 140 });
     });
 
     it('opens a saved unfinished workout instead of the day picker, on the first exercise not done', async () => {
@@ -681,8 +813,8 @@ describe('WorkoutScreen (/workout)', () => {
             plannedSets: 2,
             plannedReps: 5,
             plannedWeight: 225,
-            weight: 225,
             sets: [{ reps: 5, weight: 225 }],
+            cards: [{ reps: 4, weight: 230 }],
           }),
         ],
       } satisfies Workout);
@@ -691,8 +823,9 @@ describe('WorkoutScreen (/workout)', () => {
 
       expect(screen.queryByText('Pick a day')).not.toBeOnTheScreen();
       expect(screen.getByTestId('workout-progress')).toHaveTextContent('Day 1 · 4 of 5 sets · 1 of 2 exercises done');
-      expect(screen.getByLabelText('Log 5 reps of Squat')).toBeOnTheScreen();
-      expect(screen.getByTestId('workout-sets-squat')).toHaveTextContent('Sets: 5 × 225 lbs');
+      expect(doneCard('squat', 1)).toHaveTextContent('Set 1 · 5 × 225 lbs');
+      expect(screen.getByLabelText('4 reps for Squat set 2')).toBeSelected();
+      expect(weightOf('squat', 2)).toHaveTextContent('230 lbs');
     });
 
     it('keeps the plan it started with when the program has changed since', async () => {
@@ -702,13 +835,31 @@ describe('WorkoutScreen (/workout)', () => {
       await storeWorkout({
         dayNumber: 1,
         startedAt: '2026-02-01T09:00:00.000Z',
-        exercises: [workoutExercise({ exerciseId: 'bench-press', name: 'Bench Press' })],
+        exercises: [workoutExercise({ exerciseId: 'bench-press', name: 'Bench Press', cards: cards(3, 10, 135) })],
       } satisfies Workout);
 
       await renderWorkout();
 
       expect(screen.getByText('Plan: 3 sets · 10 reps · 135 lbs')).toBeOnTheScreen();
-      expect(screen.getByTestId('workout-weight-bench-press')).toHaveTextContent('135 lbs');
+      expect(weightOf('bench-press', 1)).toHaveTextContent('135 lbs');
+      expect(screen.queryByText('Set 4')).not.toBeOnTheScreen();
+    });
+
+    it('rebuilds the cards of a workout saved before set cards, instead of dropping it', async () => {
+      await storeProgram(seededProgram());
+      const { cards: _cards, ...old } = workoutExercise({
+        exerciseId: 'bench-press',
+        name: 'Bench Press',
+        sets: [{ reps: 10, weight: 135 }],
+      });
+      await storeWorkout({ dayNumber: 1, startedAt: '2026-02-01T09:00:00.000Z', exercises: [{ ...old, weight: 140 }] });
+
+      await renderWorkout();
+
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 10 × 135 lbs');
+      expect(weightOf('bench-press', 2)).toHaveTextContent('140 lbs');
+      expect(weightOf('bench-press', 3)).toHaveTextContent('140 lbs');
+      expect(screen.queryByText('Set 4')).not.toBeOnTheScreen();
     });
 
     it('shows the day picker when the saved unfinished workout is broken', async () => {
@@ -765,7 +916,7 @@ describe('WorkoutScreen (/workout)', () => {
       expect(await getCurrentWorkout()).toBeNull();
     });
 
-    it('ignores a rep tap made while the save is still being stored', async () => {
+    it('ignores a Complete tap made while the save is still being stored', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
@@ -805,7 +956,7 @@ describe('WorkoutScreen (/workout)', () => {
         // inside it would overlap the two scopes and leave React's act state
         // broken for every test after this one, so the tap waits for it.
         await new Promise((resolve) => setTimeout(resolve, 50));
-        await fireEvent.press(screen.getByLabelText('Log 10 reps of Bench Press'));
+        await fireEvent.press(screen.getByLabelText('Complete set 2 of Bench Press'));
         release();
         await saving;
 
