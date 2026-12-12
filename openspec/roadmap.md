@@ -39,4 +39,11 @@ Ideas that aren't ready to build:
 - Animate a bar moving up a tier, since the jump is abrupt.
 - Improve storage. Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
 - A real visual theme, replacing the placeholder in `src/constants/theme.ts`.
-- A debug-only button to clear saved data.
+- On My Gym, a way to see what each piece of equipment is, such as a question mark to tap or a long press that shows a short description. A picture of each piece later, but not yet.
+- Short descriptions of exercises, opened the same way as the equipment descriptions on My Gym. The exercise database has no descriptions today, so they need a source.
+- In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered. Today the coverage spec counts a group as covered only when an exercise works it directly.
+- Styling and ergonomics passes across the app. Do these together with the user at a computer, not as delegated work.
+- Debug tools on the home screen that can clear one kind of saved data at a time, such as calibration, the program or workouts, without wiping everything.
+- In the Program Builder's exercise picker, turn "Calibrated only" on by default. The spec has it off today.
+- In the Program Builder's exercise picker, make exercises already in the program easier to spot. Their cards carry a small "In program" badge today, which is easy to miss.
+- Rework how the workout tracker logs sets, so finished sets are clear at a glance. Each set to be done gets its own copy of the exercise card, with a Complete button at the bottom. Reps and weight on a card can be adjusted freely until Complete is tapped, and then the card turns green. Today a set is logged the moment a rep button is tapped, and only the last set can be taken back.
