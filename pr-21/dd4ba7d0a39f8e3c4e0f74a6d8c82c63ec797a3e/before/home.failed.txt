@@ -1,0 +1,8 @@
+expect(locator).toBeVisible() failed
+Locator: getByText('Debug tools', { exact: true })
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toBeVisible" getByText('Debug tools', { exact: true }) with timeout 5000ms
+  - waiting for getByText('Debug tools', { exact: true })
