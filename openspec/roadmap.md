@@ -46,4 +46,3 @@ Ideas that aren't ready to build:
 - Debug tools on the home screen that can clear one kind of saved data at a time, such as calibration, the program or workouts, without wiping everything.
 - In the Program Builder's exercise picker, turn "Calibrated only" on by default. The spec has it off today.
 - In the Program Builder's exercise picker, make exercises already in the program easier to spot. Their cards carry a small "In program" badge today, which is easy to miss.
-- Rework how the workout tracker logs sets, so finished sets are clear at a glance. Each set to be done gets its own copy of the exercise card, with a Complete button at the bottom. Reps and weight on a card can be adjusted freely until Complete is tapped, and then the card turns green. Today a set is logged the moment a rep button is tapped, and only the last set can be taken back.
