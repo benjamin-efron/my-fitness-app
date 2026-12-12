@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import WorkoutScreen from './index';
+import { weekStartOf } from '@/data/flexibleWeek';
 import type { Program, ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
 import type { Workout, WorkoutExercise } from '@/data/workout';
 import { getCurrentWorkout, getFinishedWorkouts } from '@/data/workoutStorage';
@@ -226,6 +227,116 @@ describe('WorkoutScreen (/workout)', () => {
 
       expect(screen.getByTestId('pick-day-total-1')).toHaveTextContent('1 set');
       expect(screen.getByText('Squat · 1 set')).toBeOnTheScreen();
+    });
+  });
+
+  describe("choosing from this week's days", () => {
+    /** A saved week, for the week `when` is in: this week unless told otherwise. */
+    async function storeWeek(week: Record<string, unknown>, when: Date = new Date()) {
+      await AsyncStorage.setItem(
+        'week',
+        JSON.stringify({ weekStart: weekStartOf(when), updatedAt: new Date().toISOString(), ...week })
+      );
+    }
+
+    const lightDays: ProgramDay[] = [
+      {
+        exercises: [
+          { exerciseId: 'bench-press', sets: 4 },
+          { exerciseId: 'pull-up', sets: 2 },
+        ],
+      },
+    ];
+
+    it("shows a light week's sessions instead of the program's days, and starts one with the week's sets", async () => {
+      await storeProgram(seededProgram());
+      await storeWeek({ kind: 'light', days: lightDays, sessions: 1 });
+
+      await renderPicker();
+
+      expect(screen.getByTestId('pick-day-week')).toHaveTextContent('Light week: 1 session');
+      expect(screen.getByTestId('pick-day-total-1')).toHaveTextContent('6 sets');
+      expect(screen.getByText('Bench Press · 4 sets')).toBeOnTheScreen();
+      expect(screen.getByText('Pull-Up · 2 sets')).toBeOnTheScreen();
+      expect(screen.queryByText('Squat · 2 sets')).not.toBeOnTheScreen();
+      expect(screen.queryByLabelText('Start Day 2')).not.toBeOnTheScreen();
+
+      await startDay(1);
+
+      const saved = await getCurrentWorkout();
+      expect(saved?.dayNumber).toBe(1);
+      expect(saved?.exercises).toEqual([
+        {
+          exerciseId: 'bench-press',
+          name: 'Bench Press',
+          plannedSets: 4,
+          plannedReps: 10,
+          plannedWeight: 135,
+          weight: 135,
+          sets: [],
+        },
+        { exerciseId: 'pull-up', name: 'Pull-Up', plannedSets: 2, plannedReps: null, plannedWeight: null, weight: null, sets: [] },
+      ]);
+    });
+
+    it("shows a big week's days with a line naming its muscle groups", async () => {
+      await storeProgram(seededProgram());
+      await storeWeek({
+        kind: 'big',
+        days: [
+          {
+            exercises: [
+              { exerciseId: 'bench-press', sets: 4 },
+              { exerciseId: 'squat', sets: 2 },
+            ],
+          },
+          { exercises: [] },
+          { exercises: [{ exerciseId: 'pull-up', sets: 4 }] },
+        ],
+        pushedGroups: ['chest'],
+      });
+
+      await renderPicker();
+
+      expect(screen.getByTestId('pick-day-week')).toHaveTextContent('Big week: Chest');
+      expect(screen.getByTestId('pick-day-total-1')).toHaveTextContent('6 sets');
+      expect(screen.getByText('Bench Press · 4 sets')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Start Day 2')).toBeDisabled();
+    });
+
+    it('shows the program days when the saved week is from an earlier week', async () => {
+      await storeProgram(seededProgram());
+      const lastWeek = new Date();
+      lastWeek.setDate(lastWeek.getDate() - 7);
+      await storeWeek({ kind: 'light', days: lightDays, sessions: 1 }, lastWeek);
+
+      await renderPicker();
+
+      expect(screen.queryByTestId('pick-day-week')).not.toBeOnTheScreen();
+      expect(screen.getByTestId('pick-day-total-1')).toHaveTextContent('5 sets');
+      expect(screen.getByLabelText('Start Day 3')).toBeOnTheScreen();
+    });
+
+    it("shows the program days when none of the saved week's exercises is in the program any more", async () => {
+      await storeProgram(seededProgram());
+      await storeWeek({ kind: 'light', days: [{ exercises: [{ exerciseId: 'retired-lift', sets: 3 }] }], sessions: 1 });
+
+      await renderPicker();
+
+      expect(screen.queryByTestId('pick-day-week')).not.toBeOnTheScreen();
+      expect(screen.getByText('Bench Press · 3 sets')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Start Day 3')).toBeOnTheScreen();
+    });
+
+    it('still asks to split a program with no days, even with a week saved', async () => {
+      await storeProgram(seededProgram([]));
+      await storeWeek({ kind: 'light', days: lightDays, sessions: 1 });
+
+      await render(<WorkoutScreen />);
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('Plan days')).toBeOnTheScreen();
+      });
     });
   });
 

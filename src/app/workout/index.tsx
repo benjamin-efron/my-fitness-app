@@ -4,10 +4,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { WorkoutExerciseLogger } from '@/components/WorkoutExerciseLogger';
 import { colors, typography } from '@/constants/theme';
+import { currentTime } from '@/data/clock';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
+import { weekLine } from '@/data/flexibleWeek';
+import type { WeekAdjustment } from '@/data/flexibleWeek';
 import { getProgram } from '@/data/programStorage';
-import type { Program } from '@/data/programStorage';
+import type { Program, ProgramDay } from '@/data/programStorage';
 import {
   countSets,
   firstUnfinishedExerciseId,
@@ -20,6 +23,7 @@ import {
   workoutProgress,
 } from '@/data/workout';
 import type { FinishedWorkout, Workout } from '@/data/workout';
+import { getWeek } from '@/data/weekStorage';
 import { discardCurrentWorkout, finishWorkout, getCurrentWorkout, saveCurrentWorkout } from '@/data/workoutStorage';
 
 /** The stored program, or `null` when there is none or it can't be read, so broken saved data can't crash this screen. */
@@ -36,6 +40,7 @@ async function readProgram(): Promise<Program | null> {
  * states, so Back always goes home:
  *
  * - With no unfinished workout, it asks which of the program's days to do,
+ *   or this week's days when a light or big week is saved (see `/week`),
  *   or points to the Program Builder or the Day Plan when there are no days
  *   to pick.
  * - Starting a day copies its plan into a new unfinished workout, saved at
@@ -51,6 +56,7 @@ export default function WorkoutScreen() {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
   const [loaded, setLoaded] = useState(false);
   const [program, setProgram] = useState<Program | null>(null);
+  const [week, setWeek] = useState<WeekAdjustment | null>(null);
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [saved, setSaved] = useState<FinishedWorkout | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -67,11 +73,12 @@ export default function WorkoutScreen() {
       let cancelled = false;
 
       async function load() {
-        const [current, stored] = await Promise.all([getCurrentWorkout(), readProgram()]);
+        const [current, stored, thisWeek] = await Promise.all([getCurrentWorkout(), readProgram(), getWeek(currentTime())]);
         if (cancelled) {
           return;
         }
         setProgram(stored);
+        setWeek(thisWeek);
         setWorkout(current);
         setOpenId(current ? firstUnfinishedExerciseId(current) : null);
         setLoaded(true);
@@ -87,18 +94,30 @@ export default function WorkoutScreen() {
 
   const exercisesById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises]);
   const hasKnownExercise = program ? program.exercises.some((target) => exercisesById.has(target.exerciseId)) : false;
-  // Each day's exercises that are in the exercise database, as the picker lists them.
-  const pickDays = useMemo(
-    () =>
-      (program?.days ?? []).map((day) =>
+  // Each day's exercises that are in the exercise database and the weekly
+  // targets, as the picker lists them and a started workout holds them.
+  const listDays = useCallback(
+    (days: ProgramDay[]) => {
+      const targets = new Set((program?.exercises ?? []).map((target) => target.exerciseId));
+      return days.map((day) =>
         day.exercises.flatMap((entry) => {
           const exercise = exercisesById.get(entry.exerciseId);
-          return exercise ? [{ exerciseId: entry.exerciseId, name: exercise.name, sets: entry.sets }] : [];
+          return exercise && targets.has(entry.exerciseId)
+            ? [{ exerciseId: entry.exerciseId, name: exercise.name, sets: entry.sets }]
+            : [];
         })
-      ),
+      );
+    },
     [program, exercisesById]
   );
-  const isSplit = pickDays.some((entries) => entries.length > 0);
+  const programDays = useMemo(() => listDays(program?.days ?? []), [listDays, program]);
+  const isSplit = programDays.some((entries) => entries.length > 0);
+  // This week's light or big week, when one is saved and still has something
+  // in the program to do; otherwise the program's own days.
+  const weekDays = useMemo(() => (week ? listDays(week.days) : null), [listDays, week]);
+  const usesWeek = isSplit && weekDays !== null && weekDays.some((entries) => entries.length > 0);
+  const pickDays = usesWeek && weekDays ? weekDays : programDays;
+  const sourceDays: ProgramDay[] = usesWeek && week ? week.days : (program?.days ?? []);
 
   /** Shows a changed workout and saves it. Saves are queued in order, so nothing waits for them. */
   function apply(next: Workout) {
@@ -115,7 +134,7 @@ export default function WorkoutScreen() {
     if (!program) {
       return;
     }
-    const next = startWorkout(program, dayIndex, exercisesById, new Date().toISOString());
+    const next = startWorkout({ ...program, days: sourceDays }, dayIndex, exercisesById, new Date().toISOString());
     if (next.exercises.length === 0) {
       return;
     }
@@ -362,6 +381,11 @@ export default function WorkoutScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Pick a day</Text>
+      {usesWeek && week && (
+        <Text style={styles.weekLine} testID="pick-day-week">
+          {weekLine(week)}
+        </Text>
+      )}
       {pickDays.map((entries, index) => {
         const number = index + 1;
         const empty = entries.length === 0;
@@ -412,6 +436,11 @@ const styles = StyleSheet.create({
   title: {
     ...typography.cardTitle,
     color: colors.text,
+  },
+  weekLine: {
+    ...typography.label,
+    color: colors.text,
+    fontWeight: '600',
   },
   progress: {
     ...typography.label,

@@ -15,7 +15,7 @@ Out of scope, and constraining future changes until a change says otherwise:
 
 ### Requirement: Home screen entry to History
 
-The home screen (`/`) SHALL show a "History" link, directly below "Start workout" and above the Exercise Calibration, Program Builder and My Gym links, that navigates to `/history`.
+The home screen (`/`) SHALL show a "History" link, directly below "Start workout" and above the This week, Exercise Calibration, Program Builder and My Gym links, that navigates to `/history`.
 
 #### Scenario: Opening History
 
@@ -25,7 +25,7 @@ The home screen (`/`) SHALL show a "History" link, directly below "Start workout
 #### Scenario: Where the link sits
 
 - **WHEN** the home screen is shown
-- **THEN** its links read "Start workout", "History", "Start Exercise Calibration", "Program Builder" and "My Gym", in that order
+- **THEN** its links read "Start workout", "History", "This week", "Start Exercise Calibration", "Program Builder" and "My Gym", in that order
 
 ### Requirement: Reading finished workouts
 

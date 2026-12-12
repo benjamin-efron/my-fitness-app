@@ -183,3 +183,27 @@ export const gymSampleData: Record<string, unknown> = {
   ...sampleData,
   gym,
 };
+
+/**
+ * The split program with every weekly target on its days (Romanian Deadlift's
+ * third set placed on Day 2), so the days hold the usual 18 sets a light week
+ * trims from. Light and big weeks start from the days, not the weekly targets.
+ */
+const weekProgram: Program = {
+  ...splitProgram,
+  days: splitProgram.days.map((day) => ({
+    exercises: day.exercises.map((entry) =>
+      entry.exerciseId === 'romanian_deadlift' ? { ...entry, sets: 3 } : entry
+    ),
+  })),
+};
+
+/**
+ * That program with nothing logged this week, for planning a light or big
+ * week. Screens using it fix the clock at `historyNow`, a Thursday, so
+ * "this week" is the week of December 7.
+ */
+export const weekSampleData: Record<string, unknown> = {
+  ...splitSampleData,
+  program: weekProgram,
+};
