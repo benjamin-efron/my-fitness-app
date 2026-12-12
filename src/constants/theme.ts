@@ -40,6 +40,8 @@ export const colors = {
     background: '#D1FADF',
     text: '#067647',
   },
+  /** Actions that delete saved data for good, such as the debug tools' Clear. */
+  danger: '#B42318',
   /** A logged set on the workout screen. */
   done: {
     background: '#D1FADF',

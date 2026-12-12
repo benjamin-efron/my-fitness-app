@@ -5,6 +5,7 @@ import type { Program } from './programStorage';
 import { toFinishedWorkout } from './workout';
 import type { Workout } from './workout';
 import {
+  clearFinishedWorkouts,
   discardCurrentWorkout,
   finishWorkout,
   getCurrentWorkout,
@@ -283,5 +284,16 @@ describe('finished workouts', () => {
     await AsyncStorage.setItem('workouts', 'oops');
 
     expect(await getFinishedWorkouts()).toEqual([]);
+  });
+
+  it('clears every finished workout and leaves the unfinished one', async () => {
+    await finishWorkout(workout);
+    await saveCurrentWorkout(workout);
+
+    await clearFinishedWorkouts();
+
+    expect(await getFinishedWorkouts()).toEqual([]);
+    expect(await AsyncStorage.getItem('workouts')).toBeNull();
+    expect(await getCurrentWorkout()).toEqual(workout);
   });
 });
