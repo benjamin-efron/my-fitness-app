@@ -46,6 +46,7 @@ async function renderDebug() {
 }
 
 afterEach(async () => {
+  jest.restoreAllMocks();
   await AsyncStorage.clear();
 });
 
@@ -157,6 +158,42 @@ describe('DebugScreen', () => {
       expect(screen.getByText("Couldn't clear that. Try again.")).toBeOnTheScreen();
     });
     expect(within(row('Calibration')).getByText('2 exercises calibrated')).toBeOnTheScreen();
-    multiRemove.mockRestore();
+    expect(multiRemove).toHaveBeenCalled();
+  });
+
+  it('opens no question when a Clear with nothing saved is tapped', async () => {
+    await renderDebug();
+
+    await fireEvent.press(clearButton('My Gym'));
+
+    expect(screen.queryByRole('button', { name: 'Yes, clear' })).toBeNull();
+  });
+
+  it('says when what is saved cannot be read, instead of staying on Checking', async () => {
+    jest.spyOn(AsyncStorage, 'getAllKeys').mockRejectedValueOnce(new Error('storage unavailable'));
+
+    await render(<DebugScreen />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Couldn't read what's saved. Go back and open this screen again.")).toBeOnTheScreen();
+    });
+  });
+
+  it('leaves the buttons usable when reading again after a clear fails', async () => {
+    await storeCalibrationsAndProgram();
+    await renderDebug();
+    // The clear's own key lookup works; the read afterwards fails.
+    jest
+      .spyOn(AsyncStorage, 'getAllKeys')
+      .mockImplementationOnce(async () => ['calibration:bench', 'calibration:row', 'program'])
+      .mockRejectedValueOnce(new Error('storage unavailable'));
+
+    await fireEvent.press(clearButton('Calibration'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear' }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Couldn't read what's saved. Go back and open this screen again.")).toBeOnTheScreen();
+    });
+    expect(screen.getByRole('button', { name: 'Clear everything' })).toBeEnabled();
   });
 });

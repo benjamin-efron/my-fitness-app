@@ -176,6 +176,31 @@ describe('summarizeSavedData', () => {
     expect(summary.gym).toBe("Saved, but can't be read");
   });
 
+  it("counts only calibrations that can be read, and says how many can't be", async () => {
+    await AsyncStorage.multiSet([
+      ['calibration:bench', JSON.stringify(calibration('bench'))],
+      ['calibration:row', JSON.stringify(calibration('row'))],
+      ['calibration:squat', '{not json'],
+    ]);
+
+    expect((await summarizeSavedData(now)).calibration).toBe("2 exercises calibrated, 1 can't be read");
+  });
+
+  it("says calibration is saved but can't be read when no calibration can be", async () => {
+    await AsyncStorage.multiSet([
+      ['calibration:squat', '{not json'],
+      ['calibration:row', JSON.stringify({ notes: 'no exercise id' })],
+    ]);
+
+    expect((await summarizeSavedData(now)).calibration).toBe("Saved, but can't be read");
+  });
+
+  it('says a week key holding text that is not JSON is not in use', async () => {
+    await AsyncStorage.setItem('week', '{not json');
+
+    expect((await summarizeSavedData(now)).week).toBe('Saved, but not in use this week');
+  });
+
   it("says a program saved without a list of exercises can't be read", async () => {
     await AsyncStorage.setItem('program', JSON.stringify({ updatedAt: '2026-12-01T00:00:00.000Z' }));
 
