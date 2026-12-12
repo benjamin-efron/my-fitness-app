@@ -209,3 +209,15 @@ export const weekSampleData: Record<string, unknown> = {
   ...splitSampleData,
   program: weekProgram,
 };
+
+/**
+ * Something saved for every kind the debug tools clear except this week:
+ * history, calibrations, the split program, a gym and an unfinished workout.
+ */
+export const debugSampleData: Record<string, unknown> = {
+  ...historySampleData,
+  ...coverageSampleData,
+  program: splitProgram,
+  gym,
+  currentWorkout: workoutInProgress,
+};

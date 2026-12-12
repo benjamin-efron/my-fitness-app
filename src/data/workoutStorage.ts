@@ -40,6 +40,11 @@ export function getFinishedWorkouts(): Promise<FinishedWorkout[]> {
   return inOrder(readFinished);
 }
 
+/** Removes every finished workout. The unfinished one, if any, stays. */
+export function clearFinishedWorkouts(): Promise<void> {
+  return inOrder(() => AsyncStorage.removeItem(FINISHED_KEY));
+}
+
 /**
  * Stamps the workout with the time it finished, drops its set cards, adds
  * it to the end of the finished workouts, and clears the unfinished one.

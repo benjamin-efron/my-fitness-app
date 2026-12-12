@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   coverageSampleData,
+  debugSampleData,
   gymSampleData,
   historyNow,
   historySampleData,
@@ -39,6 +40,7 @@ const screens: Screen[] = [
       await expect(page.getByText('Start workout')).toBeVisible();
       await expect(page.getByText('Program Builder')).toBeVisible();
       await expect(page.getByText('My Gym', { exact: true })).toBeVisible();
+      await expect(page.getByText('Debug tools', { exact: true })).toBeVisible();
     },
   },
   {
@@ -450,6 +452,43 @@ const screens: Screen[] = [
       await expect(page.getByTestId('pick-day-week')).toHaveText('Light week: 2 sessions');
       await expect(page.getByRole('button', { name: 'Start Day 2' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Start Day 3' })).toBeHidden();
+    },
+  },
+  {
+    name: 'debug',
+    path: '/',
+    data: debugSampleData,
+    now: historyNow,
+    steps: async (page) => {
+      await page.getByText('Debug tools', { exact: true }).click();
+      await expect(page.getByText('4 exercises calibrated')).toBeVisible();
+      await expect(page.getByText('6 finished workouts')).toBeVisible();
+      await expect(page.getByText('Day 1, not finished')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Clear This week' })).toBeDisabled();
+    },
+  },
+  {
+    name: 'debug-asking',
+    path: '/debug',
+    data: debugSampleData,
+    now: historyNow,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Clear Calibration' }).click();
+      await expect(page.getByText("Clear every calibration? This can't be undone.")).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Yes, clear' })).toBeVisible();
+    },
+  },
+  {
+    name: 'debug-cleared',
+    path: '/debug',
+    data: debugSampleData,
+    now: historyNow,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Clear Calibration' }).click();
+      await page.getByRole('button', { name: 'Yes, clear' }).click();
+      await expect(page.getByText('Cleared every calibration.')).toBeVisible();
+      await expect(page.getByTestId('debug-row-Calibration')).toContainText('Nothing saved');
+      await expect(page.getByTestId('debug-row-Program')).toContainText('4 exercises on 3 days');
     },
   },
 ];
