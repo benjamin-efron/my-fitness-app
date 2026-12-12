@@ -1,7 +1,7 @@
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import type { Gym } from '@/data/gym';
 import type { Program } from '@/data/programStorage';
-import type { FinishedWorkout, Workout, WorkoutExercise } from '@/data/workout';
+import type { FinishedWorkout, LoggedExercise, Workout } from '@/data/workout';
 
 /** Saved data to start the app with, by storage key. Typed, so it can't drift from what the app really saves. */
 
@@ -92,12 +92,12 @@ const workoutInProgress: Workout = {
       plannedSets: 3,
       plannedReps: 9,
       plannedWeight: 135,
-      weight: 140,
       sets: [
         { reps: 9, weight: 135 },
         { reps: 9, weight: 135 },
         { reps: 8, weight: 140 },
       ],
+      cards: [],
     },
     {
       exerciseId: 'barbell_back_squat',
@@ -105,8 +105,11 @@ const workoutInProgress: Workout = {
       plannedSets: 3,
       plannedReps: 10,
       plannedWeight: 185,
-      weight: 185,
       sets: [{ reps: 10, weight: 185 }],
+      cards: [
+        { reps: 10, weight: 185 },
+        { reps: 10, weight: 185 },
+      ],
     },
   ],
 };
@@ -124,20 +127,19 @@ function done(
   plannedSets: number,
   weight: number | null,
   reps: number[]
-): WorkoutExercise {
+): LoggedExercise {
   return {
     exerciseId,
     name,
     plannedSets,
     plannedReps: reps[0] ?? 10,
     plannedWeight: weight,
-    weight,
     sets: reps.map((count) => ({ reps: count, weight })),
   };
 }
 
 /** A finished workout of one of the split program's days, done at 18:00 UTC on `date`, which is the same day in the Americas and Europe. */
-function finishedOn(date: string, dayNumber: number, exercises: WorkoutExercise[]): FinishedWorkout {
+function finishedOn(date: string, dayNumber: number, exercises: LoggedExercise[]): FinishedWorkout {
   return { dayNumber, startedAt: `${date}T18:00:00.000Z`, finishedAt: `${date}T19:00:00.000Z`, exercises };
 }
 

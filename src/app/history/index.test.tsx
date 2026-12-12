@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import HistoryScreen from './index';
-import type { FinishedWorkout, WorkoutExercise } from '@/data/workout';
+import type { FinishedWorkout, LoggedExercise } from '@/data/workout';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -56,14 +56,13 @@ function local(month: number, day: number, hour = 18, minute = 0, year = 2026): 
 
 type Logged = { exerciseId: string; sets: number; plannedSets?: number };
 
-function exercise({ exerciseId, sets, plannedSets = 3 }: Logged): WorkoutExercise {
+function exercise({ exerciseId, sets, plannedSets = 3 }: Logged): LoggedExercise {
   return {
     exerciseId,
     name: NAMES[exerciseId] ?? exerciseId,
     plannedSets,
     plannedReps: 10,
     plannedWeight: 100,
-    weight: 100,
     sets: Array.from({ length: sets }, () => ({ reps: 10, weight: 100 })),
   };
 }

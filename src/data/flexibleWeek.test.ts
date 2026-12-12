@@ -178,7 +178,6 @@ describe('loggedThisWeek', () => {
         plannedSets: 3,
         plannedReps: 10,
         plannedWeight: 100,
-        weight: 100,
         sets: Array.from({ length: count }, () => ({ reps: 10, weight: 100 })),
       })),
     };

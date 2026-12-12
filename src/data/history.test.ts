@@ -11,7 +11,7 @@ import {
   weekTitle,
 } from './history';
 import type { HistoryGap, HistoryWeek } from './history';
-import type { FinishedWorkout, WorkoutExercise } from './workout';
+import type { FinishedWorkout, LoggedExercise } from './workout';
 
 /**
  * Every date here is built in the local time zone, as the screen reads them,
@@ -26,14 +26,13 @@ const NOW = local(2026, 12, 10, 12);
 
 type Logged = { exerciseId: string; name?: string; plannedSets?: number; sets: number };
 
-function exercise({ exerciseId, name = exerciseId, plannedSets = 3, sets }: Logged): WorkoutExercise {
+function exercise({ exerciseId, name = exerciseId, plannedSets = 3, sets }: Logged): LoggedExercise {
   return {
     exerciseId,
     name,
     plannedSets,
     plannedReps: 10,
     plannedWeight: 100,
-    weight: 100,
     sets: Array.from({ length: sets }, () => ({ reps: 10, weight: 100 })),
   };
 }

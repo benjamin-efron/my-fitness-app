@@ -3,101 +3,211 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
 import {
+  cardRepOptions,
   formatPlan,
-  formatSets,
+  formatSet,
   formatWeight,
   parseTypedReps,
   parseTypedWeight,
-  repOptions,
   steppedWeight,
 } from '@/data/workout';
-import type { WorkoutExercise } from '@/data/workout';
+import type { SetCard, WorkoutExercise } from '@/data/workout';
 
 type Props = {
   exercise: WorkoutExercise;
-  /** Logs one set of `reps` at the exercise's current weight. */
-  onLogSet: (reps: number) => void;
-  onUndo: () => void;
-  onWeightChange: (weight: number | null) => void;
+  /** Picks the reps of a set card. Logs nothing. */
+  onCardReps: (cardIndex: number, reps: number) => void;
+  /** Sets the weight of a set card and the cards after it. */
+  onCardWeight: (cardIndex: number, weight: number | null) => void;
+  /** Logs a set card at its reps and weight. */
+  onComplete: (cardIndex: number) => void;
+  /** Takes back a logged set, putting it back as the first set card. */
+  onUndo: (setIndex: number) => void;
+  onAddSet: () => void;
 };
 
+type TypingKind = 'weight' | 'reps';
+type Typing = { kind: TypingKind; cardIndex: number };
+
 /**
- * The open exercise on the workout screen: its plan, the sets logged so
- * far, the weight the next set is logged at, and a button for each likely
- * rep count. One tap on a rep count logs a set, so a whole exercise is
- * logged without the keyboard. "Type" and "Other" open a number field for
- * the rare value the buttons don't offer; nothing else opens the keyboard.
+ * The open exercise on the workout screen: its plan, a green done card for
+ * each logged set, and a set card for each set still to do. A set card holds
+ * its own weight and reps, which can be changed freely; nothing is logged
+ * until its Complete is tapped. Any done card can be taken back.
+ *
+ * Picking reps or stepping the weight is a tap. "Type" and "Other" open a
+ * number field for the rare value the buttons don't offer; nothing else
+ * opens the keyboard. One field is open at a time, and completing, undoing
+ * or adding a set closes it, since the card it was for may have moved.
  *
  * The screen mounts one of these per open exercise, so a half-typed value
  * is dropped when another exercise is opened.
  */
-export function WorkoutExerciseLogger({ exercise, onLogSet, onUndo, onWeightChange }: Props) {
-  const [typing, setTyping] = useState<'weight' | 'reps' | null>(null);
+export function WorkoutExerciseLogger({ exercise, onCardReps, onCardWeight, onComplete, onUndo, onAddSet }: Props) {
+  const [typing, setTyping] = useState<Typing | null>(null);
   const [text, setText] = useState('');
-  const { exerciseId, name, weight, plannedReps, sets } = exercise;
-  const canLower = weight !== null && weight > 0;
+  const { exerciseId, name, plannedReps, sets, cards } = exercise;
 
-  function openTyping(kind: 'weight' | 'reps') {
+  function openTyping(kind: TypingKind, cardIndex: number) {
+    const weight = cards[cardIndex]?.weight ?? null;
     setText(kind === 'weight' && weight !== null ? String(weight) : '');
-    setTyping(kind);
+    setTyping({ kind, cardIndex });
   }
 
-  function commitWeight() {
-    const typed = parseTypedWeight(text);
-    if (!typed.valid) {
+  function commitTyped() {
+    if (!typing) {
       return;
     }
-    onWeightChange(typed.weight);
+    if (typing.kind === 'weight') {
+      const typed = parseTypedWeight(text);
+      if (!typed.valid) {
+        return;
+      }
+      onCardWeight(typing.cardIndex, typed.weight);
+    } else {
+      const reps = parseTypedReps(text);
+      if (reps === null) {
+        return;
+      }
+      onCardReps(typing.cardIndex, reps);
+    }
     setTyping(null);
   }
 
-  function commitReps() {
-    const reps = parseTypedReps(text);
-    if (reps === null) {
-      return;
-    }
-    onLogSet(reps);
+  function closeTypingThen(action: () => void) {
     setTyping(null);
+    action();
   }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.muted}>{formatPlan(exercise)}</Text>
+
+      {sets.map((set, setIndex) => {
+        const number = setIndex + 1;
+        return (
+          <View key={`done-${setIndex}`} style={styles.doneCard}>
+            <Text style={styles.doneText} testID={`workout-done-${exerciseId}-${number}`}>
+              {`Set ${number} · ${formatSet(set)}`}
+            </Text>
+            <Pressable
+              onPress={() => closeTypingThen(() => onUndo(setIndex))}
+              accessibilityRole="button"
+              accessibilityLabel={`Undo set ${number} of ${name}`}
+              style={styles.undoButton}
+              hitSlop={6}
+            >
+              <Text style={styles.undoText}>Undo</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+
+      {cards.map((card, cardIndex) => (
+        <SetCardView
+          key={`card-${cardIndex}`}
+          card={card}
+          number={sets.length + cardIndex + 1}
+          name={name}
+          exerciseId={exerciseId}
+          plannedReps={plannedReps}
+          typing={typing?.cardIndex === cardIndex ? typing.kind : null}
+          text={text}
+          onChangeText={setText}
+          onOpenTyping={(kind) => openTyping(kind, cardIndex)}
+          onCommitTyped={commitTyped}
+          onReps={(reps) => onCardReps(cardIndex, reps)}
+          onWeight={(weight) => onCardWeight(cardIndex, weight)}
+          onComplete={() => closeTypingThen(() => onComplete(cardIndex))}
+        />
+      ))}
+
+      <Pressable
+        onPress={() => closeTypingThen(onAddSet)}
+        accessibilityRole="button"
+        accessibilityLabel={`Add a set of ${name}`}
+        style={styles.addButton}
+        hitSlop={6}
+      >
+        <Text style={styles.smallButtonText}>Add set</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+type SetCardProps = {
+  card: SetCard;
+  /** "Set N": counts on from the logged sets. */
+  number: number;
+  name: string;
+  exerciseId: string;
+  plannedReps: number | null;
+  /** Which field is open on this card, if any. */
+  typing: TypingKind | null;
+  text: string;
+  onChangeText: (text: string) => void;
+  onOpenTyping: (kind: TypingKind) => void;
+  onCommitTyped: () => void;
+  onReps: (reps: number) => void;
+  onWeight: (weight: number | null) => void;
+  onComplete: () => void;
+};
+
+/** One set still to do: its weight, its reps and a Complete button. */
+function SetCardView({
+  card,
+  number,
+  name,
+  exerciseId,
+  plannedReps,
+  typing,
+  text,
+  onChangeText,
+  onOpenTyping,
+  onCommitTyped,
+  onReps,
+  onWeight,
+  onComplete,
+}: SetCardProps) {
+  const { weight, reps } = card;
+  const canLower = weight !== null && weight > 0;
+  const canComplete = reps !== null;
+  const which = `${name} set ${number}`;
 
   // As in the weekly target form, returnKeyType gives each number pad its
   // own Done toolbar, which submits the field.
   return (
-    <View style={styles.container}>
-      <Text style={styles.muted}>{formatPlan(exercise)}</Text>
-      <Text style={styles.sets} testID={`workout-sets-${exerciseId}`}>
-        {sets.length === 0 ? 'No sets logged yet.' : `Sets: ${formatSets(sets)}`}
-      </Text>
+    <View style={styles.setCard} testID={`workout-card-${exerciseId}-${number}`}>
+      <Text style={styles.setTitle}>{`Set ${number}`}</Text>
 
-      <Text style={styles.label}>Weight</Text>
       <View style={styles.row}>
         <Pressable
-          onPress={() => onWeightChange(steppedWeight(weight, -1))}
+          onPress={() => onWeight(steppedWeight(weight, -1))}
           disabled={!canLower}
           accessibilityRole="button"
-          accessibilityLabel={`Less weight for ${name}`}
+          accessibilityLabel={`Less weight for ${which}`}
           accessibilityState={{ disabled: !canLower }}
           style={[styles.stepButton, !canLower && styles.disabled]}
           hitSlop={6}
         >
           <Text style={styles.stepText}>−</Text>
         </Pressable>
-        <Text style={styles.weight} testID={`workout-weight-${exerciseId}`}>
+        <Text style={styles.weight} testID={`workout-card-weight-${exerciseId}-${number}`}>
           {formatWeight(weight)}
         </Text>
         <Pressable
-          onPress={() => onWeightChange(steppedWeight(weight, 1))}
+          onPress={() => onWeight(steppedWeight(weight, 1))}
           accessibilityRole="button"
-          accessibilityLabel={`More weight for ${name}`}
+          accessibilityLabel={`More weight for ${which}`}
           style={styles.stepButton}
           hitSlop={6}
         >
           <Text style={styles.stepText}>+</Text>
         </Pressable>
         <Pressable
-          onPress={() => openTyping('weight')}
+          onPress={() => onOpenTyping('weight')}
           accessibilityRole="button"
-          accessibilityLabel={`Type weight for ${name}`}
+          accessibilityLabel={`Type weight for ${which}`}
           style={styles.smallButton}
           hitSlop={6}
         >
@@ -109,19 +219,19 @@ export function WorkoutExerciseLogger({ exercise, onLogSet, onUndo, onWeightChan
           <TextInput
             style={styles.input}
             value={text}
-            onChangeText={setText}
-            onSubmitEditing={commitWeight}
+            onChangeText={onChangeText}
+            onSubmitEditing={onCommitTyped}
             keyboardType="decimal-pad"
             returnKeyType="done"
             autoFocus
             placeholder="No weight"
             placeholderTextColor={colors.textMuted}
-            accessibilityLabel={`Weight for ${name}`}
+            accessibilityLabel={`Weight for ${which}`}
           />
           <Pressable
-            onPress={commitWeight}
+            onPress={onCommitTyped}
             accessibilityRole="button"
-            accessibilityLabel={`Set weight for ${name}`}
+            accessibilityLabel={`Set weight for ${which}`}
             style={styles.smallButton}
             hitSlop={6}
           >
@@ -130,27 +240,26 @@ export function WorkoutExerciseLogger({ exercise, onLogSet, onUndo, onWeightChan
         </View>
       )}
 
-      <Text style={styles.label}>Tap the reps you did</Text>
       <View style={styles.repRow}>
-        {repOptions(plannedReps).map((reps) => {
-          const isPlanned = reps === plannedReps;
+        {cardRepOptions(plannedReps, reps).map((option) => {
+          const picked = option === reps;
           return (
             <Pressable
-              key={reps}
-              onPress={() => onLogSet(reps)}
+              key={option}
+              onPress={() => onReps(option)}
               accessibilityRole="button"
-              accessibilityLabel={`Log ${reps} ${reps === 1 ? 'rep' : 'reps'} of ${name}`}
-              accessibilityState={{ selected: isPlanned }}
-              style={[styles.repButton, isPlanned && styles.repButtonPlanned]}
+              accessibilityLabel={`${option} ${option === 1 ? 'rep' : 'reps'} for ${which}`}
+              accessibilityState={{ selected: picked }}
+              style={[styles.repButton, picked && styles.repButtonPicked]}
             >
-              <Text style={[styles.repText, isPlanned && styles.repTextPlanned]}>{reps}</Text>
+              <Text style={[styles.repText, picked && styles.repTextPicked]}>{option}</Text>
             </Pressable>
           );
         })}
         <Pressable
-          onPress={() => openTyping('reps')}
+          onPress={() => onOpenTyping('reps')}
           accessibilityRole="button"
-          accessibilityLabel={`Type reps for ${name}`}
+          accessibilityLabel={`Type reps for ${which}`}
           style={[styles.repButton, styles.otherButton]}
         >
           <Text style={styles.smallButtonText}>Other</Text>
@@ -161,60 +270,88 @@ export function WorkoutExerciseLogger({ exercise, onLogSet, onUndo, onWeightChan
           <TextInput
             style={styles.input}
             value={text}
-            onChangeText={setText}
-            onSubmitEditing={commitReps}
+            onChangeText={onChangeText}
+            onSubmitEditing={onCommitTyped}
             keyboardType="number-pad"
             returnKeyType="done"
             autoFocus
             placeholder="Reps"
             placeholderTextColor={colors.textMuted}
-            accessibilityLabel={`Reps for ${name}`}
+            accessibilityLabel={`Reps for ${which}`}
           />
           <Pressable
-            onPress={commitReps}
+            onPress={onCommitTyped}
             accessibilityRole="button"
-            accessibilityLabel={`Log typed reps of ${name}`}
+            accessibilityLabel={`Set reps for ${which}`}
             style={styles.smallButton}
             hitSlop={6}
           >
-            <Text style={styles.smallButtonText}>Log</Text>
+            <Text style={styles.smallButtonText}>Set</Text>
           </Pressable>
         </View>
       )}
 
-      {sets.length > 0 && (
-        <Pressable
-          onPress={onUndo}
-          accessibilityRole="button"
-          accessibilityLabel={`Undo last set of ${name}`}
-          style={styles.undoButton}
-          hitSlop={6}
-        >
-          <Text style={styles.smallButtonText}>Undo last set</Text>
-        </Pressable>
-      )}
+      <Pressable
+        onPress={onComplete}
+        disabled={!canComplete}
+        accessibilityRole="button"
+        accessibilityLabel={`Complete set ${number} of ${name}`}
+        accessibilityState={{ disabled: !canComplete }}
+        style={[styles.completeButton, !canComplete && styles.disabled]}
+      >
+        <Text style={styles.completeText}>Complete</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: 8,
+    gap: 10,
     paddingTop: 4,
   },
   muted: {
     ...typography.label,
     color: colors.textMuted,
   },
-  sets: {
-    ...typography.label,
-    color: colors.text,
+  doneCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    backgroundColor: colors.done.background,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
-  label: {
+  doneText: {
+    ...typography.label,
+    color: colors.done.text,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  undoButton: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  undoText: {
+    ...typography.label,
+    color: colors.done.text,
+    fontWeight: '600',
+  },
+  setCard: {
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.filterChip.background,
+    borderRadius: 10,
+    padding: 12,
+  },
+  setTitle: {
     ...typography.label,
     color: colors.text,
     fontWeight: '600',
-    marginTop: 4,
   },
   row: {
     flexDirection: 'row',
@@ -277,7 +414,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.filterChip.background,
     paddingHorizontal: 8,
   },
-  repButtonPlanned: {
+  repButtonPicked: {
     backgroundColor: colors.filterChip.backgroundSelected,
   },
   repText: {
@@ -285,13 +422,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.filterChip.text,
   },
-  repTextPlanned: {
+  repTextPicked: {
     color: colors.filterChip.textSelected,
   },
   otherButton: {
     paddingHorizontal: 12,
   },
-  undoButton: {
+  completeButton: {
+    alignItems: 'center',
+    backgroundColor: colors.done.text,
+    borderRadius: 10,
+    paddingVertical: 12,
+  },
+  completeText: {
+    ...typography.label,
+    color: colors.cardBackground,
+    fontWeight: '600',
+  },
+  addButton: {
     alignSelf: 'flex-start',
     backgroundColor: colors.filterChip.background,
     borderRadius: 10,

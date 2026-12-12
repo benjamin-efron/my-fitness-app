@@ -98,7 +98,6 @@ function finished(startedAt: Date, logged: [string, number][]): FinishedWorkout 
       plannedSets: sets,
       plannedReps: 10,
       plannedWeight: 100,
-      weight: 100,
       sets: Array.from({ length: sets }, () => ({ reps: 10, weight: 100 })),
     })),
   };
