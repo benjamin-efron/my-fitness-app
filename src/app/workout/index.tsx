@@ -17,9 +17,11 @@ import {
   formatSets,
   isExerciseDone,
   startWorkout,
-  withLastSetRemoved,
-  withSetLogged,
-  withWeight,
+  withCardAdded,
+  withCardCompleted,
+  withCardReps,
+  withCardWeight,
+  withSetUndone,
   workoutProgress,
 } from '@/data/workout';
 import type { FinishedWorkout, Workout } from '@/data/workout';
@@ -250,9 +252,11 @@ export default function WorkoutScreen() {
                 <WorkoutExerciseLogger
                   key={exerciseId}
                   exercise={exercise}
-                  onLogSet={(reps) => apply(withSetLogged(workout, exerciseId, reps))}
-                  onUndo={() => apply(withLastSetRemoved(workout, exerciseId))}
-                  onWeightChange={(weight) => apply(withWeight(workout, exerciseId, weight))}
+                  onCardReps={(cardIndex, reps) => apply(withCardReps(workout, exerciseId, cardIndex, reps))}
+                  onCardWeight={(cardIndex, weight) => apply(withCardWeight(workout, exerciseId, cardIndex, weight))}
+                  onComplete={(cardIndex) => apply(withCardCompleted(workout, exerciseId, cardIndex))}
+                  onUndo={(setIndex) => apply(withSetUndone(workout, exerciseId, setIndex))}
+                  onAddSet={() => apply(withCardAdded(workout, exerciseId))}
                 />
               )}
             </View>

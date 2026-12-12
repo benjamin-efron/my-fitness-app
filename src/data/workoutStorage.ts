@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { FinishedWorkout, LoggedSet, Workout, WorkoutExercise } from './workout';
+import { plannedCards, toFinishedWorkout } from './workout';
+import type { FinishedWorkout, LoggedExercise, LoggedSet, SetCard, Workout, WorkoutExercise } from './workout';
 
 const CURRENT_KEY = 'currentWorkout';
 const FINISHED_KEY = 'workouts';
@@ -26,7 +27,7 @@ export function saveCurrentWorkout(workout: Workout): Promise<void> {
 
 /** The unfinished workout, or `null` when there is none or what's saved doesn't fit. */
 export function getCurrentWorkout(): Promise<Workout | null> {
-  return inOrder(async () => readWorkout(parse(await AsyncStorage.getItem(CURRENT_KEY))));
+  return inOrder(async () => readCurrentWorkout(parse(await AsyncStorage.getItem(CURRENT_KEY))));
 }
 
 /** Throws the unfinished workout away without saving it. */
@@ -40,12 +41,13 @@ export function getFinishedWorkouts(): Promise<FinishedWorkout[]> {
 }
 
 /**
- * Stamps the workout with the time it finished, adds it to the end of the
- * finished workouts, and clears the unfinished one. Returns what was saved.
+ * Stamps the workout with the time it finished, drops its set cards, adds
+ * it to the end of the finished workouts, and clears the unfinished one.
+ * Returns what was saved.
  */
 export function finishWorkout(workout: Workout): Promise<FinishedWorkout> {
   return inOrder(async () => {
-    const finished: FinishedWorkout = { ...workout, finishedAt: new Date().toISOString() };
+    const finished = toFinishedWorkout(workout, new Date().toISOString());
     const list = await readFinished();
     await AsyncStorage.setItem(FINISHED_KEY, JSON.stringify([...list, finished]));
     await AsyncStorage.removeItem(CURRENT_KEY);
@@ -59,7 +61,7 @@ async function readFinished(): Promise<FinishedWorkout[]> {
     return [];
   }
   return stored.flatMap((entry: unknown): FinishedWorkout[] => {
-    const workout = readWorkout(entry);
+    const workout = readWorkout(entry, readLoggedExercise);
     const finishedAt = isRecord(entry) ? entry.finishedAt : undefined;
     return workout && typeof finishedAt === 'string' ? [{ ...workout, finishedAt }] : [];
   });
@@ -100,33 +102,67 @@ function readSet(value: unknown): LoggedSet | null {
   return { reps, weight };
 }
 
-function readExercise(value: unknown): WorkoutExercise | null {
+function readCard(value: unknown): SetCard | null {
   if (!isRecord(value)) {
     return null;
   }
-  const { exerciseId, name, plannedSets, plannedReps, plannedWeight, weight, sets } = value;
+  const { reps, weight } = value;
+  const picked = reps === null ? null : isWholeNumber(reps, 1) ? reps : undefined;
+  if (picked === undefined || !isOptionalNumber(weight)) {
+    return null;
+  }
+  return { reps: picked, weight };
+}
+
+/** An exercise as a finished workout keeps it. Other fields, such as set cards or an old `weight`, are ignored. */
+function readLoggedExercise(value: unknown): LoggedExercise | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const { exerciseId, name, plannedSets, plannedReps, plannedWeight, sets } = value;
   if (typeof exerciseId !== 'string' || typeof name !== 'string' || !isWholeNumber(plannedSets, 0)) {
     return null;
   }
-  if (!isOptionalNumber(plannedReps) || !isOptionalNumber(plannedWeight) || !isOptionalNumber(weight)) {
+  if (!isOptionalNumber(plannedReps) || !isOptionalNumber(plannedWeight)) {
     return null;
   }
-  if (!Array.isArray(sets)) {
+  const readSets = readList(sets, readSet);
+  if (readSets === null) {
     return null;
   }
-  const readSets = sets.map(readSet);
-  if (readSets.some((set) => set === null)) {
+  return { exerciseId, name, plannedSets, plannedReps, plannedWeight, sets: readSets };
+}
+
+/**
+ * An exercise of the unfinished workout, with its set cards. One saved
+ * before set cards existed has no `cards` at all: rather than losing its
+ * logged sets, it gets a card for each planned set not yet logged, at the
+ * planned reps and the weight it had saved for the next set.
+ */
+function readCurrentExercise(value: unknown): WorkoutExercise | null {
+  const logged = readLoggedExercise(value);
+  if (!logged || !isRecord(value)) {
     return null;
   }
-  return {
-    exerciseId,
-    name,
-    plannedSets,
-    plannedReps,
-    plannedWeight,
-    weight,
-    sets: readSets.filter((set): set is LoggedSet => set !== null),
-  };
+  if (!('cards' in value)) {
+    const oldWeight = isOptionalNumber(value.weight) ? value.weight : logged.plannedWeight;
+    return { ...logged, cards: plannedCards(logged, oldWeight) };
+  }
+  const cards = readList(value.cards, readCard);
+  return cards === null ? null : { ...logged, cards };
+}
+
+/** Every entry read by `read`, or `null` when it isn't a list or any entry doesn't fit. */
+function readList<T>(value: unknown, read: (entry: unknown) => T | null): T[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const entries = value.map(read);
+  return entries.some((entry) => entry === null) ? null : entries.filter((entry): entry is T => entry !== null);
+}
+
+function readCurrentWorkout(value: unknown): Workout | null {
+  return readWorkout(value, readCurrentExercise);
 }
 
 /**
@@ -135,7 +171,10 @@ function readExercise(value: unknown): WorkoutExercise | null {
  * exercises, reads as `null`, so an old or broken save starts fresh rather
  * than crashing a screen.
  */
-function readWorkout(value: unknown): Workout | null {
+function readWorkout<E>(
+  value: unknown,
+  readExercise: (entry: unknown) => E | null
+): { dayNumber: number; startedAt: string; exercises: E[] } | null {
   if (!isRecord(value)) {
     return null;
   }
@@ -143,16 +182,9 @@ function readWorkout(value: unknown): Workout | null {
   if (!isWholeNumber(dayNumber, 1) || typeof startedAt !== 'string') {
     return null;
   }
-  if (!Array.isArray(exercises) || exercises.length === 0) {
+  const readExercises = readList(exercises, readExercise);
+  if (readExercises === null || readExercises.length === 0) {
     return null;
   }
-  const readExercises = exercises.map(readExercise);
-  if (readExercises.some((exercise) => exercise === null)) {
-    return null;
-  }
-  return {
-    dayNumber,
-    startedAt,
-    exercises: readExercises.filter((exercise): exercise is WorkoutExercise => exercise !== null),
-  };
+  return { dayNumber, startedAt, exercises: readExercises };
 }

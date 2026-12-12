@@ -259,11 +259,23 @@ const screens: Screen[] = [
     data: splitSampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Start Day 1' }).click();
-      await page.getByRole('button', { name: 'Log 9 reps of Barbell Bench Press' }).click();
-      await page.getByRole('button', { name: 'Log 9 reps of Barbell Bench Press' }).click();
-      await page.getByRole('button', { name: 'More weight for Barbell Bench Press' }).click();
-      await page.getByRole('button', { name: 'Log 8 reps of Barbell Bench Press' }).click();
+      await page.getByRole('button', { name: 'Complete set 1 of Barbell Bench Press' }).click();
+      await page.getByRole('button', { name: 'Complete set 2 of Barbell Bench Press' }).click();
+      await page.getByRole('button', { name: 'More weight for Barbell Bench Press set 3' }).click();
+      await page.getByRole('button', { name: '8 reps for Barbell Bench Press set 3' }).click();
+      await page.getByRole('button', { name: 'Complete set 3 of Barbell Bench Press' }).click();
       await expect(page.getByTestId('workout-status-barbell_bench_press')).toHaveText('Done · 3 of 3 sets');
+    },
+  },
+  {
+    name: 'workout-set-cards',
+    path: '/workout',
+    data: splitSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Start Day 1' }).click();
+      await page.getByRole('button', { name: 'Complete set 1 of Barbell Bench Press' }).click();
+      await expect(page.getByTestId('workout-done-barbell_bench_press-1')).toHaveText('Set 1 · 9 × 135 lbs');
+      await expect(page.getByRole('button', { name: 'Complete set 2 of Barbell Bench Press' })).toBeVisible();
     },
   },
   {
@@ -272,8 +284,8 @@ const screens: Screen[] = [
     data: splitSampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Start Day 1' }).click();
-      await page.getByRole('button', { name: 'Type weight for Barbell Bench Press' }).click();
-      await expect(page.getByLabel('Weight for Barbell Bench Press', { exact: true })).toHaveValue('135');
+      await page.getByRole('button', { name: 'Type weight for Barbell Bench Press set 1' }).click();
+      await expect(page.getByLabel('Weight for Barbell Bench Press set 1', { exact: true })).toHaveValue('135');
     },
   },
   {
@@ -282,7 +294,7 @@ const screens: Screen[] = [
     data: workoutSampleData,
     steps: async (page) => {
       await expect(page.getByTestId('workout-progress')).toHaveText('Day 1 · 4 of 6 sets · 1 of 2 exercises done');
-      await expect(page.getByRole('button', { name: 'Log 10 reps of Barbell Back Squat' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Complete set 2 of Barbell Back Squat' })).toBeVisible();
     },
   },
   {

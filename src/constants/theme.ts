@@ -40,6 +40,11 @@ export const colors = {
     background: '#D1FADF',
     text: '#067647',
   },
+  /** A logged set on the workout screen. */
+  done: {
+    background: '#D1FADF',
+    text: '#067647',
+  },
   filterChip: {
     background: '#E5E5EA',
     backgroundSelected: '#1C1C1E',
