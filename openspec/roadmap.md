@@ -40,3 +40,7 @@ Ideas that aren't ready to build:
 - Improve storage. Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
 - A real visual theme, replacing the placeholder in `src/constants/theme.ts`.
 - A debug-only button to clear saved data.
+- On My Gym, a way to see what each piece of equipment is, such as a question mark to tap or a long press that shows a short description. A picture of each piece later, but not yet.
+- Short descriptions of exercises, opened the same way as the equipment descriptions on My Gym. The exercise database has no descriptions today, so they need a source.
+- In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered. Today the coverage spec counts a group as covered only when an exercise works it directly.
+- Styling and ergonomics passes across the app. Do these together with the user at a computer, not as delegated work.
