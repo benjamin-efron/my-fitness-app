@@ -7,7 +7,7 @@ Records what equipment the user has, so the exercise lists offer only what can a
 Out of scope, and constraining future changes until a change says otherwise:
 
 - One gym only. No named gyms or switching between places.
-- No equipment details: no weight ranges, counts or attachments.
+- No details of the user's own equipment: no weight ranges, counts or attachments. The descriptions say what each kind of equipment is in general.
 - No swapping or flagging program exercises the gym can't do. The gym only narrows what the two exercise lists offer.
 - The Equipment filter stays transient; only the gym is saved.
 

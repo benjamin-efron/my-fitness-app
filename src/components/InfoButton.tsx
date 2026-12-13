@@ -22,7 +22,6 @@ export function InfoButton({ name, open, onPress }: Props) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`About ${name}`}
-      accessibilityState={{ expanded: open }}
       aria-expanded={open}
       hitSlop={10}
       style={[styles.button, open && styles.buttonOpen]}

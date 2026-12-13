@@ -202,7 +202,7 @@ describe('MyGymScreen (/gym)', () => {
       await renderGym();
 
       for (const name of ROWS) {
-        expect(about(name)).not.toBeExpanded();
+        expect(about(name)).toBeCollapsed();
       }
       expect(screen.queryByText(SMITH)).not.toBeOnTheScreen();
       expect(screen.queryByText(BARBELL)).not.toBeOnTheScreen();
@@ -221,7 +221,7 @@ describe('MyGymScreen (/gym)', () => {
       await fireEvent.press(about('Smith machine'));
 
       expect(screen.queryByText(SMITH)).not.toBeOnTheScreen();
-      expect(about('Smith machine')).not.toBeExpanded();
+      expect(about('Smith machine')).toBeCollapsed();
       expect(tickedRows()).toEqual([]);
     });
 
@@ -237,6 +237,7 @@ describe('MyGymScreen (/gym)', () => {
       await fireEvent(row('Barbell'), 'longPress');
 
       expect(screen.queryByText(BARBELL)).not.toBeOnTheScreen();
+      expect(about('Barbell')).toBeCollapsed();
       expect(row('Barbell')).not.toBeChecked();
     });
 
