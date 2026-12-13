@@ -370,6 +370,15 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'gym-description',
+    path: '/gym',
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'About Smith machine', exact: true }).click();
+      await expect(page.getByText(/only moves straight up and down/)).toBeVisible();
+      await expect(page.getByRole('checkbox', { name: 'Smith machine', exact: true })).not.toBeChecked();
+    },
+  },
+  {
     name: 'gym-saved',
     path: '/gym',
     data: gymSampleData,
