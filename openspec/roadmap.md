@@ -22,7 +22,7 @@ A personal strength training app for one person, on iOS, with everything stored 
 - **Using it mid-workout should take almost no effort.** Prefer a tap over typing, sensible defaults over questions, and few screens.
 - **Every finished flow starts from the home screen.** Once a feature can be used, the home screen links to it.
 
-Built so far: exercise calibration with muscle group coverage, the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in, the workout tracker, history, My Gym, flexible weeks, and debug tools.
+Built so far: exercise calibration with muscle group coverage, the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in, the workout tracker, history, My Gym with equipment descriptions, flexible weeks, and debug tools.
 
 Nothing is numbered next. Ideas are under Later.
 
@@ -39,8 +39,8 @@ Ideas that aren't ready to build:
 - Animate a bar moving up a tier, since the jump is abrupt.
 - Improve storage. Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
 - A real visual theme, replacing the placeholder in `src/constants/theme.ts`.
-- On My Gym, a way to see what each piece of equipment is, such as a question mark to tap or a long press that shows a short description. A picture of each piece later, but not yet.
-- Short descriptions of exercises, opened the same way as the equipment descriptions on My Gym. The exercise database has no descriptions today, so they need a source.
+- On My Gym, a picture of each piece of equipment beside its description.
+- Short descriptions of exercises, opened the same way as the equipment descriptions on My Gym (the shared `InfoButton`). The exercise database has no descriptions today, so they need a source.
 - In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered. Today the coverage spec counts a group as covered only when an exercise works it directly.
 - Styling and ergonomics passes across the app. Do these together with the user at a computer, not as delegated work.
 - In the Program Builder's exercise picker, turn "Calibrated only" on by default. The spec has it off today.

@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { equipmentDescription } from '@/data/equipmentDescriptions';
+
 import MyGymScreen from './index';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -34,6 +36,17 @@ jest.mock('@/data/exercises', () => ({
     { id: 'h', name: 'H', primaryMuscles: ['quads'], secondaryMuscles: [], equipment: ['dumbbell'] },
   ],
 }));
+
+// Equipment ids that act as if they had no description, so a row without
+// one can be tested while the real descriptions are used everywhere else.
+const mockUndescribed = new Set<string>();
+
+jest.mock('@/data/equipmentDescriptions', () => {
+  const actual = jest.requireActual('@/data/equipmentDescriptions');
+  return {
+    equipmentDescription: (id: string) => (mockUndescribed.has(id) ? undefined : actual.equipmentDescription(id)),
+  };
+});
 
 const ROWS = ['Barbell', 'Dumbbell', 'EZ bar', 'Machine', 'Smith machine'];
 const NOT_SET_UP = 'Not set up yet, so exercise lists show every exercise.';
@@ -69,6 +82,7 @@ describe('MyGymScreen (/gym)', () => {
     mockReplace.mockClear();
     mockCanGoBack.mockReset();
     mockCanGoBack.mockReturnValue(true);
+    mockUndescribed.clear();
   });
 
   it('shows a row for each kind of equipment alphabetically, leaving out and naming what needs no gear', async () => {
@@ -171,5 +185,94 @@ describe('MyGymScreen (/gym)', () => {
     await view.unmount();
 
     expect(await AsyncStorage.getItem('gym')).toBeNull();
+  });
+
+  describe('equipment descriptions', () => {
+    const about = (name: string) => screen.getByRole('button', { name: `About ${name}` });
+    const SMITH = equipmentDescription('smith_machine') as string;
+    const BARBELL = equipmentDescription('barbell') as string;
+
+    it('has the real descriptions to show', () => {
+      expect(SMITH).toMatch(/\S/);
+      expect(BARBELL).toMatch(/\S/);
+      expect(SMITH).not.toEqual(BARBELL);
+    });
+
+    it('gives every row a closed ? button and shows no description at first', async () => {
+      await renderGym();
+
+      for (const name of ROWS) {
+        expect(about(name)).not.toBeExpanded();
+      }
+      expect(screen.queryByText(SMITH)).not.toBeOnTheScreen();
+      expect(screen.queryByText(BARBELL)).not.toBeOnTheScreen();
+    });
+
+    it('shows a row\'s description when its ? is tapped, and hides it on a second tap, without ticking', async () => {
+      await renderGym();
+
+      await fireEvent.press(about('Smith machine'));
+
+      expect(screen.getByText(SMITH)).toBeOnTheScreen();
+      expect(about('Smith machine')).toBeExpanded();
+      expect(screen.queryByText(BARBELL)).not.toBeOnTheScreen();
+      expect(tickedRows()).toEqual([]);
+
+      await fireEvent.press(about('Smith machine'));
+
+      expect(screen.queryByText(SMITH)).not.toBeOnTheScreen();
+      expect(about('Smith machine')).not.toBeExpanded();
+      expect(tickedRows()).toEqual([]);
+    });
+
+    it('shows a row\'s description on a long press of the row, and hides it on another, without ticking', async () => {
+      await renderGym();
+
+      await fireEvent(row('Barbell'), 'longPress');
+
+      expect(screen.getByText(BARBELL)).toBeOnTheScreen();
+      expect(about('Barbell')).toBeExpanded();
+      expect(row('Barbell')).not.toBeChecked();
+
+      await fireEvent(row('Barbell'), 'longPress');
+
+      expect(screen.queryByText(BARBELL)).not.toBeOnTheScreen();
+      expect(row('Barbell')).not.toBeChecked();
+    });
+
+    it('keeps each row\'s description open on its own, and leaves it open while ticking', async () => {
+      await renderGym();
+
+      await fireEvent.press(about('Smith machine'));
+      await fireEvent.press(about('Barbell'));
+      await fireEvent.press(row('Smith machine'));
+
+      expect(screen.getByText(SMITH)).toBeOnTheScreen();
+      expect(screen.getByText(BARBELL)).toBeOnTheScreen();
+      expect(tickedRows()).toEqual(['Smith machine']);
+    });
+
+    it('shows no ? button, and nothing on a long press, for equipment without a description', async () => {
+      mockUndescribed.add('ez_bar');
+      await renderGym();
+
+      expect(screen.queryByRole('button', { name: 'About EZ bar' })).not.toBeOnTheScreen();
+      expect(about('Barbell')).toBeOnTheScreen();
+
+      await fireEvent(row('EZ bar'), 'longPress');
+
+      expect(screen.queryAllByRole('button', { expanded: true })).toEqual([]);
+      expect(row('EZ bar')).not.toBeChecked();
+    });
+
+    it('saves only the ticks, not which descriptions were open', async () => {
+      await renderGym();
+
+      await fireEvent.press(about('Dumbbell'));
+      await fireEvent.press(row('Dumbbell'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
+
+      expect(await storedGym()).toEqual({ equipment: ['dumbbell'], updatedAt: expect.any(String) });
+    });
   });
 });

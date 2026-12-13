@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { InfoButton } from '@/components/InfoButton';
 import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
+import { equipmentDescription } from '@/data/equipmentDescriptions';
 import { toggleInSet } from '@/data/exerciseFilters';
 import { getGymEquipmentOptions } from '@/data/exerciseOptions';
 import { loadExercises } from '@/data/exercises';
@@ -20,7 +22,8 @@ const ALWAYS_INCLUDED_TEXT = `Always included: ${ALWAYS_AVAILABLE_EQUIPMENT.map(
  * every gym has. Ticks are saved only by "Save my gym", because saving is
  * what sets a gym up: a gym with nothing ticked is a real choice, and
  * leaving without saving changes nothing. Once saved, the exercise lists
- * offer "My gym only" (see `openspec/specs/my-gym/spec.md`).
+ * offer "My gym only" (see `openspec/specs/my-gym/spec.md`). Each row's
+ * "?", or a long press on the row, shows a short description under it.
  */
 export default function MyGymScreen() {
   const [options] = useState<string[]>(() => getGymEquipmentOptions(loadExercises()));
@@ -28,6 +31,8 @@ export default function MyGymScreen() {
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
   const [setUp, setSetUp] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Rows whose description is showing. Not saved: every visit starts with them closed.
+  const [described, setDescribed] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -106,20 +111,29 @@ export default function MyGymScreen() {
         {options.map((option, index) => {
           const checked = current.has(option);
           const name = displayName(option);
+          const description = equipmentDescription(option);
+          const open = description !== undefined && described.has(option);
+          const toggleDescription = () => setDescribed((previous) => toggleInSet(previous, option));
           return (
-            <Pressable
-              key={option}
-              onPress={() => setTicked((previous) => (previous ? toggleInSet(previous, option) : previous))}
-              accessibilityRole="checkbox"
-              accessibilityLabel={name}
-              aria-checked={checked}
-              style={[styles.row, index > 0 && styles.rowDivider]}
-            >
-              <Text style={styles.rowText}>{name}</Text>
-              <View style={[styles.box, checked && styles.boxChecked]}>
-                {checked && <Text style={styles.tick}>✓</Text>}
+            <View key={option} style={index > 0 ? styles.rowDivider : undefined}>
+              <View style={styles.row}>
+                <Pressable
+                  onPress={() => setTicked((previous) => (previous ? toggleInSet(previous, option) : previous))}
+                  onLongPress={description === undefined ? undefined : toggleDescription}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={name}
+                  aria-checked={checked}
+                  style={styles.rowTick}
+                >
+                  <Text style={styles.rowText}>{name}</Text>
+                  <View style={[styles.box, checked && styles.boxChecked]}>
+                    {checked && <Text style={styles.tick}>✓</Text>}
+                  </View>
+                </Pressable>
+                {description !== undefined && <InfoButton name={name} open={open} onPress={toggleDescription} />}
               </View>
-            </Pressable>
+              {open && <Text style={styles.description}>{description}</Text>}
+            </View>
           );
         })}
       </View>
@@ -177,8 +191,19 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 14,
+  },
+  rowTick: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 14,
+  },
+  description: {
+    ...typography.label,
+    color: colors.textMuted,
+    paddingBottom: 14,
   },
   rowDivider: {
     borderTopWidth: StyleSheet.hairlineWidth,
