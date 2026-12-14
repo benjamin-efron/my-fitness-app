@@ -8,6 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 CHECKS = {
+    # Lists the app's screens for the next check, so a link to a missing screen fails it.
+    # Git ignores that list, so without this it's out of date, or missing on GitHub.
+    "Screen list": "npx expo customize tsconfig.json",
     "Types": "npx tsc --noEmit",
     "Lint": "npm run lint",
     "Tests": "npm test -- --silent",
