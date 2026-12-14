@@ -1,17 +1,27 @@
 # Roadmap
 
-What we want the app to become. `openspec/specs/` describes what it does today; where the two differ, the roadmap is the direction.
+What the user wants and the app doesn't do yet. Agents build from this while the user is away, so it's only for intentions that are ready to build:
 
-Bugs aren't listed here. They're tracked as GitHub issues labelled `bug`.
+- What the app does today belongs in `openspec/specs/`, not here.
+- Bugs are GitHub issues labelled `bug`.
 
-Sections can be as rough or as detailed as is useful. Anything left unsaid is the implementing agent's call. Features are listed in the order to build them.
+The Roadmap section of `.claude/skills/development/SKILL.md` says how to add, build and finish items. Each one looks like this, and only the intent is required:
 
-Each feature is marked:
+```markdown
+### Name
 
-- **Delegate**: build it and open a PR.
-- **Close review**: get the proposal approved before building.
+What the user wants, and why if it's short. One line is fine.
 
-Nothing needs close review right now. Once real workouts are being logged, changes to saved data will.
+**Constraints:** What has to be true of the result, as exact as the user cares to be.
+
+**Reasoning:** Why it's wanted this way, when that needs more room: tradeoffs, and options already ruled out.
+
+**Log:** Kept by agents.
+- Built: what now works, in a line (#12)
+- Building: the part being built now
+- Blocked: what's needed from the user before this can go on
+- Suggested: a related idea for the user to decide on
+```
 
 ## The app
 
@@ -22,26 +32,74 @@ A personal strength training app for one person, on iOS, with everything stored 
 - **Using it mid-workout should take almost no effort.** Prefer a tap over typing, sensible defaults over questions, and few screens.
 - **Every finished flow starts from the home screen.** Once a feature can be used, the home screen links to it.
 
-Built so far: exercise calibration with muscle group coverage, the program builder's weekly plan, warmup picker, Day Plan and muscle group drill-in, the workout tracker, history, My Gym with equipment descriptions, flexible weeks, and debug tools.
+## To build
 
-Nothing is numbered next. Ideas are under Later.
+In order, unless the user asks for something else.
 
-## Later
+### What's next on the home screen
 
-Ideas that aren't ready to build:
+Have the home screen show what's next, such as "Day 2 is next", instead of only a list of links.
 
-- Update the program's reps and weight when workouts consistently beat it. One good day shouldn't be enough.
-- Keep an unfinished program as a draft. Today, swiping back out of the program editor loses unsaved changes without asking.
-- Once workouts can be logged, have the home screen show what's next, such as "Day 2 is next", instead of only a list of links.
-- If the muscle group drill-in's slide-up sheet doesn't feel right, try it as a full screen of its own with a back button.
-- Show in the muscle group drill-in which day of the Day Plan each group's sets fall on.
-- Give every screen a proper title. Some headers show the route's name instead.
-- Animate a bar moving up a tier, since the jump is abrupt.
-- Improve storage. Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
-- A real visual theme, replacing the placeholder in `src/constants/theme.ts`.
-- On My Gym, a picture of each piece of equipment beside its description.
-- Short descriptions of exercises, opened the same way as the equipment descriptions on My Gym (the shared `InfoButton`). The exercise database has no descriptions today, so they need a source.
-- In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered. Today the coverage spec counts a group as covered only when an exercise works it directly.
-- Styling and ergonomics passes across the app. Do these together with the user at a computer, not as delegated work.
-- In the Program Builder's exercise picker, turn "Calibrated only" on by default. The spec has it off today.
-- In the Program Builder's exercise picker, make exercises already in the program easier to spot. Their cards carry a small "In program" badge today, which is easy to miss.
+### Screen titles
+
+Give every screen a proper title. Some headers show the route's name instead.
+
+### Program drafts
+
+Keep an unfinished program as a draft. Today, swiping back out of the program editor loses unsaved changes without asking.
+
+### Easier exercise picking
+
+In the Program Builder's exercise picker, turn "Calibrated only" on by default, and make exercises already in the program easier to spot. Their small "In program" badge is easy to miss.
+
+### Program follows progress
+
+Update the program's reps and weight when workouts consistently beat it.
+
+**Constraints:** One good day isn't enough to change it.
+
+### Partly covered muscle groups
+
+In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered.
+
+### Days in the muscle group drill-in
+
+Show which day of the Day Plan each muscle group's sets fall on.
+
+### Exercise descriptions
+
+Short descriptions of exercises, opened the same way as the equipment descriptions on My Gym (the shared `InfoButton`). The exercise database has none today, so they need a source.
+
+### Equipment pictures
+
+On My Gym, a picture of each piece of equipment beside its description.
+
+### Tier change animation
+
+Animate a bar moving up a tier, since the jump is abrupt.
+
+## With the user
+
+The user wants to be there for these. Don't start one unless they ask.
+
+### Styling and ergonomics
+
+Go through the whole app and make it look better and easier to use.
+
+### Visual theme
+
+A real theme, replacing the placeholder in `src/constants/theme.ts`.
+
+### Safer storage
+
+Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
+
+### Drill-in as a sheet or a screen
+
+If the muscle group drill-in's slide-up sheet doesn't feel right, try it as a full screen of its own with a back button.
+
+## Ready for review
+
+Built, and waiting for the user to go through it with an agent.
+
+Nothing yet.

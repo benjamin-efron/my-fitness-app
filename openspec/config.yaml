@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   Personal iOS workout app: Expo, React Native, TypeScript. All data stays on the device.
-  Follow .claude/skills/development/SKILL.md. openspec/roadmap.md is what we want;
+  Follow .claude/skills/development/SKILL.md. openspec/roadmap.md is what we want next;
   openspec/specs/ is what the app does now and can be changed.
 
 rules:

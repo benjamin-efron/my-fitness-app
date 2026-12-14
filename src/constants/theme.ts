@@ -1,6 +1,6 @@
 /**
  * PLACEHOLDER — not a real design system. The real theme
- * that replaces this file is listed under "Later" in
+ * that replaces this file is "Visual theme" in
  * `openspec/roadmap.md`.
  *
  * CLAUDE.md points screens at "the existing theme system
