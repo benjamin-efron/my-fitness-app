@@ -59,7 +59,7 @@ npx expo install @react-native-async-storage/async-storage
 
 Before planning, building or fixing anything, read `.claude/skills/development/SKILL.md`.
 
-- `openspec/roadmap.md`: what we want the app to become
+- `openspec/roadmap.md`: what the user wants and the app doesn't do yet. Read the skill's Roadmap section before changing it
 - `openspec/specs/`: what the app does today
 - GitHub issues labelled `bug`: what's broken. Log bugs there, not in the roadmap
 
