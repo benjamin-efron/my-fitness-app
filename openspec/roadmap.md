@@ -18,7 +18,6 @@ What the user wants, and why if it's short. One line is fine.
 
 **Log:** Kept by agents.
 - Built: what now works, in a line (#12)
-- Building: the part being built now
 - Blocked: what's needed from the user before this can go on
 - Suggested: a related idea for the user to decide on
 ```

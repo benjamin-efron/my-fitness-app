@@ -1,74 +1,12 @@
 ---
 name: testing
-description: Unit and component testing conventions for this Expo/React Native app — Jest with the jest-expo preset, React Native Testing Library for component tests, co-located test files, and a red-before-green (failing test committed before the implementation that passes it) discipline. Bans snapshot tests and coverage-percentage gates as gameable. Use when writing or reviewing any test in this repo, or when deciding whether a change is verified enough to hand off for review.
+description: Testing conventions for this app. Use when writing or changing a test.
 ---
 
 # Testing
 
-The verification gate for this project has to survive an agent that
-is, deliberately or not, motivated to make it pass rather than to make
-the code correct. "Tests pass" is not evidence on its own — a test can
-assert on a mock instead of real behavior, or be weakened until it's
-green. Every rule below exists to close one of those gaps.
-
-## Hard rules
-
-- **IMPORTANT: red before green.** Write and commit the failing test
-  before writing the implementation that makes it pass — two separate
-  commits minimum:
-  ```
-  test: calibration effort clamps to 1-5, currently failing
-  impl: clamp effort rating, test now passes
-  ```
-  A test written *after* the implementation can be made to pass by
-  construction and proves nothing. This pair is the actual evidence a
-  test exercises the change; a reviewer checks for it in the commit
-  history, not just a green suite at the final commit.
-- **IMPORTANT: run the full gate, every task, before handoff to
-  review.** Run `make check`: typecheck and lint catch classes of bugs tests don't, and vice
-  versa.
-- **Query by what a user perceives**, not implementation detail:
-  `getByText`/`getByRole`/`getByLabelText`; `testID` only as a last
-  resort. Never assert on internal state or props — that couples the
-  test to implementation instead of behavior, which is exactly what
-  makes a test easy to keep "passing" through a rewrite that breaks
-  the feature.
-- **Describe what every test validates.** The `it`/`test` description
-  states the behavior or corner case being covered, e.g. `it('clamps
-  effort rating above 5 down to 5', ...)`, not `it('works', ...)`. A
-  reader should know what broke from the test name and file's failure
-  output alone, without opening the assertion.
-
-## Tools & commands
-
-- `make test` — run the Jest suite.
-- `make check` — the full gate: typecheck, lint, tests, specs and the
-  iOS build.
-
-## Stack
-
-- **Jest** (`jest-expo` preset) — test runner.
-- **React Native Testing Library** (`@testing-library/react-native`)
-  — component tests. `render`, `fireEvent` and `act` are
-  asynchronous, so `await` every call: without it, a test can pass
-  before the thing it checks has happened.
-- **No snapshot tests.** `toMatchSnapshot()` passes trivially on first
-  run and gets blindly re-recorded the moment it breaks — it never
-  actually blocks a bad change. Write an explicit assertion instead.
-- **No coverage-percentage gates.** Coverage rewards executing a line,
-  not asserting an outcome — a test that touches every branch and
-  asserts nothing reports 100% and verifies nothing.
-
-## Where tests live
-
-Co-locate: `src/app/index.tsx` -> `src/app/index.test.tsx`. No
-separate `__tests__` tree — a test's location should make it obvious
-which file it verifies.
-
-## What to test with which tool
-
-- **Pure logic** (data transforms, calculations, storage
-  serialization) — a plain Jest unit test, no rendering involved.
-- **Screens and interactive components** — an RNTL component test:
-  render it, query it, fire events, assert on what's visible or where
-  navigation went.
+- See a new test fail before writing the code that makes it pass.
+- `render`, `fireEvent` and `act` from React Native Testing Library are asynchronous here. `await` every call, or a test can pass before the thing it checks has happened.
+- Find things the way a user would, by text, role or label. Use `testID` only when nothing else works.
+- No snapshot tests.
+- Put a test beside the file it covers: `src/app/index.tsx` and `src/app/index.test.tsx`.
