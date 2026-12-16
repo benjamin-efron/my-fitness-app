@@ -5,7 +5,7 @@ import { buildHistory, startOfWeek } from './history';
 import type { Program, ProgramDay, ProgramDayExercise, ProgramExerciseTarget } from './programStorage';
 import type { FinishedWorkout } from './workout';
 import { computeMuscleGroupTiers, MUSCLE_GROUPS } from '@/muscleGroupTiers';
-import type { MuscleGroup, WeeklySets } from '@/muscleGroupTiers';
+import type { MuscleGroup, Tier, WeeklySets } from '@/muscleGroupTiers';
 
 /**
  * Flexible weeks: a light or big version of the program for the current
@@ -132,8 +132,8 @@ export function remainingSets(usual: WeeklySets[], logged: WeeklySets[]): Weekly
   }));
 }
 
-/** Each muscle group's tier for a pool of weekly sets. */
-function tiersOf(pool: WeeklySets[], exerciseDb: Exercise[]): Map<MuscleGroup, number> {
+/** Each muscle group's tier reached for a pool of weekly sets, 0 for none yet. */
+function tiersOf(pool: WeeklySets[], exerciseDb: Exercise[]): Map<MuscleGroup, Tier> {
   return new Map(computeMuscleGroupTiers(pool, exerciseDb).map((tier) => [tier.muscleGroup, tier.currentTier]));
 }
 
@@ -159,7 +159,7 @@ export function lightWeekSets(usual: WeeklySets[], logged: WeeklySets[], exercis
 
   const keepsEveryTier = (pool: WeeklySets[]) => {
     const tiers = tiersOf([...logged, ...pool], db);
-    return MUSCLE_GROUPS.every((group) => (tiers.get(group) ?? 1) >= (planned.get(group) ?? 1));
+    return MUSCLE_GROUPS.every((group) => (tiers.get(group) ?? 0) >= (planned.get(group) ?? 0));
   };
 
   for (;;) {
@@ -249,8 +249,8 @@ export type PushStatus = 'pushable' | 'top' | 'no-exercise';
 
 export type PushOption = {
   muscleGroup: MuscleGroup;
-  /** The group's tier in the usual week. */
-  tier: number;
+  /** The group's tier in the usual week, 0 for none yet. */
+  tier: Tier;
   status: PushStatus;
   /** The pushing exercise: the exercise of the usual week with the most sets that works the group directly. */
   exerciseId: string | null;
@@ -281,7 +281,7 @@ export function pushOptions(usual: WeeklySets[], days: ProgramDay[], exerciseDb:
   const exercisesById = new Map(exerciseDb.map((exercise) => [exercise.id, exercise]));
   const tiers = tiersOf(usual, exerciseDb);
   return MUSCLE_GROUPS.map((muscleGroup) => {
-    const tier = tiers.get(muscleGroup) ?? 1;
+    const tier = tiers.get(muscleGroup) ?? 0;
     const exerciseId = pushingExercise(muscleGroup, usual, days, exercisesById);
     const status: PushStatus = tier >= 5 ? 'top' : exerciseId === null ? 'no-exercise' : 'pushable';
     return { muscleGroup, tier, status, exerciseId };
@@ -318,7 +318,7 @@ export function bigWeekExtraSets(
     }
     const goal = option.tier + 1;
     for (let added = 0; added < MAX_EXTRA_SETS_PER_GROUP; added += 1) {
-      const tier = tiersOf(withExtraSets(usual, extras()), db).get(option.muscleGroup) ?? 1;
+      const tier = tiersOf(withExtraSets(usual, extras()), db).get(option.muscleGroup) ?? 0;
       if (tier >= goal) {
         break;
       }

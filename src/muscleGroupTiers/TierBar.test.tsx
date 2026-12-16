@@ -9,7 +9,7 @@ function tier(overrides: Partial<MuscleGroupTier> & { muscleGroup: MuscleGroupTi
   return {
     direct: 0,
     indirect: 0,
-    currentTier: 1,
+    currentTier: 0,
     effectiveSets: 0,
     threshold: 2,
     fillFraction: 0,
@@ -40,7 +40,7 @@ describe('TierBar', () => {
   it('renders a distinct hatched pattern element when a proposed delta is given', async () => {
     await render(
       <TierBar
-        tier={tier({ muscleGroup: 'core', currentTier: 2, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
+        tier={tier({ muscleGroup: 'core', currentTier: 1, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
         testIDPrefix="tier"
         proposedDelta={{ direct: 0, indirect: 0.3 }}
       />
@@ -52,7 +52,7 @@ describe('TierBar', () => {
   it('renders no hatched pattern element when the proposed delta does not increase the fill', async () => {
     await render(
       <TierBar
-        tier={tier({ muscleGroup: 'core', currentTier: 2, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
+        tier={tier({ muscleGroup: 'core', currentTier: 1, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
         testIDPrefix="tier"
         proposedDelta={{ direct: 0, indirect: 0 }}
       />
@@ -64,29 +64,29 @@ describe('TierBar', () => {
   it('hatches in the current tier color when the proposed delta does not cross a tier boundary', async () => {
     await render(
       <TierBar
-        tier={tier({ muscleGroup: 'core', currentTier: 2, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
+        tier={tier({ muscleGroup: 'core', currentTier: 1, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
         testIDPrefix="tier"
-        // Hypothetical (3, 0.3) stays in tier 2 (effective 3.3 < tier 2's threshold of 4).
+        // Hypothetical (3, 0.3) stays in tier 1 (effective 3.3 < tier 2's threshold of 4).
         proposedDelta={{ direct: 0, indirect: 0.3 }}
       />
     );
 
     const [line] = svgElements('RNSVGLine');
-    expect(line.props.stroke.payload).toBe(processColor(tierColors[2]));
+    expect(line.props.stroke.payload).toBe(processColor(tierColors[1]));
   });
 
   it('hatches in the destination tier color when the proposed delta crosses a tier boundary', async () => {
     await render(
       <TierBar
-        tier={tier({ muscleGroup: 'core', currentTier: 2, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
+        tier={tier({ muscleGroup: 'core', currentTier: 1, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
         testIDPrefix="tier"
-        // Hypothetical (3, 1) clears tier 2's threshold of 4 (effective 4) and
-        // advances into tier 3 (effective 3.75 falls short of tier 3's own 6).
+        // Hypothetical (3, 1) reaches tier 2's threshold of 4 (effective 4),
+        // but not tier 3's 6 (effective 3.75).
         proposedDelta={{ direct: 0, indirect: 1 }}
       />
     );
 
     const [line] = svgElements('RNSVGLine');
-    expect(line.props.stroke.payload).toBe(processColor(tierColors[3]));
+    expect(line.props.stroke.payload).toBe(processColor(tierColors[2]));
   });
 });

@@ -300,16 +300,16 @@ describe('HistoryScreen (/history)', () => {
       expect(sheet.getByText('Week of Dec 7')).toBeOnTheScreen();
       expect(rowTexts('chest')).toEqual([
         'Chest',
-        'Tier 4',
+        'Tier 3',
         '6 effective sets',
-        '2 more effective sets to reach tier 5',
+        '2 more effective sets to reach tier 4',
         'Bench Press · 6 sets/wk',
       ]);
       expect(rowTexts('triceps')).toEqual([
         'Triceps',
-        'Tier 3',
+        'Tier 2',
         '4.5 effective sets · 0 direct + 6 indirect',
-        '1.5 more effective sets to reach tier 4',
+        '1.5 more effective sets to reach tier 3',
         'Bench Press · 6 sets/wk · indirect',
       ]);
     });
@@ -326,7 +326,7 @@ describe('HistoryScreen (/history)', () => {
       await openDrillIn('Dec 7');
 
       expect(rowTexts('quads')).toContain('Squat · 1 sets/wk');
-      expect(rowTexts('quads')).toContain('Tier 1');
+      expect(rowTexts('quads')).toContain('No tier yet');
       expect(rowTexts('lats')).toContain('Nothing you logged this week works this.');
     });
 

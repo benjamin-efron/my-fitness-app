@@ -359,7 +359,11 @@ export default function WeekScreen() {
     if (option.status === 'no-exercise') {
       return 'No exercise in your program works this directly.';
     }
-    return checked ? `Tier ${option.tier} → ${big?.reached.get(option.muscleGroup) ?? option.tier}` : `Tier ${option.tier} now`;
+    if (!checked) {
+      return option.tier === 0 ? 'No tier yet' : `Tier ${option.tier} now`;
+    }
+    const reached = big?.reached.get(option.muscleGroup) ?? option.tier;
+    return option.tier === 0 ? `No tier yet → tier ${reached}` : `Tier ${option.tier} → ${reached}`;
   }
 
   const loggedSets = total(logged);

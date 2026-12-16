@@ -25,13 +25,13 @@ function computeProposedExtension(tier: MuscleGroupTier, proposedDelta: Proposed
   const hypothetical = computeTierProgress(tier.direct + proposedDelta.direct, tier.indirect + proposedDelta.indirect);
   const crossesTier = hypothetical.currentTier > tier.currentTier;
 
-  // The bar's own capacity is `tier.currentTier`'s threshold (spec.md section
-  // 3). A non-crossing delta fits on that same scale, so the extension is
+  // The bar's own capacity is `tier.threshold`, the next tier's entry
+  // threshold. A non-crossing delta fits on that same scale, so the extension is
   // just the fill-fraction gap between the two states. A crossing delta's
   // hypothetical fillFraction is measured against a different (larger)
   // threshold, so it isn't on the same scale as the confirmed bar — instead
   // the hatch simply completes the confirmed bar to full, reading as "this
-  // fills up the rest of the current tier and pushes into the next one."
+  // reaches the next tier."
   const fraction = crossesTier ? 1 - tier.fillFraction : hypothetical.fillFraction - tier.fillFraction;
 
   if (fraction <= 0) {

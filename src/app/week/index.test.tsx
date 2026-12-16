@@ -424,8 +424,8 @@ describe('WeekScreen (/week)', () => {
         'Calves',
         'Forearms',
       ]);
-      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 4 now')).toBeOnTheScreen();
-      expect(within(screen.getByTestId('push-row-lats')).getByText('Tier 2 now')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 3 now')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('push-row-lats')).getByText('Tier 1 now')).toBeOnTheScreen();
       expect(screen.getByText('Tick a muscle group to see the extra sets.')).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: 'Use this big week' })).not.toBeOnTheScreen();
     });
@@ -458,17 +458,29 @@ describe('WeekScreen (/week)', () => {
       expect(screen.getByRole('checkbox', { name: 'Quads' })).not.toBeChecked();
     });
 
+    it('shows a group with no tier yet, and the tier it reaches once ticked', async () => {
+      await storeProgram(program([day(['bench-press', 1])], [target('bench-press', 1)]));
+      await renderChoices();
+      await choose('Big week');
+
+      expect(within(screen.getByTestId('push-row-chest')).getByText('No tier yet')).toBeOnTheScreen();
+      await tick('Chest');
+
+      expect(within(screen.getByTestId('push-row-chest')).getByText('No tier yet → tier 1')).toBeOnTheScreen();
+      expect(screen.getByText('1 extra set this week.')).toBeOnTheScreen();
+    });
+
     it('measures tiers from the sets on the days, not the weekly targets', async () => {
-      // Bench Press 10 as a target would put chest at the top tier; the days' 7 sets put it at tier 4.
+      // Bench Press 10 as a target would put chest at tier 4; the days' 7 sets put it at tier 3.
       await storeProgram(program(DAYS, [target('bench-press', 10), target('squat', 5), target('pull-up', 6)]));
       await renderChoices();
       await choose('Big week');
 
-      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 4 now')).toBeOnTheScreen();
-      expect(within(screen.getByTestId('push-row-lats')).getByText('Tier 2 now')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 3 now')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('push-row-lats')).getByText('Tier 1 now')).toBeOnTheScreen();
       await tick('Chest');
 
-      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 4 → 5')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 3 → 4')).toBeOnTheScreen();
       expect(screen.getByText('1 extra set this week.')).toBeOnTheScreen();
       expect(dayCard(3).getByText('Bench Press · 4 sets · +1')).toBeOnTheScreen();
     });
@@ -481,12 +493,12 @@ describe('WeekScreen (/week)', () => {
       await tick('Chest');
 
       expect(screen.getByRole('checkbox', { name: 'Chest' })).toBeChecked();
-      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 4 → 5')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 3 → 4')).toBeOnTheScreen();
 
       await tick('Chest');
 
       expect(screen.getByRole('checkbox', { name: 'Chest' })).not.toBeChecked();
-      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 4 now')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('push-row-chest')).getByText('Tier 3 now')).toBeOnTheScreen();
     });
 
     it('previews the extra sets on the days that already have the exercise', async () => {

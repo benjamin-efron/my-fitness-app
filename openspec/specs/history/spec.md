@@ -59,7 +59,7 @@ Each week with workouts SHALL show the muscle group bars, and the details behind
 #### Scenario: Across workouts
 
 - **WHEN** a week has two workouts with 3 sets of Bench Press (primary chest) in each
-- **THEN** chest is at tier 4 with 6 effective sets
+- **THEN** chest is at tier 3 with 6 effective sets
 
 #### Scenario: Less than planned
 

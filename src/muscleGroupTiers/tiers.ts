@@ -33,9 +33,13 @@ export type MuscleGroupTier = {
   muscleGroup: MuscleGroup;
   direct: number;
   indirect: number;
+  /** The tier the group has reached, or 0 before it reaches tier 1. */
   currentTier: Tier;
+  /** Effective sets at the multiplier of the tier the bar measures against: the next tier, or tier 5 once reached. */
   effectiveSets: number;
+  /** The entry threshold of the next tier, or tier 5's own once reached. */
   threshold: number;
+  /** Progress to the next tier, 0-1. Always 1 at tier 5. */
   fillFraction: number;
 };
 
@@ -46,15 +50,18 @@ export type ProposedDelta = {
 };
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- used only to derive the Tier union type below, not at runtime
-const TIERS = [1, 2, 3, 4, 5] as const;
+const TIERS = [0, 1, 2, 3, 4, 5] as const;
 
-type Tier = (typeof TIERS)[number];
+/** A tier reached, from 0 (no tier yet) to 5, the top. */
+export type Tier = (typeof TIERS)[number];
+
+type ReachableTier = Exclude<Tier, 0>;
 
 // research/00-summary.md §6: indirect sets count in full at tiers 1-2,
 // then get progressively discounted as the tier rises, so a muscle
 // group with a lot of indirect volume but little direct volume can
 // plateau below a threshold it would otherwise clear.
-const INDIRECT_MULTIPLIER: Record<Tier, number> = {
+const INDIRECT_MULTIPLIER: Record<ReachableTier, number> = {
   1: 1.0,
   2: 1.0,
   3: 0.75,
@@ -62,7 +69,8 @@ const INDIRECT_MULTIPLIER: Record<Tier, number> = {
   5: 0.5,
 };
 
-const TIER_THRESHOLD: Record<Tier, number> = {
+// research/00-summary.md §6-7: the effective sets needed to enter each tier.
+const TIER_THRESHOLD: Record<ReachableTier, number> = {
   1: 2,
   2: 4,
   3: 6,
@@ -70,49 +78,60 @@ const TIER_THRESHOLD: Record<Tier, number> = {
   5: 12,
 };
 
-function effectiveSetsAt(direct: number, indirect: number, tier: Tier): number {
+function effectiveSetsAt(direct: number, indirect: number, tier: ReachableTier): number {
   return direct + indirect * INDIRECT_MULTIPLIER[tier];
 }
 
 /**
- * The tier reached by sequential advancement, per `spec.md` section 3's
- * "Tier calculation" — starts at tier 1 and keeps advancing one tier at
- * a time for as long as each tier's own effective-sets figure clears
- * that same tier's own threshold, settling in the first tier whose own
- * threshold it doesn't clear (or tier 5, the ceiling).
+ * The tier a group has reached: starting with no tier, it enters each next
+ * tier while its effective sets, at that tier's own multiplier, reach that
+ * tier's entry threshold, and stops at the first tier it doesn't reach (or
+ * at tier 5, the top).
  */
 function currentTierFor(direct: number, indirect: number): Tier {
-  let tier: Tier = 1;
+  let tier: Tier = 0;
 
-  while (tier < 5 && effectiveSetsAt(direct, indirect, tier) >= TIER_THRESHOLD[tier]) {
-    tier = (tier + 1) as Tier;
+  while (tier < 5) {
+    const next = (tier + 1) as ReachableTier;
+    if (effectiveSetsAt(direct, indirect, next) < TIER_THRESHOLD[next]) {
+      break;
+    }
+    tier = next;
   }
 
   return tier;
 }
 
+/** "No tier yet" or "Tier 3", as the details and the big week show a tier. */
+export function tierLabel(tier: Tier): string {
+  return tier === 0 ? 'No tier yet' : `Tier ${tier}`;
+}
+
 /**
- * Runs `spec.md` section 3's "Tier calculation" (sequential advancement)
- * for one muscle group's `direct`/`indirect` set counts. Exposed
- * standalone — not just inlined in `computeMuscleGroupTiers` below — so
- * the proposal overlay (`spec.md` section 3, "Proposal overlay") can
- * score a hypothetical `direct`/`indirect` pair (confirmed sets plus a
- * `ProposedDelta`) through the exact same tier math, rather than a
- * second calculation mode of its own.
+ * Works out one muscle group's tier and bar from its `direct`/`indirect`
+ * set counts. Exposed standalone, not just inlined in
+ * `computeMuscleGroupTiers` below, so the proposal overlay can score a
+ * hypothetical pair (confirmed sets plus a `ProposedDelta`) through the
+ * same tier math.
+ *
+ * Below tier 5 the bar measures progress to the next tier, at that tier's
+ * multiplier and against its entry threshold, so entering a tier changes
+ * the bar's color without emptying it. Tier 5 is always a full bar.
  */
 export function computeTierProgress(
   direct: number,
   indirect: number
 ): Omit<MuscleGroupTier, 'muscleGroup' | 'direct' | 'indirect'> {
   const currentTier = currentTierFor(direct, indirect);
-  const threshold = TIER_THRESHOLD[currentTier];
-  const effectiveSets = effectiveSetsAt(direct, indirect, currentTier);
+  const measuredAgainst: ReachableTier = currentTier === 5 ? 5 : ((currentTier + 1) as ReachableTier);
+  const threshold = TIER_THRESHOLD[measuredAgainst];
+  const effectiveSets = effectiveSetsAt(direct, indirect, measuredAgainst);
 
   return {
     currentTier,
     effectiveSets,
     threshold,
-    fillFraction: Math.min(1, effectiveSets / threshold),
+    fillFraction: currentTier === 5 ? 1 : Math.min(1, effectiveSets / threshold),
   };
 }
 

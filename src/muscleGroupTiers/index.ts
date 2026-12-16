@@ -5,8 +5,8 @@
  * can move or change without touching their callers. See
  * `openspec/specs/muscle-group-tiers/spec.md`.
  */
-export { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS } from './tiers';
-export type { MuscleGroup, MuscleGroupTier, ProposedDelta, WeeklySets } from './tiers';
+export { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS, tierLabel } from './tiers';
+export type { MuscleGroup, MuscleGroupTier, ProposedDelta, Tier, WeeklySets } from './tiers';
 export { drillInRows } from './drillIn';
 export type { DrillInRow, DrillInSource } from './drillIn';
 export { coverageRows } from './coverage';
