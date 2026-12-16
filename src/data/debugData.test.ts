@@ -195,6 +195,15 @@ describe('summarizeSavedData', () => {
     expect((await summarizeSavedData(now)).calibration).toBe("Saved, but can't be read");
   });
 
+  it('counts a calibration the app would ignore as one that can\'t be read', async () => {
+    await AsyncStorage.multiSet([
+      ['calibration:bench', JSON.stringify(calibration('bench'))],
+      ['calibration:row', JSON.stringify({ exerciseId: 'row', notes: 'nothing else' })],
+    ]);
+
+    expect((await summarizeSavedData(now)).calibration).toBe("1 exercise calibrated, 1 can't be read");
+  });
+
   it('says a week key holding text that is not JSON is not in use', async () => {
     await AsyncStorage.setItem('week', '{not json');
 

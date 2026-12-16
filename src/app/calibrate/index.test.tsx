@@ -168,6 +168,30 @@ describe('CalibrateList', () => {
     expect(within(screen.getByTestId('exercise-card-calibrated-exercise')).getByText('Dumbbell')).toBeOnTheScreen();
   });
 
+  it('lists every exercise when one saved calibration is damaged, marking only the readable one', async () => {
+    const storage = jest.requireActual('@/data/calibrationStorage');
+    mockIsCalibrated.mockImplementation((id: string) => storage.isCalibrated(id));
+    await AsyncStorage.setItem('calibration:low-count', '{not json');
+    await AsyncStorage.setItem(
+      'calibration:calibrated-exercise',
+      JSON.stringify({
+        exerciseId: 'calibrated-exercise',
+        repsCompleted: 8,
+        weightUsed: 50,
+        time: { kind: 'precise', seconds: 40 },
+        effort: 3,
+        notes: '',
+        calibratedAt: '2026-12-01T00:00:00.000Z',
+      })
+    );
+
+    await renderSettledList();
+
+    expect(screen.getByText('Low Count Exercise')).toBeOnTheScreen();
+    expect(screen.getByText('High Count Exercise')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('exercise-card-low-count')).queryByText('Calibrated')).not.toBeOnTheScreen();
+  });
+
   it('sorts exercises by total muscle count (primary + secondary), most first', async () => {
     await renderSettledList();
 

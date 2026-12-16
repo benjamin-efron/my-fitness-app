@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { readCalibration } from './calibrationStorage';
 import { getGym } from './gymStorage';
 import { getProgram } from './programStorage';
 import { clearWeek, getWeek } from './weekStorage';
@@ -97,12 +98,10 @@ async function describeGym(): Promise<string | null> {
     : count(gym.equipment.length, 'kind of equipment', 'kinds of equipment');
 }
 
-/** Whether a saved calibration has the exercise it belongs to, which is what the app reads it by. */
+/** Whether the app can use a saved calibration, or ignores it as damaged. */
 function isReadableCalibration(raw: string | null): boolean {
   try {
-    const value: unknown = raw === null ? null : JSON.parse(raw);
-    const exerciseId = typeof value === 'object' && value !== null ? (value as { exerciseId?: unknown }).exerciseId : null;
-    return typeof exerciseId === 'string';
+    return raw !== null && readCalibration(JSON.parse(raw)) !== null;
   } catch {
     return false;
   }
