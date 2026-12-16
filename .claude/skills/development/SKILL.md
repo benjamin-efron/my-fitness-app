@@ -50,7 +50,7 @@ Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and d
 - Keep it to screens and the taps between them. What happens on a screen belongs in its spec.
 - Name screens and label arrows in the words the user sees.
 - Back, Save and Done should return to the screen that opened this one, and then they need no arrow. Where they don't, draw it with the `surprise` class. Don't add new ones.
-- Small additions that fit the map are yours to make. Moving an area, or changing what the home screen leads to, changes how the app is organized. Do it only when the roadmap or the user asks, and say so at the top of the PR.
+- Small additions that fit the map are yours to make. Moving an area, or changing what the home screen leads to, changes how the app is organized. Do it only when the roadmap or the user asks, and say so at the top of the PR. Linking a finished feature from home, as the roadmap says to, is fine.
 
 ## Before merging
 

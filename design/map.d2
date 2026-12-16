@@ -27,7 +27,9 @@ classes: {
 
 home: "Home\nSee what's next and get to everything else" # src/app/index.tsx
 
-# One page, src/app/workout/index.tsx, that shows one of these at a time.
+# One page, src/app/workout/index.tsx, that shows one of these at a time. Back,
+# and Done on Workout saved, leave it for the screen that opened it. An unfinished
+# workout is kept.
 workout: Workout {
   pick: "Pick a day\nChoose which day to do"
   log: "Workout\nLog sets as they're done"
@@ -92,11 +94,12 @@ home -> setup.calibrate: Start Exercise Calibration
 home -> setup.gym: My Gym
 home -> debug: Debug tools
 
-workout.pick -> program.overview: With no program
-workout.pick -> program.days: If not split into days
-week -> program.overview: With no program
-week -> program.days: If not split into days
+workout.pick -> program.overview: Program Builder, with no program
+workout.pick -> program.days: Plan days, if not split
+week -> program.overview: Program Builder, with no program
+week -> program.days: Plan days, if not split
 history -> workout.pick: Start workout, with none yet
+history -> workout.log: The same, with one unfinished
 
 history -> muscles: The bars
 week -> muscles: The bars

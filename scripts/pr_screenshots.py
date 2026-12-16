@@ -63,7 +63,7 @@ def screens(folder):
 
 def is_map(name):
     """Whether a picture is a map from design/ rather than a screen."""
-    return name.startswith("map")
+    return not SCREENS or name.startswith("map")
 
 
 def write_comment(url, commit):
