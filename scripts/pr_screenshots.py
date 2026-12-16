@@ -1,4 +1,4 @@
-"""Compare screenshots of a pull request with main, and post them on it.
+"""Compare screenshots and maps of a pull request with main, and post them on it.
 
 GitHub runs this from .github/workflows/screenshots.yml, in two steps:
 
@@ -29,23 +29,31 @@ def run(*command, folder=None, check=True):
 
 
 def take(main_code):
+    import maps
     from screenshots import ROOT, build, take as take_pictures
 
     built = build(ROOT)
     worked = built and take_pictures(ROOT, AFTER)
+    worked = maps.take(ROOT, AFTER) and worked  # after the screens, which empty the folder first
 
     # If main can't be built or a screen is new, there's just less to compare with.
     main_code = Path(main_code).resolve()
     if run("npm", "ci", folder=main_code, check=False).returncode == 0 and build(main_code):
         take_pictures(main_code, BEFORE)
+        maps.take(main_code, BEFORE)
 
     if not worked:
-        sys.exit("\nSome screens failed. The comment on the pull request shows which.")
+        sys.exit("\nSome screens or maps failed. The comment on the pull request shows which.")
 
 
 def screens(folder):
     """Names of the screens that worked."""
     return {file.stem for file in folder.glob("*.png") if not file.stem.endswith(".failed")}
+
+
+def is_map(name):
+    """Whether a picture is a map from design/ rather than a screen."""
+    return name.startswith("map")
 
 
 def write_comment(url, commit):
@@ -62,7 +70,7 @@ def write_comment(url, commit):
     same = sorted(after - set(changed) - set(new))
 
     def picture(folder, file):
-        return f'<img src="{url}/{folder}/{file}.png" width="300">'
+        return f'<img src="{url}/{folder}/{file}.png" width="{900 if is_map(file) else 300}">'
 
     def fold(title, contents):
         return f"<details><summary>{title}</summary>\n\n{contents}\n\n</details>"
@@ -79,7 +87,10 @@ def write_comment(url, commit):
         if (AFTER / f"{name}.failed.png").exists():
             parts.append(picture("after", f"{name}.failed"))
     for name in changed:
-        parts += [f"### {name}", picture("after", name), fold("Before", picture("before", name))]
+        if is_map(name):
+            parts += [f"### {name}", "Before:", picture("before", name), "After:", picture("after", name)]
+        else:
+            parts += [f"### {name}", picture("after", name), fold("Before", picture("before", name))]
     for name in new:
         parts += [f"### {name} (new)", picture("after", name)]
     if gone:

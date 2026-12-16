@@ -15,6 +15,7 @@ CHECKS = {
     "Lint": "npm run lint",
     "Tests": "npm test -- --silent",
     "Specs": "npx -y @fission-ai/openspec@2.4.1 validate --all --strict",
+    "Maps": "python3 scripts/maps.py check",
     "iOS build": "npx expo export --platform ios --output-dir dist",
 }
 

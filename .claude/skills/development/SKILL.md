@@ -42,7 +42,7 @@ Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and d
 ## Before merging
 
 1. Run `make check` yourself, then wait for GitHub's checks to pass. It installs the project's packages, which is always fine.
-2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`.
+2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. If a screen was added or removed, or leads somewhere new, change `design/map.d2` to match.
 3. Have a new subagent review the diff without your reasoning. Fix what's real.
 
 Never weaken a test or a spec to get past a check.
