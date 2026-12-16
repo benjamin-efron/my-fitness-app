@@ -10,8 +10,6 @@ Where every finished flow starts. Above the links to each one, it says what's ne
 
 The home screen SHALL show what's next above its links: the unfinished workout or, without one, the first of the workout tracker's days with exercises that isn't done yet this week. Tapping it opens the workout tracker, where the user starts the day, or where the program needs fixing first. It's up to date whenever the user comes back to it.
 
-A day is done once a workout with its day number that started this week is finished, with weeks as `history` counts them. A light week's days are new, so only workouts started after it was saved count. A big week keeps the usual days, so every workout this week counts.
-
 #### Scenario: A workout in progress
 
 - **WHEN** a workout of Day 2 is unfinished
@@ -36,3 +34,12 @@ A day is done once a workout with its day number that started this week is finis
 
 - **WHEN** there is no program, none of its exercises are in the exercise database, or it isn't split into days
 - **THEN** home says what's missing and leads to where it can be fixed
+
+### Requirement: When a day is done
+
+A day SHALL be done once a workout with its day number that started this week is finished, with weeks as `history` counts them. A light week's days are new, so only workouts started after it was saved count. A big week keeps the usual days, so every workout this week counts.
+
+#### Scenario: A light week after a workout
+
+- **WHEN** Day 1 was done on Monday, and a light week is saved on Tuesday
+- **THEN** the light week's Day 1 is next
