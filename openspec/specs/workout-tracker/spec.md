@@ -90,6 +90,20 @@ Reps close to the plan SHALL be one tap away, and weight SHALL go up or down 5 l
 - **WHEN** the user enters 0 reps, or a weight below 0
 - **THEN** the set keeps the value it had
 
+### Requirement: Typed values aren't dropped
+
+A typed value SHALL be used when the user completes, takes back or adds a set while it is still typed, as if they had set it first. A typed value that isn't valid SHALL stop that action and tell the user what to type, as setting it does. An empty reps field counts as nothing typed.
+
+#### Scenario: Completing without setting a typed weight
+
+- **WHEN** a set is at 135 lbs, and the user types 145 and completes it without setting it
+- **THEN** the set is logged at 145 lbs, and the later sets are at 145 lbs
+
+#### Scenario: Completing with a typed value that isn't valid
+
+- **WHEN** the user types a weight that isn't a number and completes the set
+- **THEN** nothing is logged, the typed text stays, and the user is told what to type
+
 ### Requirement: Weight carries forward
 
 Changing a set's weight SHALL also change every later set of that exercise still to do. Earlier sets and logged sets keep theirs.
