@@ -62,16 +62,6 @@ A group SHALL enter tier 1, then each tier after it in turn, when its effective 
 - **WHEN** a group has 1 direct and 6 indirect sets
 - **THEN** it enters tier 1 (7 of 2) and tier 2 (7 of 4), and is at tier 2, short of tier 3 (5.5 of 6)
 
-#### Scenario: Under 2 effective sets
-
-- **WHEN** a group has 1 direct set
-- **THEN** it has no tier yet
-
-#### Scenario: Tier 5
-
-- **WHEN** a group has 12 direct sets
-- **THEN** it is at tier 5
-
 ### Requirement: Tier bars
 
 Each group SHALL have a bar in a color of its own for each tier reached, and gray for no tier yet. Below tier 5 the bar fills from 0 to the next tier's entry threshold, counting effective sets at the next tier's multiplier, so entering a tier changes the color without emptying the bar. A group at tier 5 always has a full bar. The bars are ordered by effective sets, most first, and carry no names or numbers.
@@ -86,11 +76,6 @@ Each group SHALL have a bar in a color of its own for each tier reached, and gra
 - **WHEN** a group has 1 effective set
 - **THEN** its bar is half full, in gray
 
-#### Scenario: A full bar
-
-- **WHEN** a group is at tier 5
-- **THEN** its bar is full
-
 ### Requirement: Muscle group details
 
 Tapping the bars SHALL open details for all 12 groups, over the current screen. Each shows its tier, or "No tier yet", and its bar, its effective sets with any direct and indirect split, how many more reach the next tier (or that it's at the top tier), and which exercises give it sets, marking the indirect ones. The groups that are missing or low come first, with a count of those that have no sets.
@@ -104,11 +89,6 @@ Tapping the bars SHALL open details for all 12 groups, over the current screen. 
 
 - **WHEN** chest gets 3 direct sets from Bench Press and 4 indirect sets from Dip
 - **THEN** chest shows tier 3, 6 effective sets, 3 direct and 4 indirect, 2 more to reach tier 4, and both exercises with their sets, Dip marked as indirect
-
-#### Scenario: No tier yet
-
-- **WHEN** a group has 1 effective set
-- **THEN** it shows "No tier yet" and 1 more to reach tier 1
 
 #### Scenario: Going back
 
