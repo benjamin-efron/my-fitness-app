@@ -35,10 +35,6 @@ A personal strength training app for one person, on iOS, with everything stored 
 
 In order, unless the user asks for something else.
 
-### What's next on the home screen
-
-Have the home screen show what's next, such as "Day 2 is next", instead of only a list of links.
-
 ### Screen titles
 
 Give every screen a proper title. Some headers show the route's name instead.
@@ -101,4 +97,9 @@ If the muscle group drill-in's slide-up sheet doesn't feel right, try it as a fu
 
 Built, and waiting for the user to go through it with an agent.
 
-Nothing yet.
+### What's next on the home screen
+
+Have the home screen show what's next, such as "Day 2 is next", instead of only a list of links.
+
+**Log:**
+- Built: a card at the top of home says which day is next (the first of this week's days not done yet), or that one is in progress, or that the week's days are done, and opens the workout tracker (#35)
