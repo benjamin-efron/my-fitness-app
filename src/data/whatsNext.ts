@@ -15,7 +15,8 @@ export type WhatsNext =
   | { kind: 'in-progress'; dayNumber: number }
   /** `week` is this week's light or big week when its days are the ones used. */
   | { kind: 'next'; dayNumber: number; exercises: NextExercise[]; totalSets: number; week: WeekAdjustment | null }
-  | { kind: 'week-done'; week: WeekAdjustment | null }
+  /** `nextWeekDayNumber` is the program's first day with exercises, which next week starts on. */
+  | { kind: 'week-done'; week: WeekAdjustment | null; nextWeekDayNumber: number }
   | { kind: 'no-program' }
   | { kind: 'not-split' };
 
@@ -46,9 +47,10 @@ function listDays(days: ProgramDay[], program: Program, exercisesById: Map<strin
 /**
  * An unfinished workout comes first. Otherwise it's the first day with
  * exercises that no finished workout this week has done, from the same days
- * the workout tracker offers. When a light or big week is in use, only
- * workouts started after it was saved count, since its days replace the
- * ones before.
+ * the workout tracker offers. When a light week is in use, only workouts
+ * started after it was saved count, since its days replace the ones before.
+ * A big week keeps the usual days with extra sets, so everything this week
+ * counts.
  */
 export function whatsNext({ program, week, current, finished, exercisesById, now }: Input): WhatsNext {
   if (current) {
@@ -67,7 +69,7 @@ export function whatsNext({ program, week, current, finished, exercisesById, now
   const usedWeek = usesWeek ? week : null;
 
   const weekStart = startOfWeek(now).getTime();
-  const savedAt = usedWeek ? new Date(usedWeek.updatedAt).getTime() : Number.NaN;
+  const savedAt = usedWeek?.kind === 'light' ? new Date(usedWeek.updatedAt).getTime() : Number.NaN;
   const countsFrom = Number.isNaN(savedAt) ? weekStart : Math.max(weekStart, savedAt);
   const done = new Set(
     finished
@@ -80,7 +82,8 @@ export function whatsNext({ program, week, current, finished, exercisesById, now
 
   const index = days.findIndex((day, position) => day.length > 0 && !done.has(position + 1));
   if (index === -1) {
-    return { kind: 'week-done', week: usedWeek };
+    const nextWeekDayNumber = programDays.findIndex((day) => day.length > 0) + 1;
+    return { kind: 'week-done', week: usedWeek, nextWeekDayNumber };
   }
   const exercises = days[index];
   return {

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link, router, useFocusEffect } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
 import { currentTime } from '@/data/clock';
@@ -41,7 +41,7 @@ function cardFor(next: WhatsNext): Card {
     case 'week-done':
       return {
         title: "This week's days are done",
-        lines: [...(next.week ? [weekLine(next.week)] : []), 'Day 1 is next on Monday.'],
+        lines: [...(next.week ? [weekLine(next.week)] : []), `Day ${next.nextWeekDayNumber} is next on Monday.`],
         href: '/workout',
       };
     case 'no-program':
@@ -55,7 +55,8 @@ function cardFor(next: WhatsNext): Card {
  * Home screen — entry point of the app. A card at the top says what's next
  * (see `whatsNext`) and opens the workout tracker, or wherever the program
  * needs fixing first. It's read again each time home comes back into view,
- * so finishing a workout moves it on.
+ * or the app comes back to the foreground, so finishing a workout or a new
+ * week moves it on.
  *
  * Below it are links into the Workout Tracker, History, This week, Exercise
  * Calibration, Program Builder, My Gym and the debug tools.
@@ -88,9 +89,16 @@ export default function Index() {
       }
 
       load();
+      // Coming back to the app counts too: home left open on Sunday should move on by Monday.
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') {
+          load();
+        }
+      });
 
       return () => {
         cancelled = true;
+        subscription.remove();
       };
     }, [exercisesById])
   );

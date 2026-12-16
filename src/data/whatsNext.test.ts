@@ -76,7 +76,25 @@ describe('whatsNext', () => {
   });
 
   it('says the week is done once every day with exercises is done', () => {
-    expect(next({ finished: [finished(1, 7), finished(3, 8), finished(2, 9)] })).toEqual({ kind: 'week-done', week: null });
+    expect(next({ finished: [finished(1, 7), finished(3, 8), finished(2, 9)] })).toEqual({
+      kind: 'week-done',
+      week: null,
+      nextWeekDayNumber: 1,
+    });
+  });
+
+  it("names next week's first day with exercises once the week is done", () => {
+    const days = [{ exercises: [] }, threeDays[1]];
+    expect(next({ program: program(days), finished: [finished(2, 7)] })).toMatchObject({ kind: 'week-done', nextWeekDayNumber: 2 });
+  });
+
+  it('counts a workout started at midnight on Monday, and not one late on Sunday', () => {
+    const at = (date: number, hour: number, minute: number, dayNumber: number): FinishedWorkout => {
+      const startedAt = new Date(2026, 11, date, hour, minute).toISOString();
+      return { dayNumber, startedAt, finishedAt: startedAt, exercises: [] };
+    };
+    expect(next({ finished: [at(6, 23, 59, 1)] })).toMatchObject({ kind: 'next', dayNumber: 1 });
+    expect(next({ finished: [at(7, 0, 0, 1)] })).toMatchObject({ kind: 'next', dayNumber: 2 });
   });
 
   it('says a workout is in progress before anything else', () => {
@@ -126,7 +144,28 @@ describe('whatsNext', () => {
     it('counts only workouts started after it was saved', () => {
       expect(next({ week: lightWeek, finished: [finished(1, 7)] })).toMatchObject({ kind: 'next', dayNumber: 1 });
       expect(next({ week: lightWeek, finished: [finished(1, 9)] })).toMatchObject({ kind: 'next', dayNumber: 2 });
-      expect(next({ week: lightWeek, finished: [finished(1, 9), finished(2, 10)] })).toEqual({ kind: 'week-done', week: lightWeek });
+      expect(next({ week: lightWeek, finished: [finished(1, 9), finished(2, 10)] })).toEqual({
+        kind: 'week-done',
+        week: lightWeek,
+        nextWeekDayNumber: 1,
+      });
+    });
+
+    it('counts workouts from before a big week was saved, since its days are the usual ones with extra sets', () => {
+      const bigWeek: WeekAdjustment = {
+        weekStart: weekStartOf(now),
+        kind: 'big',
+        days: threeDays.map((day) => ({ exercises: day.exercises.map((entry) => ({ ...entry, sets: entry.sets + 1 })) })),
+        pushedGroups: ['chest'],
+        // Wednesday, December 9, noon.
+        updatedAt: new Date(2026, 11, 9, 12).toISOString(),
+      };
+      expect(next({ week: bigWeek, finished: [finished(1, 7), finished(2, 8)] })).toMatchObject({
+        kind: 'next',
+        dayNumber: 3,
+        totalSets: 4,
+        week: bigWeek,
+      });
     });
 
     it('falls back to the program when nothing in it is still in the program', () => {

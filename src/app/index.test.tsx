@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState } from 'react-native';
+import type { AppStateStatus } from 'react-native';
 
 import Index from './index';
 import type { Program } from '@/data/programStorage';
@@ -162,6 +164,25 @@ describe('Index', () => {
       });
 
       expect(await screen.findByText('Day 2 is next')).toBeOnTheScreen();
+    });
+
+    it('is read again when the app comes back to the foreground', async () => {
+      const listeners: ((state: AppStateStatus) => void)[] = [];
+      const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+        listeners.push(listener);
+        return { remove: () => {} };
+      });
+      await AsyncStorage.setItem('program', JSON.stringify(program));
+      await render(<Index />);
+      expect(await screen.findByText('Day 1 is next')).toBeOnTheScreen();
+
+      await AsyncStorage.setItem('workouts', JSON.stringify([finishedOn(10, 1)]));
+      await act(async () => {
+        listeners.forEach((listener) => listener('active'));
+      });
+
+      expect(await screen.findByText('Day 2 is next')).toBeOnTheScreen();
+      spy.mockRestore();
     });
 
     it('still shows the links when saved data is damaged', async () => {
