@@ -3,11 +3,6 @@ schema: spec-driven
 context: |
   Personal iOS workout app: Expo, React Native, TypeScript. All data stays on the device.
   Follow .claude/skills/development/SKILL.md. openspec/roadmap.md is what we want next;
-  openspec/specs/ is what the app does now and can be changed.
+  openspec/specs/ is what the app does now.
 
-rules:
-  design:
-    - Always write this, even when the default guidance says it is optional. Keep it short for a small change.
-    - Give the reason behind each significant decision. If it reverses an earlier one, a sentence on why is enough.
-  tasks:
-    - Keep the whole change to one pull request.
+skillsScope: project
