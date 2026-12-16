@@ -38,10 +38,23 @@ const screens: Screen[] = [
     path: '/',
     steps: async (page) => {
       await expect(page.getByText('Start workout')).toBeVisible();
-      await expect(page.getByText('Program Builder')).toBeVisible();
+      await expect(page.getByText('Program Builder', { exact: true })).toBeVisible();
       await expect(page.getByText('My Gym', { exact: true })).toBeVisible();
       await expect(page.getByText('Debug tools', { exact: true })).toBeVisible();
     },
+  },
+  {
+    name: 'home-next-day',
+    path: '/',
+    data: historySampleData,
+    now: historyNow,
+    steps: (page) => expect(page.getByText('Day 3 is next')).toBeVisible(),
+  },
+  {
+    name: 'home-workout-in-progress',
+    path: '/',
+    data: workoutSampleData,
+    steps: (page) => expect(page.getByText('Day 1 in progress')).toBeVisible(),
   },
   {
     name: 'calibrate-list',
