@@ -11,7 +11,7 @@ test: node_modules/.package-lock.json
 check: node_modules/.package-lock.json
 	python3 scripts/check.py
 
-# Take a picture of each screen. GitHub posts these on every pull request.
+# Take a picture of each screen.
 screenshots: node_modules/.package-lock.json
 	python3 scripts/screenshots.py
 

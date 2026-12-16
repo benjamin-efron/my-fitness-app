@@ -1,6 +1,9 @@
 name: screenshots
 
-on: pull_request
+# Only for the maps for now: see SCREENS in scripts/pr_screenshots.py.
+on:
+  pull_request:
+    paths: [design/**]
 
 permissions:
   contents: read

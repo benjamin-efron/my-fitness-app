@@ -39,10 +39,23 @@ Being asked to build something covers everything through merging. The OpenSpec s
 
 Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and don't fix, and keep what you confirmed apart from what you're guessing.
 
+## The map
+
+`design/map.d2` shows every screen in the app, what each one is for, and how the user gets between them. The user approves how the app is organized by looking at this map, because specs describe screens one at a time and don't show whether they make sense together. The app became confusing as features each added their own screens and links, and no one saw the whole.
+
+**Before changing a screen or adding one,** read the map. Find the area it belongs to, what already leads there, and where the user goes next. Use an existing screen if one has that purpose. A new screen needs a purpose you can say in one short sentence, and one obvious place to live. If it needs links from several places, or you can't write the sentence, rethink it.
+
+**When the app changes,** change the map in the same pull request, so it always shows the app as it is. Run `make d2-render` and look at `design/map.png`: crossing lines and screens with many ways in usually mean the app got harder to follow, not just the drawing. GitHub posts the map before and after on the pull request. Nothing checks that it matches the app, so compare it with the code yourself.
+
+- Keep it to screens and the taps between them. What happens on a screen belongs in its spec.
+- Name screens and label arrows in the words the user sees.
+- Back, Save and Done should return to the screen that opened this one, and then they need no arrow. Where they don't, draw it with the `surprise` class. Don't add new ones.
+- Small additions that fit the map are yours to make. Moving an area, or changing what the home screen leads to, changes how the app is organized. Do it only when the roadmap or the user asks, and say so at the top of the PR.
+
 ## Before merging
 
 1. Run `make check` yourself, then wait for GitHub's checks to pass. It installs the project's packages, which is always fine.
-2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. If a screen was added or removed, or leads somewhere new, change `design/map.d2` to match.
+2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. If a screen was added or removed, or leads somewhere new, update the map.
 3. Have a new subagent review the diff without your reasoning. Fix what's real.
 
 Never weaken a test or a spec to get past a check.

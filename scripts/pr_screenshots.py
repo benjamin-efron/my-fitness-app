@@ -1,4 +1,6 @@
-"""Compare screenshots and maps of a pull request with main, and post them on it.
+"""Compare the maps of a pull request with main, and post them on it.
+
+It can do the same for screenshots of the app, but that's off for now: see SCREENS.
 
 GitHub runs this from .github/workflows/screenshots.yml, in two steps:
 
@@ -20,6 +22,11 @@ PICTURES = Path("pictures").resolve()
 AFTER = PICTURES / "after"
 BEFORE = PICTURES / "before"
 
+# Off because every pull request took a picture of every screen. Before turning it
+# back on, take only the screens the pull request changes, and let the workflow run
+# for more than design/.
+SCREENS = False
+
 BRANCH = "pr-screenshots"
 MARKER = "<!-- screenshots -->"
 
@@ -32,15 +39,18 @@ def take(main_code):
     import maps
     from screenshots import ROOT, build, take as take_pictures
 
-    built = build(ROOT)
-    worked = built and take_pictures(ROOT, AFTER)
-    worked = maps.take(ROOT, AFTER) and worked  # after the screens, which empty the folder first
-
-    # If main can't be built or a screen is new, there's just less to compare with.
     main_code = Path(main_code).resolve()
-    if run("npm", "ci", folder=main_code, check=False).returncode == 0 and build(main_code):
-        take_pictures(main_code, BEFORE)
-        maps.take(main_code, BEFORE)
+    worked = True
+
+    # Screens go first, because taking them empties the folder.
+    if SCREENS:
+        worked = build(ROOT) and take_pictures(ROOT, AFTER)
+        # If main can't be built or a screen is new, there's just less to compare with.
+        if run("npm", "ci", folder=main_code, check=False).returncode == 0 and build(main_code):
+            take_pictures(main_code, BEFORE)
+
+    worked = maps.take(ROOT, AFTER) and worked
+    maps.take(main_code, BEFORE)
 
     if not worked:
         sys.exit("\nSome screens or maps failed. The comment on the pull request shows which.")
@@ -65,7 +75,7 @@ def write_comment(url, commit):
         for name in after & before
         if (AFTER / f"{name}.png").read_bytes() != (BEFORE / f"{name}.png").read_bytes()
     )
-    new = sorted(after - before) if before else []
+    new = sorted(after - before) if before or not SCREENS else []
     gone = sorted(before - after - set(failed))
     same = sorted(after - set(changed) - set(new))
 
@@ -77,10 +87,10 @@ def write_comment(url, commit):
 
     counts = [(failed, "failed"), (changed, "changed"), (new, "new"), (gone, "gone"), (same, "unchanged")]
     summary = ", ".join(f"{len(names)} {what}" for names, what in counts if names)
-    if not before:
+    if SCREENS and not before:
         summary += ". There was nothing on main to compare with"
 
-    parts = [MARKER, "## Screenshots", f"{summary or 'No screens were captured'}."]
+    parts = [MARKER, "## Screenshots" if SCREENS else "## Map", f"{summary or 'Nothing was captured'}."]
     for name in failed:
         reason = (AFTER / f"{name}.failed.txt").read_text()
         parts += [f"### ❌ {name}", f"```\n{reason}\n```"]
@@ -98,7 +108,8 @@ def write_comment(url, commit):
     if same:
         everything = "\n\n".join(f"**{name}**\n\n{picture('after', name)}" for name in same)
         parts.append(fold(f"{len(same)} unchanged", everything) if before else everything)
-    parts.append(f"<sub>Taken in a browser at {commit[:7]}, so iOS may differ slightly.</sub>")
+    if SCREENS:
+        parts.append(f"<sub>Taken in a browser at {commit[:7]}, so iOS may differ slightly.</sub>")
     return "\n\n".join(parts)
 
 
