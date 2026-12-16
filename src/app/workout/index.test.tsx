@@ -894,6 +894,75 @@ describe('WorkoutScreen (/workout)', () => {
       expect(screen.getByLabelText('6 reps for Bench Press set 2')).toBeSelected();
     });
 
+    it('steps from the typed weight and closes the field, so Complete logs the stepped weight', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 1'));
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await complete(1, 'Bench Press');
+
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 10 × 145 lbs');
+      expect(weightOf('bench-press', 2)).toHaveTextContent('145 lbs');
+    });
+
+    it('a step on a later card while a field is open is not undone by Complete', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 2'));
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 1'));
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 2'));
+      await complete(2, 'Bench Press');
+
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 10 × 145 lbs');
+      // The card that was set 1 is now numbered after the logged set.
+      expect(weightOf('bench-press', 2)).toHaveTextContent('135 lbs');
+    });
+
+    it('a rep tapped after typing reps wins', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+
+      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await typeInto('Reps for Bench Press set 1', '12');
+      await pickReps(8, 'Bench Press', 1);
+      expect(screen.queryByLabelText('Reps for Bench Press set 1')).not.toBeOnTheScreen();
+      await complete(1, 'Bench Press');
+
+      expect(doneCard('bench-press', 1)).toHaveTextContent('Set 1 · 8 × 135 lbs');
+    });
+
+    it('opening another field keeps what was typed, and fills in the carried weight', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 1'));
+      await typeInto('Weight for Bench Press set 1', '150');
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 2'));
+
+      expect(weightOf('bench-press', 1)).toHaveTextContent('150 lbs');
+      expect(screen.getByLabelText('Weight for Bench Press set 2')).toHaveDisplayValue('150');
+      expect(screen.queryByLabelText('Weight for Bench Press set 1')).not.toBeOnTheScreen();
+    });
+
+    it('tapping Type again on the open field keeps what was typed', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 1'));
+      await typeInto('Weight for Bench Press set 1', '150');
+      await fireEvent.press(screen.getByLabelText('Type weight for Bench Press set 1'));
+
+      expect(screen.getByLabelText('Weight for Bench Press set 1')).toHaveDisplayValue('150');
+    });
+
     it('Undo with a typed value that is not valid takes nothing back and says why', async () => {
       await storeProgram(seededProgram());
       await renderPicker();

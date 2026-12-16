@@ -253,8 +253,12 @@ export default function WorkoutScreen() {
                 <WorkoutExerciseLogger
                   key={exerciseId}
                   exercise={exercise}
-                  onCardReps={(cardIndex, reps) => apply(withCardReps(workout, exerciseId, cardIndex, reps))}
-                  onCardWeight={(cardIndex, weight) => apply(withCardWeight(workout, exerciseId, cardIndex, weight))}
+                  onCardReps={(cardIndex, reps, typed) =>
+                    apply(withCardReps(withTyped(workout, exerciseId, typed), exerciseId, cardIndex, reps))
+                  }
+                  onCardWeight={(cardIndex, weight, typed) =>
+                    apply(withCardWeight(withTyped(workout, exerciseId, typed), exerciseId, cardIndex, weight))
+                  }
                   onComplete={(cardIndex, typed) =>
                     apply(withCardCompleted(withTyped(workout, exerciseId, typed), exerciseId, cardIndex))
                   }
@@ -532,7 +536,7 @@ const styles = StyleSheet.create({
   },
 });
 
-/** Uses a value typed but not yet Set, as Set would, before the action it came with. */
+/** Uses a value typed but not yet Set, as Set would, before the tap it came with. */
 function withTyped(workout: Workout, exerciseId: string, typed: TypedValue | null): Workout {
   if (!typed) {
     return workout;

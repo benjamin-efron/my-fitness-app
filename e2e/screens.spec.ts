@@ -291,6 +291,18 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'workout-typed-not-valid',
+    path: '/workout',
+    data: splitSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Start Day 1' }).click();
+      await page.getByRole('button', { name: 'Type weight for Barbell Bench Press set 1' }).click();
+      await page.getByLabel('Weight for Barbell Bench Press set 1', { exact: true }).fill('heavy');
+      await page.getByRole('button', { name: 'Complete set 1 of Barbell Bench Press' }).click();
+      await expect(page.getByText('Type a weight of 0 or more, or leave it empty for no weight.')).toBeVisible();
+    },
+  },
+  {
     name: 'workout-resumed',
     path: '/workout',
     data: workoutSampleData,

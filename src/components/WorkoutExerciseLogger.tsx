@@ -14,17 +14,17 @@ import {
 import type { SetCard, WorkoutExercise } from '@/data/workout';
 
 /**
- * A value typed into an open field but not yet Set, handed along with
- * Complete, Undo or Add set so it is used before the action, in one change.
+ * A value typed into an open field but not yet Set. Every tap in the logger
+ * hands it along so the screen uses it before the tap, in one change.
  */
 export type TypedValue = { cardIndex: number; weight: number | null } | { cardIndex: number; reps: number };
 
 type Props = {
   exercise: WorkoutExercise;
-  /** Picks the reps of a set card. Logs nothing. */
-  onCardReps: (cardIndex: number, reps: number) => void;
-  /** Sets the weight of a set card and the cards after it. */
-  onCardWeight: (cardIndex: number, weight: number | null) => void;
+  /** Picks the reps of a set card, after using any typed value. Logs nothing. */
+  onCardReps: (cardIndex: number, reps: number, typed: TypedValue | null) => void;
+  /** Sets the weight of a set card and the cards after it, after using any typed value. */
+  onCardWeight: (cardIndex: number, weight: number | null, typed: TypedValue | null) => void;
   /** Logs a set card at its reps and weight, after using any typed value. */
   onComplete: (cardIndex: number, typed: TypedValue | null) => void;
   /** Takes back a logged set, putting it back as the first set card, after using any typed value. */
@@ -52,11 +52,13 @@ type ReadTyped = { kind: 'none' } | { kind: 'value'; value: TypedValue } | { kin
  *
  * Picking reps or stepping the weight is a tap. "Type" and "Other" open a
  * number field for the rare value the buttons don't offer; nothing else
- * opens the keyboard. One field is open at a time. Completing, undoing or
- * adding a set uses what is typed in it, as Set would, then closes it, since
- * the card it was for may have moved. Text that isn't a value stops the
- * action and says why, rather than being dropped. An empty reps field is
- * nothing typed; an empty weight field means no weight, as with Set.
+ * opens the keyboard. One field is open at a time. Any other tap in the
+ * logger (a step, a rep, Complete, Undo, Add set, another field) first uses
+ * what is typed, as Set would, and closes the field, so typed text is never
+ * dropped and never put back over a later tap. Text that isn't a value stops
+ * the tap and says why. A field left untouched, or an empty reps field, is
+ * nothing typed; a weight field emptied by the user means no weight, as with
+ * Set.
  *
  * The screen mounts one of these per open exercise, so a half-typed value
  * is dropped when another exercise is opened.
@@ -65,22 +67,48 @@ export function WorkoutExerciseLogger({ exercise, onCardReps, onCardWeight, onCo
   const [typing, setTyping] = useState<Typing | null>(null);
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
+  // Only text the user changed counts as typed: an untouched weight field
+  // still shows the card's weight from when it opened, which a later step
+  // may have changed.
+  const [edited, setEdited] = useState(false);
   const { exerciseId, name, plannedReps, sets, cards } = exercise;
 
+  /** A card's weight, counting a typed weight that will carry forward to it. */
+  function weightOf(cardIndex: number, typed: TypedValue | null): number | null {
+    if (typed && 'weight' in typed && typed.cardIndex <= cardIndex) {
+      return typed.weight;
+    }
+    return cards[cardIndex]?.weight ?? null;
+  }
+
   function openTyping(kind: TypingKind, cardIndex: number) {
-    const weight = cards[cardIndex]?.weight ?? null;
-    setText(kind === 'weight' && weight !== null ? String(weight) : '');
-    setInvalid(false);
-    setTyping({ kind, cardIndex });
+    if (typing?.kind === kind && typing.cardIndex === cardIndex) {
+      return;
+    }
+    withTypedThen((typed) => {
+      if (typed) {
+        if ('weight' in typed) {
+          onCardWeight(typed.cardIndex, typed.weight, null);
+        } else {
+          onCardReps(typed.cardIndex, typed.reps, null);
+        }
+      }
+      const weight = weightOf(cardIndex, typed);
+      setText(kind === 'weight' && weight !== null ? String(weight) : '');
+      setInvalid(false);
+      setEdited(false);
+      setTyping({ kind, cardIndex });
+    });
   }
 
   function changeText(next: string) {
     setText(next);
     setInvalid(false);
+    setEdited(true);
   }
 
   function readTyped(): ReadTyped {
-    if (!typing) {
+    if (!typing || !edited) {
       return { kind: 'none' };
     }
     const { cardIndex } = typing;
@@ -97,16 +125,16 @@ export function WorkoutExerciseLogger({ exercise, onCardReps, onCardWeight, onCo
 
   function commitTyped() {
     const read = readTyped();
-    if (read.kind === 'invalid' || (read.kind === 'none' && typing?.kind === 'reps')) {
+    if (read.kind === 'invalid' || (read.kind === 'none' && edited && typing?.kind === 'reps')) {
       setInvalid(true);
       return;
     }
     if (read.kind === 'value') {
       const { value } = read;
       if ('weight' in value) {
-        onCardWeight(value.cardIndex, value.weight);
+        onCardWeight(value.cardIndex, value.weight, null);
       } else {
-        onCardReps(value.cardIndex, value.reps);
+        onCardReps(value.cardIndex, value.reps, null);
       }
     }
     setTyping(null);
@@ -161,8 +189,10 @@ export function WorkoutExerciseLogger({ exercise, onCardReps, onCardWeight, onCo
           onChangeText={changeText}
           onOpenTyping={(kind) => openTyping(kind, cardIndex)}
           onCommitTyped={commitTyped}
-          onReps={(reps) => onCardReps(cardIndex, reps)}
-          onWeight={(weight) => onCardWeight(cardIndex, weight)}
+          onReps={(reps) => withTypedThen((typed) => onCardReps(cardIndex, reps, typed))}
+          onStepWeight={(direction) =>
+            withTypedThen((typed) => onCardWeight(cardIndex, steppedWeight(weightOf(cardIndex, typed), direction), typed))
+          }
           onComplete={() => withTypedThen((typed) => onComplete(cardIndex, typed))}
         />
       ))}
@@ -196,7 +226,8 @@ type SetCardProps = {
   onOpenTyping: (kind: TypingKind) => void;
   onCommitTyped: () => void;
   onReps: (reps: number) => void;
-  onWeight: (weight: number | null) => void;
+  /** Steps the weight 5 lbs down (-1) or up (1). */
+  onStepWeight: (direction: -1 | 1) => void;
   onComplete: () => void;
 };
 
@@ -214,7 +245,7 @@ function SetCardView({
   onOpenTyping,
   onCommitTyped,
   onReps,
-  onWeight,
+  onStepWeight,
   onComplete,
 }: SetCardProps) {
   const { weight, reps } = card;
@@ -231,7 +262,7 @@ function SetCardView({
 
       <View style={styles.row}>
         <Pressable
-          onPress={() => onWeight(steppedWeight(weight, -1))}
+          onPress={() => onStepWeight(-1)}
           disabled={!canLower}
           accessibilityRole="button"
           accessibilityLabel={`Less weight for ${which}`}
@@ -245,7 +276,7 @@ function SetCardView({
           {formatWeight(weight)}
         </Text>
         <Pressable
-          onPress={() => onWeight(steppedWeight(weight, 1))}
+          onPress={() => onStepWeight(1)}
           accessibilityRole="button"
           accessibilityLabel={`More weight for ${which}`}
           style={styles.stepButton}

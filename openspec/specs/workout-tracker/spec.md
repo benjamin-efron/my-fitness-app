@@ -92,7 +92,7 @@ Reps close to the plan SHALL be one tap away, and weight SHALL go up or down 5 l
 
 ### Requirement: Typed values aren't dropped
 
-A typed value SHALL be used when the user completes, takes back or adds a set while it is still typed, as if they had set it first. A typed value that isn't valid SHALL stop that action and tell the user what to type, as setting it does. An empty reps field counts as nothing typed.
+A typed value SHALL be used, as if the user had set it first, when they make any other change to the exercise while it is still typed: completing, taking back or adding a set, changing a weight or reps, or typing another value. A typed value that isn't valid SHALL stop that change and tell the user what to type, as setting it does. A field the user hasn't changed, or an empty reps field, counts as nothing typed.
 
 #### Scenario: Completing without setting a typed weight
 
