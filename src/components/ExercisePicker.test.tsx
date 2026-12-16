@@ -55,7 +55,33 @@ async function renderSettledPicker(
 describe('ExercisePicker', () => {
   afterEach(async () => {
     mockIsCalibrated.mockClear();
+    mockIsCalibrated.mockImplementation((id: string) => Promise.resolve(id === 'calibrated-exercise'));
     await AsyncStorage.clear();
+  });
+
+  it('lists every exercise when one saved calibration is damaged, marking only the readable one', async () => {
+    const storage = jest.requireActual('@/data/calibrationStorage');
+    mockIsCalibrated.mockImplementation((id: string) => storage.isCalibrated(id));
+    await AsyncStorage.setItem('calibration:uncalibrated-exercise', '{not json');
+    await AsyncStorage.setItem(
+      'calibration:calibrated-exercise',
+      JSON.stringify({
+        exerciseId: 'calibrated-exercise',
+        repsCompleted: 8,
+        weightUsed: 50,
+        time: { kind: 'approximate', bucket: 'short' },
+        effort: 3,
+        notes: '',
+        calibratedAt: '2026-12-01T00:00:00.000Z',
+      })
+    );
+
+    await renderSettledPicker();
+
+    expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('exercise-card-uncalibrated-exercise')).queryByText('Calibrated')
+    ).not.toBeOnTheScreen();
   });
 
   it('renders both calibrated and uncalibrated exercises with the toggle off by default', async () => {

@@ -88,6 +88,59 @@ describe('saveCalibration / getCalibration', () => {
   });
 });
 
+describe('damaged calibrations', () => {
+  const key = `calibration:${precise.exerciseId}`;
+
+  it.each([
+    ['text that is not JSON', '{not json'],
+    ['JSON null', 'null'],
+    ['a number', '42'],
+    ['an array', '[]'],
+    ['an object missing fields', '{}'],
+    ['reps that are not a number', JSON.stringify({ ...precise, repsCompleted: '8' })],
+    ['weight that is not a number', JSON.stringify({ ...precise, weightUsed: null })],
+    ['effort outside 1 to 5', JSON.stringify({ ...precise, effort: 7 })],
+    ['notes that are not text', JSON.stringify({ ...precise, notes: 3 })],
+    ['no time', JSON.stringify({ ...precise, time: undefined })],
+    ['a precise time with no seconds', JSON.stringify({ ...precise, time: { kind: 'precise' } })],
+    ['an unknown time bucket', JSON.stringify({ ...precise, time: { kind: 'approximate', bucket: 'huge' } })],
+    ['an unknown kind of time', JSON.stringify({ ...precise, time: { kind: 'sundial', seconds: 4 } })],
+  ])('reads %s as not calibrated', async (_label, raw) => {
+    await AsyncStorage.setItem(key, raw);
+
+    expect(await getCalibration(precise.exerciseId)).toBeNull();
+    expect(await isCalibrated(precise.exerciseId)).toBe(false);
+  });
+
+  it('reads as not calibrated when storage itself fails', async () => {
+    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('disk error'));
+
+    expect(await getCalibration(precise.exerciseId)).toBeNull();
+  });
+
+  it('still reads a calibration with every field in order', async () => {
+    await AsyncStorage.setItem(key, JSON.stringify(precise));
+
+    expect(await getCalibration(precise.exerciseId)).toEqual(precise);
+  });
+
+  it('leaves only the damaged one out when reading several', async () => {
+    await AsyncStorage.setItem(key, '{not json');
+    await saveCalibration(approximate);
+
+    const found = await getCalibrations([precise.exerciseId, approximate.exerciseId]);
+
+    expect([...found.keys()]).toEqual([approximate.exerciseId]);
+  });
+
+  it('can be replaced by calibrating again', async () => {
+    await AsyncStorage.setItem(key, '{not json');
+    await saveCalibration(precise);
+
+    expect(await getCalibration(precise.exerciseId)).toMatchObject({ repsCompleted: 8, weightUsed: 135 });
+  });
+});
+
 describe('isCalibrated', () => {
   it('returns false for an exercise with no stored result', async () => {
     expect(await isCalibrated('never-calibrated-exercise')).toBe(false);
