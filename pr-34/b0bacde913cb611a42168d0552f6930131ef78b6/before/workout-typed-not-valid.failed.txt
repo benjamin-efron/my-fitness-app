@@ -1,0 +1,8 @@
+expect(locator).toBeVisible() failed
+Locator: getByText('Type a weight of 0 or more, or leave it empty for no weight.')
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+Call log:
+  - Expect "toBeVisible" getByText('Type a weight of 0 or more, or leave it empty for no weight.') with timeout 5000ms
+  - waiting for getByText('Type a weight of 0 or more, or leave it empty for no weight.')
