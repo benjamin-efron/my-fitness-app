@@ -88,11 +88,11 @@ Reps close to the plan SHALL be one tap away, and weight SHALL go up or down 5 l
 #### Scenario: Typing a value that isn't valid
 
 - **WHEN** the user enters 0 reps, or a weight below 0
-- **THEN** the set keeps the value it had
+- **THEN** the set keeps the value it had, and the user is told what to type
 
 ### Requirement: Typed values aren't dropped
 
-A typed value SHALL be used, as if the user had set it first, when they make any other change to the exercise while it is still typed: completing, taking back or adding a set, changing a weight or reps, or typing another value. A typed value that isn't valid SHALL stop that change and tell the user what to type, as setting it does. A field the user hasn't changed, or an empty reps field, counts as nothing typed.
+A weight or reps the user has typed but not set SHALL be used as soon as they change anything else in that exercise, such as completing the set. If it isn't valid, that change doesn't happen and the user is told what to type.
 
 #### Scenario: Completing without setting a typed weight
 

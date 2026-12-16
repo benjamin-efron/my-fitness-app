@@ -2,13 +2,15 @@
 
 ## Purpose
 
-Where every finished flow starts. Above the links to each one, it says what's next, so the next workout is one tap away.
+Where every finished flow starts. Above the links to each one, it says what's next, so the user doesn't have to work out which day to do.
 
 ## Requirements
 
 ### Requirement: What's next
 
-The home screen SHALL show what's next above its links, and tapping it opens the workout tracker, or where the program needs fixing first. The days are the ones the workout tracker offers: this week's when a light or big week is in use, otherwise the program's (see `workout-tracker` and `flexible-weeks`). It's read again whenever the home screen or the app comes back into view.
+The home screen SHALL show what's next above its links: the unfinished workout or, without one, the first of the workout tracker's days not done yet this week. Tapping it opens the workout tracker, where the user starts the day. It's up to date whenever the user comes back to it.
+
+A day is done once a workout of it that started this week is finished, with weeks as `history` counts them. A light week's days are new, so only workouts started after it was saved count toward them.
 
 #### Scenario: A workout in progress
 
@@ -25,11 +27,6 @@ The home screen SHALL show what's next above its links, and tapping it opens the
 - **WHEN** this week's finished workouts include Day 2 but not Day 1
 - **THEN** home says Day 1 is next
 
-#### Scenario: A new week
-
-- **WHEN** every day was done last week and none this week
-- **THEN** home says Day 1 is next
-
 #### Scenario: Every day done
 
 - **WHEN** every day with exercises has a finished workout this week
@@ -39,17 +36,3 @@ The home screen SHALL show what's next above its links, and tapping it opens the
 
 - **WHEN** there is no program, none of its exercises are in the exercise database, or it isn't split into days
 - **THEN** home says what's missing and leads to where it can be fixed
-
-### Requirement: Counting a day as done
-
-A day SHALL count as done when a finished workout of that day number started this week, Monday to Sunday as `history` counts weeks. When a light week is in use, only workouts that started after it was saved count, since its days replace the ones before. A big week keeps the usual days with extra sets, so every workout this week counts.
-
-#### Scenario: A light week after a workout
-
-- **WHEN** Day 1 was done on Monday, and a light week is saved on Tuesday
-- **THEN** the light week's Day 1 is next
-
-#### Scenario: A big week after two workouts
-
-- **WHEN** Days 1 and 2 were done on Monday and Tuesday, and a big week is saved on Wednesday
-- **THEN** the big week's Day 3 is next

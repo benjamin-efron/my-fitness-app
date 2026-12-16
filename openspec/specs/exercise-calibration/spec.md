@@ -183,8 +183,3 @@ A saved calibration that can't be read SHALL count as not calibrated, everywhere
 
 - **WHEN** one exercise's saved calibration can't be read and another's can
 - **THEN** both lists show every exercise, with only the readable one marked calibrated
-
-#### Scenario: Calibrating over a damaged one
-
-- **WHEN** the user calibrates an exercise whose saved calibration can't be read
-- **THEN** it shows as calibrated with the new values
