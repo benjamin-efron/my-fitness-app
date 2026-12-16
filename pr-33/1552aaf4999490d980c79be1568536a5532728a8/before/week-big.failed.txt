@@ -1,0 +1,8 @@
+expect(locator).toContainText(expected) failed
+Locator: getByTestId('push-row-chest')
+Expected substring: "Tier 4 now"
+Received string:    "ChestAlready at the top tier."
+Timeout: 5000ms
+Call log:
+  - Expect "toContainText" getByTestId('push-row-chest') with timeout 5000ms
+  - waiting for getByTestId('push-row-chest')
