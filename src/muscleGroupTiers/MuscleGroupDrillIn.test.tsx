@@ -93,7 +93,7 @@ describe('MuscleGroupDrillIn', () => {
   });
 
   it('puts 8 direct sets at tier 4, with 4 more to reach tier 5', async () => {
-    // 8 direct sets clear tier 4's threshold of 8, landing in tier 5 at 8 of 12.
+    // 8 direct sets enter tier 4 (8), and tier 5 needs 12.
     await renderDrillIn([target('squat', 8)], [squat]);
 
     expect(rowTexts('quads')).toEqual(['Quads', 'Tier 4', '8 effective sets', '4 more effective sets to reach tier 5', 'Squat · 8 sets/wk']);
