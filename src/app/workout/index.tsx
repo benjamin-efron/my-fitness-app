@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { WorkoutExerciseLogger } from '@/components/WorkoutExerciseLogger';
+import type { TypedValue } from '@/components/WorkoutExerciseLogger';
 import { colors, typography } from '@/constants/theme';
 import { currentTime } from '@/data/clock';
 import { loadExercises } from '@/data/exercises';
@@ -252,11 +253,17 @@ export default function WorkoutScreen() {
                 <WorkoutExerciseLogger
                   key={exerciseId}
                   exercise={exercise}
-                  onCardReps={(cardIndex, reps) => apply(withCardReps(workout, exerciseId, cardIndex, reps))}
-                  onCardWeight={(cardIndex, weight) => apply(withCardWeight(workout, exerciseId, cardIndex, weight))}
-                  onComplete={(cardIndex) => apply(withCardCompleted(workout, exerciseId, cardIndex))}
-                  onUndo={(setIndex) => apply(withSetUndone(workout, exerciseId, setIndex))}
-                  onAddSet={() => apply(withCardAdded(workout, exerciseId))}
+                  onCardReps={(cardIndex, reps, typed) =>
+                    apply(withCardReps(withTyped(workout, exerciseId, typed), exerciseId, cardIndex, reps))
+                  }
+                  onCardWeight={(cardIndex, weight, typed) =>
+                    apply(withCardWeight(withTyped(workout, exerciseId, typed), exerciseId, cardIndex, weight))
+                  }
+                  onComplete={(cardIndex, typed) =>
+                    apply(withCardCompleted(withTyped(workout, exerciseId, typed), exerciseId, cardIndex))
+                  }
+                  onUndo={(setIndex, typed) => apply(withSetUndone(withTyped(workout, exerciseId, typed), exerciseId, setIndex))}
+                  onAddSet={(typed) => apply(withCardAdded(withTyped(workout, exerciseId, typed), exerciseId))}
                 />
               )}
             </View>
@@ -528,3 +535,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+/** Uses a value typed but not yet Set, as Set would, before the tap it came with. */
+function withTyped(workout: Workout, exerciseId: string, typed: TypedValue | null): Workout {
+  if (!typed) {
+    return workout;
+  }
+  return 'weight' in typed
+    ? withCardWeight(workout, exerciseId, typed.cardIndex, typed.weight)
+    : withCardReps(workout, exerciseId, typed.cardIndex, typed.reps);
+}
