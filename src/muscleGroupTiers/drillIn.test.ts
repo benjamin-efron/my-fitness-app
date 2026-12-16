@@ -31,7 +31,7 @@ describe('drillInRows', () => {
     expect(rows).toHaveLength(12);
     expect(new Set(rows.map((row) => row.muscleGroup)).size).toBe(12);
     for (const row of rows) {
-      expect(row.currentTier).toBe(1);
+      expect(row.currentTier).toBe(0);
       expect(row.effectiveSets).toBe(0);
       expect(row.sources).toEqual([]);
     }
@@ -54,13 +54,13 @@ describe('drillInRows', () => {
       'triceps',
       'chest',
     ]);
-    expect(rowFor(rows, 'quads').currentTier).toBe(2);
-    expect(rowFor(rows, 'triceps').currentTier).toBe(3);
-    expect(rowFor(rows, 'chest').currentTier).toBe(4);
+    expect(rowFor(rows, 'quads').currentTier).toBe(1);
+    expect(rowFor(rows, 'triceps').currentTier).toBe(2);
+    expect(rowFor(rows, 'chest').currentTier).toBe(3);
   });
 
   it('orders two groups at the same tier by effective sets, fewest first, even when their names would put them the other way', () => {
-    // Both land in tier 2: quads with 2 effective sets, biceps with 3.
+    // Both reach tier 1: quads with 2 effective sets, biceps with 3.
     const curl = exercise('curl', 'Curl', ['biceps']);
     const rows = drillInRows([target('squat', 2), target('curl', 3)], [squat, curl]);
 
@@ -68,13 +68,13 @@ describe('drillInRows', () => {
   });
 
   it('reports the tier numbers from the tier calculation, with the effective sets still needed for the next tier', () => {
-    // 3 direct + 4 indirect: the spec's worked example, tier 4 at 6 of 8.
+    // 3 direct + 4 indirect: the spec's worked example, tier 3 with 6 of tier 4's 8.
     const rows = drillInRows([target('bench', 3), target('dip', 4)], [benchPress, dip]);
     const chest = rowFor(rows, 'chest');
 
     expect(chest.direct).toBe(3);
     expect(chest.indirect).toBe(4);
-    expect(chest.currentTier).toBe(4);
+    expect(chest.currentTier).toBe(3);
     expect(chest.effectiveSets).toBe(6);
     expect(chest.setsToNextTier).toBe(2);
   });

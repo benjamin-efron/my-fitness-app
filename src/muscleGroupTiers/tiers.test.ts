@@ -1,4 +1,4 @@
-import { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS } from './tiers';
+import { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS, tierLabel } from './tiers';
 import type { Exercise } from '@/data/exercises';
 import type { ProgramExerciseTarget } from '@/data/programStorage';
 
@@ -26,7 +26,7 @@ function tierFor(
 }
 
 describe('computeMuscleGroupTiers', () => {
-  it('returns all 12 muscle groups at tier 1 with 0 effective sets for an empty exercises list', () => {
+  it('returns all 12 muscle groups with no tier and 0 effective sets for an empty exercises list', () => {
     const result = computeMuscleGroupTiers([], []);
 
     expect(result).toHaveLength(12);
@@ -36,14 +36,40 @@ describe('computeMuscleGroupTiers', () => {
     for (const entry of result) {
       expect(entry.direct).toBe(0);
       expect(entry.indirect).toBe(0);
-      expect(entry.currentTier).toBe(1);
+      expect(entry.currentTier).toBe(0);
       expect(entry.effectiveSets).toBe(0);
       expect(entry.threshold).toBe(2);
       expect(entry.fillFraction).toBe(0);
     }
   });
 
-  it('advances to tier 4 with effectiveSets 6 and fillFraction 0.75 for 3 direct + 4 indirect sets (spec worked example)', () => {
+  it('puts 8 direct sets at tier 4, a third of the way to tier 5 (the issue #25 example)', () => {
+    const exerciseDb = [exercise('direct-chest', ['chest'], [])];
+    const chest = tierFor(computeMuscleGroupTiers([target('direct-chest', 8)], exerciseDb), 'chest');
+
+    // Enters tier 4 at 8 effective sets; tier 5 needs 12.
+    expect(chest.currentTier).toBe(4);
+    expect(chest.effectiveSets).toBe(8);
+    expect(chest.threshold).toBe(12);
+    expect(chest.fillFraction).toBeCloseTo(0.6667, 4);
+  });
+
+  it.each([
+    [0, 0],
+    [1, 0],
+    [2, 1],
+    [3, 1],
+    [4, 2],
+    [6, 3],
+    [8, 4],
+    [11, 4],
+    [12, 5],
+    [20, 5],
+  ])('puts %d direct sets at tier %d, using the research entry thresholds', (sets, tier) => {
+    expect(computeTierProgress(sets, 0).currentTier).toBe(tier);
+  });
+
+  it('reaches tier 3 with 3 direct + 4 indirect sets, three quarters of the way to tier 4 (spec worked example)', () => {
     const exerciseDb = [
       exercise('direct-chest', ['chest'], []),
       exercise('indirect-chest', [], ['chest']),
@@ -53,18 +79,17 @@ describe('computeMuscleGroupTiers', () => {
     const result = computeMuscleGroupTiers(exercises, exerciseDb);
     const chest = tierFor(result, 'chest');
 
-    // effective(3) = 3 + 4*0.75 = 6, clears tier 3's own threshold of 6,
-    // so the group advances into tier 4, where effective(4) = 6 falls
-    // short of tier 4's threshold of 8.
+    // Tier 3 counts indirect sets at 0.75: 3 + 4*0.75 = 6, which enters
+    // tier 3. Tier 4, also at 0.75, needs 8, so the bar is 6/8 full.
     expect(chest.direct).toBe(3);
     expect(chest.indirect).toBe(4);
-    expect(chest.currentTier).toBe(4);
+    expect(chest.currentTier).toBe(3);
     expect(chest.effectiveSets).toBe(6);
     expect(chest.threshold).toBe(8);
     expect(chest.fillFraction).toBe(0.75);
   });
 
-  it('advances to tier 3 with fillFraction ~0.9167 for 1 direct + 6 indirect sets, even though tier 3 is not cleared', () => {
+  it('stays at tier 2 with 1 direct + 6 indirect sets, since the 0.75 multiplier keeps it short of tier 3', () => {
     const exerciseDb = [
       exercise('direct-back', ['lats'], []),
       exercise('indirect-back', [], ['lats']),
@@ -74,45 +99,32 @@ describe('computeMuscleGroupTiers', () => {
     const result = computeMuscleGroupTiers(exercises, exerciseDb);
     const lats = tierFor(result, 'lats');
 
-    // effective(2) = 1 + 6*1.0 = 7, clears tier 2's own threshold of 4,
-    // so the group advances into tier 3, where effective(3) = 1 + 6*0.75
-    // = 5.5 falls short of tier 3's threshold of 6 — it settles there
-    // rather than advancing further.
-    expect(lats.currentTier).toBe(3);
+    // 1 + 6 = 7 enters tier 2 (4). Tier 3 counts 1 + 6*0.75 = 5.5, short of 6.
+    expect(lats.currentTier).toBe(2);
     expect(lats.effectiveSets).toBe(5.5);
     expect(lats.threshold).toBe(6);
     expect(lats.fillFraction).toBeCloseTo(0.9167, 4);
   });
 
-  it('caps fillFraction at 1 for a group at tier 5 that also clears tier 5\'s own threshold', () => {
+  it('shows a full bar at tier 5', () => {
     const exerciseDb = [exercise('direct-quads', ['quads'], [])];
-    const exercises = [target('direct-quads', 12)];
+    const quads = tierFor(computeMuscleGroupTiers([target('direct-quads', 12)], exerciseDb), 'quads');
 
-    const result = computeMuscleGroupTiers(exercises, exerciseDb);
-    const quads = tierFor(result, 'quads');
-
-    // effective(4) = 12 clears tier 4's threshold of 8, advancing to tier 5;
-    // effective(5) = 12 also clears tier 5's own threshold of 12.
     expect(quads.currentTier).toBe(5);
     expect(quads.effectiveSets).toBe(12);
     expect(quads.threshold).toBe(12);
     expect(quads.fillFraction).toBe(1);
   });
 
-  it('reports an uncapped partial fillFraction for a group that reaches tier 5 without clearing its own threshold', () => {
-    const exerciseDb = [exercise('direct-hamstrings', ['hamstrings'], [])];
-    const exercises = [target('direct-hamstrings', 8)];
-
-    const result = computeMuscleGroupTiers(exercises, exerciseDb);
-    const hamstrings = tierFor(result, 'hamstrings');
-
-    // effective(4) = 8 clears tier 4's threshold of 8 exactly, advancing to
-    // tier 5; effective(5) = 8 falls short of tier 5's threshold of 12, so
-    // the group settles there uncapped rather than showing a maxed bar.
-    expect(hamstrings.currentTier).toBe(5);
-    expect(hamstrings.effectiveSets).toBe(8);
-    expect(hamstrings.threshold).toBe(12);
-    expect(hamstrings.fillFraction).toBeCloseTo(0.6667, 4);
+  it('counts indirect sets at half for tier 5', () => {
+    // 10 + 4*0.75 = 13 would be enough at tier 4's multiplier, but tier 5
+    // counts 10 + 4*0.5 = 12, which is exactly enough.
+    expect(computeTierProgress(10, 4).currentTier).toBe(5);
+    // 10 + 3*0.5 = 11.5 is short of 12.
+    const progress = computeTierProgress(10, 3);
+    expect(progress.currentTier).toBe(4);
+    expect(progress.effectiveSets).toBe(11.5);
+    expect(progress.threshold).toBe(12);
   });
 
   it('ignores exercises entries whose exerciseId is not found in the exercise database', () => {
@@ -122,34 +134,38 @@ describe('computeMuscleGroupTiers', () => {
     const result = computeMuscleGroupTiers(exercises, exerciseDb);
     const chest = tierFor(result, 'chest');
 
-    // effective(1) = 3 clears tier 1's threshold of 2, advancing to tier 2,
-    // where effective(2) = 3 falls short of tier 2's threshold of 4.
+    // 3 enters tier 1 (2) but not tier 2 (4).
     expect(chest.direct).toBe(3);
-    expect(chest.currentTier).toBe(2);
+    expect(chest.currentTier).toBe(1);
     expect(chest.effectiveSets).toBe(3);
   });
 });
 
 describe('computeTierProgress', () => {
   it('matches the tier reached by computeMuscleGroupTiers for the same direct/indirect pair (spec worked example)', () => {
-    // Same 3 direct + 4 indirect worked example as computeMuscleGroupTiers's
-    // "advances to tier 4" case above — computeTierProgress is the standalone
-    // core that function delegates to per muscle group, so it must agree.
     const progress = computeTierProgress(3, 4);
 
-    expect(progress.currentTier).toBe(4);
+    expect(progress.currentTier).toBe(3);
     expect(progress.effectiveSets).toBe(6);
     expect(progress.threshold).toBe(8);
     expect(progress.fillFraction).toBe(0.75);
   });
 
-  it('returns tier 1 with 0 effective sets for a direct/indirect pair of 0/0', () => {
+  it('returns no tier with 0 effective sets for a direct/indirect pair of 0/0', () => {
     const progress = computeTierProgress(0, 0);
 
-    expect(progress.currentTier).toBe(1);
+    expect(progress.currentTier).toBe(0);
     expect(progress.effectiveSets).toBe(0);
     expect(progress.threshold).toBe(2);
     expect(progress.fillFraction).toBe(0);
+  });
+});
+
+describe('tierLabel', () => {
+  it('says "No tier yet" for tier 0 and "Tier N" otherwise', () => {
+    expect(tierLabel(0)).toBe('No tier yet');
+    expect(tierLabel(1)).toBe('Tier 1');
+    expect(tierLabel(5)).toBe('Tier 5');
   });
 });
 

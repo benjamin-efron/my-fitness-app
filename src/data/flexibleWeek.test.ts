@@ -92,10 +92,18 @@ describe('lightWeekSets', () => {
     const light = lightWeekSets(TARGETS, [], DB);
 
     expect(light).toEqual([sets('bench', 6), sets('squat', 4), sets('pull', 2)]);
-    expect(tierOf(light, 'chest')).toBe(4);
-    expect(tierOf(light, 'quads')).toBe(3);
-    expect(tierOf(light, 'lats')).toBe(2);
+    expect(tierOf(light, 'chest')).toBe(3);
+    expect(tierOf(light, 'quads')).toBe(2);
+    expect(tierOf(light, 'lats')).toBe(1);
     expect(tierOf(light, 'triceps')).toBe(tierOf(TARGETS, 'triceps'));
+  });
+
+  it('keeps a group with 12 direct sets at tier 5, so trims none of them', () => {
+    expect(lightWeekSets([sets('a', 12)], [], DB)).toEqual([sets('a', 12)]);
+  });
+
+  it('trims a group with 11 direct sets to 8, the bottom of tier 4', () => {
+    expect(lightWeekSets([sets('a', 11)], [], DB)).toEqual([sets('a', 8)]);
   });
 
   it('never leaves any muscle group below its planned tier', () => {
@@ -280,11 +288,11 @@ describe('pushOptions', () => {
       'calves',
       'forearms',
     ]);
-    expect(byGroup.get('chest')).toMatchObject({ tier: 4, status: 'pushable', exerciseId: 'bench' });
-    expect(byGroup.get('lats')).toMatchObject({ tier: 2, status: 'pushable', exerciseId: 'pull' });
+    expect(byGroup.get('chest')).toMatchObject({ tier: 3, status: 'pushable', exerciseId: 'bench' });
+    expect(byGroup.get('lats')).toMatchObject({ tier: 1, status: 'pushable', exerciseId: 'pull' });
     // Worked only as a secondary muscle, or not at all.
-    expect(byGroup.get('glutes')).toMatchObject({ tier: 3, status: 'no-exercise', exerciseId: null });
-    expect(byGroup.get('calves')).toMatchObject({ tier: 1, status: 'no-exercise', exerciseId: null });
+    expect(byGroup.get('glutes')).toMatchObject({ tier: 2, status: 'no-exercise', exerciseId: null });
+    expect(byGroup.get('calves')).toMatchObject({ tier: 0, status: 'no-exercise', exerciseId: null });
   });
 
   it('says a group already at tier 5 is at the top', () => {
@@ -312,11 +320,11 @@ describe('pushOptions and bigWeekExtraSets from the sets on the days', () => {
     const usual = usualWeek(TARGETS_ABOVE_DAYS, DAYS);
     const chest = pushOptions(usual, DAYS, DB)[0];
 
-    // Bench Press 10 would put chest at the top tier; the days' 7 sets put it at tier 4.
-    expect(chest).toMatchObject({ muscleGroup: 'chest', tier: 4, status: 'pushable', exerciseId: 'bench' });
+    // Bench Press 10 would put chest at tier 4; the days' 7 sets put it at tier 3.
+    expect(chest).toMatchObject({ muscleGroup: 'chest', tier: 3, status: 'pushable', exerciseId: 'bench' });
     const extras = bigWeekExtraSets(usual, DAYS, ['chest'], DB);
     expect(extras).toEqual([sets('bench', 1)]);
-    expect(tierOf(withExtraSets(usual, extras), 'chest')).toBe(5);
+    expect(tierOf(withExtraSets(usual, extras), 'chest')).toBe(4);
     expect(placeExtraSets(DAYS, extras)).toEqual([day(['bench', 4], ['squat', 3]), day(['pull', 3]), day(['bench', 4], ['squat', 2])]);
   });
 
@@ -336,12 +344,21 @@ describe('bigWeekExtraSets', () => {
 
     expect(extras).toEqual([sets('bench', 1), sets('pull', 1)]);
     const pool = withExtraSets(TARGETS, extras);
-    expect(tierOf(pool, 'chest')).toBe(5);
-    expect(tierOf(pool, 'lats')).toBe(3);
+    expect(tierOf(pool, 'chest')).toBe(4);
+    expect(tierOf(pool, 'lats')).toBe(2);
+  });
+
+  it('pushes a group with 8 direct sets from tier 4 to tier 5, which needs 12', () => {
+    expect(pushOptions([target('squat', 8)], [day(['squat', 8])], DB)[5]).toMatchObject({ muscleGroup: 'quads', tier: 4, status: 'pushable' });
+    expect(bigWeekExtraSets([target('squat', 8)], [day(['squat', 8])], ['quads'], DB)).toEqual([sets('squat', 4)]);
+  });
+
+  it('pushes a group with no tier yet to tier 1', () => {
+    expect(bigWeekExtraSets([target('bench', 1)], [day(['bench', 1])], ['chest'], DB)).toEqual([sets('bench', 1)]);
   });
 
   it('adds more than one set when the next tier needs it', () => {
-    // Chest at 2 direct sets is tier 2; tier 3 needs 4.
+    // Chest at 2 direct sets is tier 1; tier 2 needs 4.
     expect(bigWeekExtraSets([target('bench', 2)], [day(['bench', 2])], ['chest'], DB)).toEqual([sets('bench', 2)]);
   });
 
@@ -352,8 +369,8 @@ describe('bigWeekExtraSets', () => {
   });
 
   it('counts the sets added for one group towards the next', () => {
-    // Press works chest and triceps directly: pushing chest from tier 4 to 5
-    // also lifts triceps from tier 4 to 5, so triceps needs nothing more.
+    // Press works chest and triceps directly: pushing chest from tier 3 to 4
+    // also lifts triceps from tier 3 to 4, so triceps needs nothing more.
     const targets = [target('press', 7)];
     const extras = bigWeekExtraSets(targets, [day(['press', 7])], ['chest', 'triceps'], DB);
 

@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { drillInRows } from './drillIn';
 import type { DrillInRow, DrillInSource } from './drillIn';
 import { TierBar } from './TierBar';
+import { tierLabel } from './tiers';
 import type { WeeklySets } from './tiers';
 import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
@@ -55,10 +56,6 @@ function nextTierLine(row: DrillInRow): string {
   if (row.setsToNextTier !== null) {
     return `${countOf(row.setsToNextTier, 'more effective set')} to reach tier ${row.currentTier + 1}`;
   }
-  // A group can land in tier 5 well short of its threshold, so its bar isn't full yet.
-  if (row.fillFraction < 1) {
-    return `${countOf(row.threshold - row.effectiveSets, 'more effective set')} to fill tier 5`;
-  }
   return 'Top tier';
 }
 
@@ -72,7 +69,7 @@ function DrillInRowView({ row, nothingText }: { row: DrillInRow; nothingText: st
     <View style={styles.row} testID={`drill-in-row-${row.muscleGroup}`}>
       <View style={styles.rowHeader}>
         <Text style={styles.groupName}>{displayName(row.muscleGroup)}</Text>
-        <Text style={styles.tier}>{`Tier ${row.currentTier}`}</Text>
+        <Text style={styles.tier}>{tierLabel(row.currentTier)}</Text>
       </View>
       <TierBar tier={row} testIDPrefix="drill-in" />
       <Text style={styles.detail}>{effectiveLine(row)}</Text>

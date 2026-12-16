@@ -440,7 +440,7 @@ const screens: Screen[] = [
     now: historyNow,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Big week', exact: true }).click();
-      await expect(page.getByTestId('push-row-chest')).toContainText('Already at the top tier.');
+      await expect(page.getByTestId('push-row-chest')).toContainText('Tier 4 now');
       await page.getByRole('checkbox', { name: 'Lats', exact: true }).click();
       await page.getByRole('checkbox', { name: 'Hamstrings', exact: true }).click();
       await expect(page.getByRole('checkbox', { name: 'Hamstrings', exact: true })).toBeChecked();

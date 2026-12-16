@@ -64,9 +64,9 @@ describe('MuscleGroupDrillIn', () => {
 
     expect(rowTexts('chest')).toEqual([
       'Chest',
-      'Tier 4',
+      'Tier 3',
       '6 effective sets · 3 direct + 4 indirect',
-      '2 more effective sets to reach tier 5',
+      '2 more effective sets to reach tier 4',
       'Bench Press · 3 sets/wk',
       'Dip · 4 sets/wk · indirect',
     ]);
@@ -78,9 +78,9 @@ describe('MuscleGroupDrillIn', () => {
 
     expect(rowTexts('triceps')).toEqual([
       'Triceps',
-      'Tier 3',
+      'Tier 2',
       '4.5 effective sets · 0 direct + 6 indirect',
-      '1.5 more effective sets to reach tier 4',
+      '1.5 more effective sets to reach tier 3',
       'Bench Press · 6 sets/wk · indirect',
     ]);
   });
@@ -92,11 +92,11 @@ describe('MuscleGroupDrillIn', () => {
     expect(within(screen.getByTestId('drill-in-row-quads')).queryByText(/to reach/)).not.toBeOnTheScreen();
   });
 
-  it('says how many more effective sets fill tier 5 while its bar is not full yet', async () => {
+  it('puts 8 direct sets at tier 4, with 4 more to reach tier 5', async () => {
     // 8 direct sets clear tier 4's threshold of 8, landing in tier 5 at 8 of 12.
     await renderDrillIn([target('squat', 8)], [squat]);
 
-    expect(rowTexts('quads')).toEqual(['Quads', 'Tier 5', '8 effective sets', '4 more effective sets to fill tier 5', 'Squat · 8 sets/wk']);
+    expect(rowTexts('quads')).toEqual(['Quads', 'Tier 4', '8 effective sets', '4 more effective sets to reach tier 5', 'Squat · 8 sets/wk']);
   });
 
   it('rounds every number to two decimals, weekly sets included', async () => {
@@ -110,9 +110,9 @@ describe('MuscleGroupDrillIn', () => {
 
     expect(rowTexts('chest')).toEqual([
       'Chest',
-      'Tier 1',
+      'No tier yet',
       '1.33 effective sets · 0.32 direct + 1.01 indirect',
-      '0.67 more effective sets to reach tier 2',
+      '0.67 more effective sets to reach tier 1',
       'Press B · 0.2 sets/wk',
       'Press A · 0.12 sets/wk',
       'Row · 1.01 sets/wk · indirect',
@@ -130,7 +130,7 @@ describe('MuscleGroupDrillIn', () => {
       [pressA, pressB, pressC]
     );
 
-    expect(rowTexts('chest').slice(2, 4)).toEqual(['1 effective set', '1 more effective set to reach tier 2']);
+    expect(rowTexts('chest').slice(2, 4)).toEqual(['1 effective set', '1 more effective set to reach tier 1']);
   });
 
   it('says when nothing in the program works a group', async () => {
@@ -138,9 +138,9 @@ describe('MuscleGroupDrillIn', () => {
 
     expect(rowTexts('calves')).toEqual([
       'Calves',
-      'Tier 1',
+      'No tier yet',
       '0 effective sets',
-      '2 more effective sets to reach tier 2',
+      '2 more effective sets to reach tier 1',
       'Nothing in your program works this yet.',
     ]);
   });
@@ -148,7 +148,7 @@ describe('MuscleGroupDrillIn', () => {
   it('uses the singular for exactly one effective set and one set still needed', async () => {
     await renderDrillIn([target('squat', 1)], [squat]);
 
-    expect(rowTexts('quads')).toEqual(['Quads', 'Tier 1', '1 effective set', '1 more effective set to reach tier 2', 'Squat · 1 sets/wk']);
+    expect(rowTexts('quads')).toEqual(['Quads', 'No tier yet', '1 effective set', '1 more effective set to reach tier 1', 'Squat · 1 sets/wk']);
   });
 
   it('says when exactly one muscle group has no sets', async () => {

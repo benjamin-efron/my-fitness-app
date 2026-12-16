@@ -47,8 +47,8 @@ function sourcesFor(
 
 /**
  * Tier first, because effective sets at different tiers aren't comparable
- * (indirect sets count for less higher up). A group with no sets is always
- * tier 1 at 0 effective sets, so the groups with nothing sort to the top.
+ * (indirect sets count for less higher up). A group with no sets has no
+ * tier and 0 effective sets, so the groups with nothing sort to the top.
  */
 function missingAndLowFirst(a: DrillInRow, b: DrillInRow): number {
   if (a.currentTier !== b.currentTier) {

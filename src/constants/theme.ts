@@ -56,13 +56,14 @@ export const colors = {
 } as const;
 
 /**
- * One color per muscle-group tier (1-5), per `spec.md` section 3's
- * tier visualization — the only thing distinguishing a bar's current
- * tier at a glance, since bars carry no numbers.
+ * One color per muscle-group tier reached, 0 (no tier yet, gray) to 5 —
+ * the only thing distinguishing a bar's tier at a glance, since bars
+ * carry no numbers.
  */
-export const tierColors: Record<1 | 2 | 3 | 4 | 5, string> = {
-  1: '#8E8E93',
-  2: '#5AC8FA',
+export const tierColors: Record<0 | 1 | 2 | 3 | 4 | 5, string> = {
+  0: '#8E8E93',
+  1: '#5AC8FA',
+  2: '#007AFF',
   3: '#34C759',
   4: '#FF9500',
   5: '#FF3B30',
