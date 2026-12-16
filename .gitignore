@@ -42,6 +42,10 @@ example
 /ios
 /android
 
+# drawn from the D2 files by `make d2-render`
+design/*.svg
+design/*.png
+
 # screenshots
 screenshots/
 pictures/

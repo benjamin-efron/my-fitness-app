@@ -31,7 +31,7 @@ def take(app, pictures):
 def main():
     # Downloads the browser the first time, and does nothing after that.
     if not run("npx playwright install chromium"):
-        sys.exit("\nCouldn't get the browser. Pull requests take these screenshots too, so you can use those instead.")
+        sys.exit("\nCouldn't get the browser.")
     if not build(ROOT):
         sys.exit("\nThe app didn't build.")
     if not take(ROOT, ROOT / "screenshots"):

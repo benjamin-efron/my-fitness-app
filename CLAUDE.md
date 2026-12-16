@@ -21,7 +21,9 @@ Use these rather than the tools behind them. They install packages first if need
 | `make start` | Starts the app for Expo Go | To try the app on a phone |
 | `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
 | `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
-| `make check` | Checks types, lint, tests, specs and the iOS build | Before every PR. GitHub runs it too |
+| `make d2-check` | Checks that the map of the app compiles | After changing `design/map.d2` |
+| `make d2-render` | Draws the map as `design/map.png` and `design/map.svg` | To look at the map |
+| `make check` | Checks types, lint, tests, specs, maps and the iOS build | Before every PR. GitHub runs it too |
 | `make update` | Moves to the newest Expo, then checks everything | When Expo Go stops supporting this version |
 
 When adding a tool, give it a one-word command and a row here. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
@@ -35,6 +37,7 @@ src/
   hooks/         # Custom hooks
   constants/     # Theme, colors, etc.
 e2e/             # The screens to take pictures of, and sample data for them
+design/          # The map of the app, in D2
 scripts/         # Python scripts, run through the Makefile
 .archive/        # Old files kept for reference: ignore unless pointed there
 data/            # Static JSON data (exercise database lives here)
@@ -61,6 +64,7 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
 
 - `openspec/roadmap.md`: what the user wants and the app doesn't do yet. Read the skill's Roadmap section before changing it
 - `openspec/specs/`: what the app does today
+- `design/map.d2`: the app's screens and how they connect today
 - GitHub issues labelled `bug`: what's broken. Log bugs there, not in the roadmap
 
 ## Development Approach
