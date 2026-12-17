@@ -4,6 +4,8 @@
 
 - FROM: `### Requirement: Any logged set can be taken back`
 - TO: `### Requirement: Any logged set can be corrected`
+- FROM: `### Requirement: Finishing and discarding ask first`
+- TO: `### Requirement: Finishing saves straight away`
 
 ## MODIFIED Requirements
 
@@ -30,7 +32,30 @@ Changing the weight of a set still to do SHALL also change every later set of th
 - **WHEN** three sets are at 135 lbs and the user lowers the second to 130
 - **THEN** the third is also at 130, and the first is still at 135
 
+### Requirement: Finishing saves straight away
+
+Finishing a workout SHALL save it without asking, whether or not the plan is complete. It's saved once, with only its logged sets, and the user sees what was saved.
+
+#### Scenario: Finishing early saves what was done
+
+- **WHEN** the user finishes with 2 of 5 planned sets logged
+- **THEN** the workout is saved with those 2 sets, and no workout is left unfinished
+
+#### Scenario: With nothing logged, there's nothing to save
+
+- **WHEN** the user finishes with no sets logged
+- **THEN** they're told there's nothing to save, and can discard the workout or keep going
+
 ## ADDED Requirements
+
+### Requirement: Discarding asks first
+
+Discarding a workout SHALL ask for confirmation first, because its logged sets aren't saved.
+
+#### Scenario: Deciding not to discard loses nothing
+
+- **WHEN** the user has 2 sets logged, starts to discard the workout and then keeps going
+- **THEN** the workout carries on with both sets still logged
 
 ### Requirement: Sets keep their place
 

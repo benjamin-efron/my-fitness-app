@@ -12,7 +12,7 @@
 - [x] 2.2 Show controls for one set at a time, with the rest as rows, and open a weight for typing by tapping it. Verify with tests for which set has the controls, choosing another, and every current rule about typed values
 - [x] 2.3 Tap a logged set to correct it or mark it as not done. Verify with tests that only that set changes
 - [x] 2.4 Open the next exercise after the last set and scroll to it, and ignore a second tap right after one that moves the buttons. Verify with tests for both, including after an exercise's last set
-- [x] 2.5 Make Finish stand out once every exercise is done, with Discard as a small link. Verify with tests that both still ask first
+- [x] 2.5 Make Finish stand out once every exercise is done, and save straight away, with Discard as a small link. Verify with tests that finishing early saves, finishing with nothing logged doesn't, and discarding asks first
 - [x] 2.6 Update the sample data and the workout steps in `e2e/`, with a picture of correcting a set, and run `make screenshots`. Verify by looking at each workout picture
 
 ## 3. Maps

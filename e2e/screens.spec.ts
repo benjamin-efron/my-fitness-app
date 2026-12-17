@@ -363,13 +363,13 @@ const screens: Screen[] = [
     },
   },
   {
-    name: 'workout-finish-question',
+    name: 'workout-discard-question',
     path: '/workout',
     data: workoutSampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Finish workout' }).click();
-      await expect(page.getByRole('button', { name: 'Save workout' })).toBeVisible();
-      await page.getByRole('button', { name: 'Save workout' }).scrollIntoViewIfNeeded();
+      await page.getByRole('button', { name: 'Discard workout' }).click();
+      await expect(page.getByRole('button', { name: 'Discard', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Discard', exact: true }).scrollIntoViewIfNeeded();
     },
   },
   {
@@ -378,8 +378,6 @@ const screens: Screen[] = [
     data: workoutSampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Finish workout' }).click();
-      await settle(page);
-      await page.getByRole('button', { name: 'Save workout' }).click();
       await expect(page.getByText('Workout saved')).toBeVisible();
     },
   },

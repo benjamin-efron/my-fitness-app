@@ -10,7 +10,8 @@ Logging shows every control for every set still to do, though the user logs one 
 - Tapping a logged set corrects it, or marks it as not done. This replaces Undo.
 - Sets keep their number and order, whatever order they're done in.
 - After an exercise's last set, the next unfinished exercise opens by itself.
-- Finish workout stands out only once every exercise is done. Discard workout becomes a small link below it.
+- Finish workout saves straight away, with no second step to confirm. It stands out only once every exercise is done.
+- Discard workout becomes a small link below it, and still asks first.
 - Tapping the weight types one, so there's no separate Type button.
 - The header says which day it is, instead of "workout/index".
 
@@ -24,7 +25,7 @@ None.
 
 ### Modified Capabilities
 
-- `workout-tracker`: correcting a logged set, sets keeping their place, and moving on to the next exercise
+- `workout-tracker`: correcting a logged set, sets keeping their place, moving on to the next exercise, and finishing without confirming
 
 ## Impact
 

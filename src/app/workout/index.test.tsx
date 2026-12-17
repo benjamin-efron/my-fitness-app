@@ -646,18 +646,13 @@ describe('WorkoutScreen (/workout)', () => {
       expect(await getCurrentWorkout()).toEqual(before);
     });
 
-    it('a second tap right after Discard workout or Finish workout confirms nothing', async () => {
+    it('a second tap right after Discard workout confirms nothing', async () => {
       await startWithLogged(1);
 
       await fireEvent.press(screen.getByLabelText('Discard workout'));
       await fireEvent.press(screen.getByLabelText('Discard'));
-      expect(await getCurrentWorkout()).not.toBeNull();
-      skipped += 1000;
-      await press(screen.getByLabelText('Keep going'));
 
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
-      await fireEvent.press(screen.getByLabelText('Save workout'));
-      expect(await getFinishedWorkouts()).toEqual([]);
+      expect(await getCurrentWorkout()).not.toBeNull();
     });
 
     it('quick taps on weight all count', async () => {
@@ -1273,7 +1268,7 @@ describe('WorkoutScreen (/workout)', () => {
   });
 
   describe('finishing a workout', () => {
-    it('asks before saving, with the logged and planned sets, and saves nothing yet', async () => {
+    it('saves straight away when finished early, clears the unfinished workout, and shows what was saved', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
@@ -1281,23 +1276,6 @@ describe('WorkoutScreen (/workout)', () => {
       await complete(2, 'Bench Press');
 
       await press(screen.getByLabelText('Finish workout'));
-
-      expect(screen.getByText('Save this workout? 2 of 5 planned sets logged.')).toBeOnTheScreen();
-      expect(screen.getByLabelText('Save workout')).toBeOnTheScreen();
-      expect(screen.queryByLabelText('Finish workout')).not.toBeOnTheScreen();
-      expect(await getFinishedWorkouts()).toEqual([]);
-      expect(await getCurrentWorkout()).not.toBeNull();
-    });
-
-    it('Save workout stores it, clears the unfinished workout, and shows what was saved', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
-      await complete(2, 'Bench Press');
-
-      await press(screen.getByLabelText('Finish workout'));
-      await press(screen.getByLabelText('Save workout'));
 
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
@@ -1321,7 +1299,6 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
       await complete(1, 'Bench Press');
-      await press(screen.getByLabelText('Finish workout'));
 
       // Hold the write of the finished list until after the extra tap.
       let release: () => void = () => {};
@@ -1350,9 +1327,9 @@ describe('WorkoutScreen (/workout)', () => {
       try {
         // A press resolves only once its handler has, so the save is started
         // here and waited for after the hold is let go.
-        const saving = press(screen.getByLabelText('Save workout'));
+        const saving = press(screen.getByLabelText('Finish workout'));
         await atHold;
-        // The Save press's act() scope closes on a later task. A second press
+        // The Finish press's act() scope closes on a later task. A second press
         // inside it would overlap the two scopes and leave React's act state
         // broken for every test after this one, so the tap waits for it.
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -1375,20 +1352,6 @@ describe('WorkoutScreen (/workout)', () => {
       expect(finished[0].exercises[0].sets).toEqual([{ reps: 10, weight: 135 }]);
     });
 
-    it('Keep going closes the question and saves nothing', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
-
-      await press(screen.getByLabelText('Finish workout'));
-      await press(screen.getByLabelText('Keep going'));
-
-      expect(screen.getByLabelText('Finish workout')).toBeOnTheScreen();
-      expect(screen.queryByLabelText('Save workout')).not.toBeOnTheScreen();
-      expect(await getFinishedWorkouts()).toEqual([]);
-    });
-
     it('with nothing logged, offers to discard instead of save', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
@@ -1397,7 +1360,7 @@ describe('WorkoutScreen (/workout)', () => {
       await press(screen.getByLabelText('Finish workout'));
 
       expect(screen.getByText("No sets logged yet, so there's nothing to save.")).toBeOnTheScreen();
-      expect(screen.queryByLabelText('Save workout')).not.toBeOnTheScreen();
+      expect(await getFinishedWorkouts()).toEqual([]);
       await press(screen.getByLabelText('Discard workout'));
 
       await waitFor(() => {
@@ -1413,7 +1376,6 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
       await complete(1, 'Bench Press');
       await press(screen.getByLabelText('Finish workout'));
-      await press(screen.getByLabelText('Save workout'));
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
       });
@@ -1431,7 +1393,6 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
       await complete(1, 'Bench Press');
       await press(screen.getByLabelText('Finish workout'));
-      await press(screen.getByLabelText('Save workout'));
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
       });
@@ -1444,6 +1405,20 @@ describe('WorkoutScreen (/workout)', () => {
   });
 
   describe('discarding a workout', () => {
+    it('Keep going goes back to the workout as it was', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+      await complete(1, 'Bench Press');
+      const before = await getCurrentWorkout();
+
+      await press(screen.getByLabelText('Discard workout'));
+      await press(screen.getByLabelText('Keep going'));
+
+      expect(screen.getByLabelText('Finish workout')).toBeOnTheScreen();
+      expect(await getCurrentWorkout()).toEqual(before);
+    });
+
     it('asks first, then returns to the day picker without saving anything', async () => {
       await storeProgram(seededProgram());
       await renderPicker();

@@ -27,7 +27,7 @@ See proposal.md for why. An unfinished exercise keeps `sets` (logged) and `cards
 
 **Typing keeps today's rules.** A typed value is used by the next tap in that exercise, and one that isn't valid stops that tap. Only the way in changes: tapping the weight, or Other for reps.
 
-**A tap right after one that moves the buttons is ignored,** for the same 600 ms as after removing a day in Program. Completing, choosing, correcting or adding a set, opening an exercise, and asking to finish or discard all put a different button under the finger. A double tap could log a set or confirm discarding the workout. Reps and weight stay put, so quick taps on them all count.
+**A tap right after one that moves the buttons is ignored,** for the same 600 ms as after removing a day in Program. Completing, choosing, correcting or adding a set, opening an exercise, finishing, and asking to discard all put a different button under the finger. A double tap could log a set or confirm discarding the workout. Reps and weight stay put, so quick taps on them all count.
 
 **Files.** The logging page moves to `src/components/WorkoutLog.tsx`, which holds the exercise list, which one is open, and finishing. `WorkoutExerciseLogger.tsx` keeps one exercise's sets, and the controls for a set get their own component. The route keeps loading, picking a day and the summary. Each sets its header title with `Stack.Screen`.
 
@@ -35,4 +35,5 @@ See proposal.md for why. An unfinished exercise keeps `sets` (logged) and `cards
 
 - [Opening the next exercise collapses the one above it, so the page could jump] → Scroll the new one to the top once it's laid out. Check on an iPhone, since a browser can't show how it feels.
 - [Completing an exercise's last set by accident takes three taps to undo] → Accepted. Program's Undo bar could be reused later.
+- [Finishing by accident can't be undone] → Accepted, since the sets are saved either way. Going back into a finished workout could come later.
 - [Many tests depend on every set having its controls] → Go through them one by one, and keep each rule that still holds.

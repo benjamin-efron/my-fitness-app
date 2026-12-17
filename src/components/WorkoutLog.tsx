@@ -22,7 +22,7 @@ import type { Workout, WorkoutExercise } from '@/data/workout';
 type Props = {
   workout: Workout;
   onChange: (workout: Workout) => void;
-  /** Saves the workout as finished. The user has already confirmed. */
+  /** Saves the workout as finished. */
   onSave: () => void;
   /** Throws the workout away. The user has already confirmed. */
   onDiscard: () => void;
@@ -38,7 +38,7 @@ const PADDING = 16;
  */
 export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
   const [openId, setOpenId] = useState(() => firstUnfinishedExerciseId(workout));
-  const [question, setQuestion] = useState<'finish' | 'discard' | null>(null);
+  const [question, setQuestion] = useState<'nothing' | 'discard' | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   // What to scroll to once it has been laid out: an exercise, or the buttons at the end.
   const scrollTo = useRef<string | null>(null);
@@ -63,7 +63,7 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
     action();
   }
 
-  function ask(next: 'finish' | 'discard' | null) {
+  function ask(next: 'nothing' | 'discard' | null) {
     handleTap(() => setQuestion(next), true);
   }
 
@@ -75,6 +75,15 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
       const nextId = nextExerciseId(next, exercise.exerciseId);
       scrollTo.current = nextId ?? 'end';
       setOpenId(nextId);
+    }
+  }
+
+  /** Saves without asking, since the user can already finish early or discard. With nothing logged, there's nothing to save. */
+  function finish() {
+    if (progress.loggedSets > 0) {
+      handleTap(onSave, true);
+    } else {
+      ask('nothing');
     }
   }
 
@@ -144,7 +153,7 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
           {question === null && (
             <View style={styles.actions}>
               {allDone && <Text style={styles.body}>{"That's every exercise done."}</Text>}
-              <Button label="Finish workout" primary={allDone} onPress={() => ask('finish')} />
+              <Button label="Finish workout" primary={allDone} onPress={finish} />
               <Pressable
                 onPress={() => ask('discard')}
                 accessibilityRole="button"
@@ -155,15 +164,11 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
               </Pressable>
             </View>
           )}
-          {question === 'finish' && (
+          {question === 'nothing' && (
             <Question
-              text={
-                progress.loggedSets > 0
-                  ? `Save this workout? ${progress.loggedSets} of ${progress.plannedSets} planned sets logged.`
-                  : "No sets logged yet, so there's nothing to save."
-              }
-              confirm={progress.loggedSets > 0 ? 'Save workout' : 'Discard workout'}
-              onConfirm={() => handleTap(progress.loggedSets > 0 ? onSave : onDiscard, false)}
+              text="No sets logged yet, so there's nothing to save."
+              confirm="Discard workout"
+              onConfirm={() => handleTap(onDiscard, false)}
               onCancel={() => ask(null)}
             />
           )}
