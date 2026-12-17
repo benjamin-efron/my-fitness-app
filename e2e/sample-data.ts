@@ -93,11 +93,10 @@ const workoutInProgress: Workout = {
       plannedReps: 9,
       plannedWeight: 135,
       sets: [
-        { reps: 9, weight: 135 },
-        { reps: 9, weight: 135 },
-        { reps: 8, weight: 140 },
+        { reps: 9, weight: 135, done: true },
+        { reps: 9, weight: 135, done: true },
+        { reps: 8, weight: 140, done: true },
       ],
-      cards: [],
     },
     {
       exerciseId: 'barbell_back_squat',
@@ -105,10 +104,10 @@ const workoutInProgress: Workout = {
       plannedSets: 3,
       plannedReps: 10,
       plannedWeight: 185,
-      sets: [{ reps: 10, weight: 185 }],
-      cards: [
-        { reps: 10, weight: 185 },
-        { reps: 10, weight: 185 },
+      sets: [
+        { reps: 10, weight: 185, done: true },
+        { reps: 10, weight: 185, done: false },
+        { reps: 10, weight: 185, done: false },
       ],
     },
   ],

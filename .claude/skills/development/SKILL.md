@@ -50,7 +50,7 @@ Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and d
 
 The maps in `design/` show the app's screens, what each one is for, and how the user gets between them. They're how the user sees and approves the way the app is organized. Specs describe screens one at a time, so they don't show whether the screens make sense together, and the app became confusing as features each added their own screens and links without anyone seeing the whole.
 
-**How they're organized.** `map.d2` is the whole app. An area with many screens of its own is a single box there, and has its own map: `program.d2` is inside Program. Each screen is on one map only. The app map still has an arrow for every way into an area, saying where it lands if that isn't the area's first screen. The notes at the top of `map.d2` say how to read the boxes and arrows.
+**How they're organized.** `map.d2` is the whole app. An area with many screens of its own is a single box there, and has its own map: `program.d2` is inside Program, and `workout.d2` inside Workout. Each screen is on one map only. The app map still has an arrow for every way into an area, saying where it lands if that isn't the area's first screen. The notes at the top of `map.d2` say how to read the boxes and arrows.
 
 **Every change starts from them,** even one that seems to have nothing to do with them. Adding a link, moving a button to another screen or changing where Back goes all change the map, and that should never be a side effect. Know where your change sits, what leads there and where the user goes next. If the map has to change, decide that first, then build it.
 

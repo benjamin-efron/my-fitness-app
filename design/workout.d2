@@ -1,0 +1,13 @@
+# Inside Workout: its screens and how they connect. map.d2 shows the ways in from
+# the rest of the app. Its notes on how to read and change a map apply here too.
+
+# One route, src/app/workout/index.tsx, that shows one of these at a time. Back,
+# and Done on Workout saved, leave it for the screen that opened it. An unfinished
+# workout is kept.
+pick: "Pick a day\nChoose which day to do"
+log: "Workout\nLog sets as they're done" # src/components/WorkoutLog.tsx
+saved: "Workout saved\nSee what was logged"
+
+pick -> log: Start
+log -> saved: Finish
+log -> pick: Discard

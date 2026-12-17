@@ -288,12 +288,12 @@ const screens: Screen[] = [
     data: splitSampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Start Day 1' }).click();
-      await page.getByRole('button', { name: 'Complete set 1 of Barbell Bench Press' }).click();
-      await page.getByRole('button', { name: 'Complete set 2 of Barbell Bench Press' }).click();
-      await page.getByRole('button', { name: 'More weight for Barbell Bench Press set 3' }).click();
-      await page.getByRole('button', { name: '8 reps for Barbell Bench Press set 3' }).click();
-      await page.getByRole('button', { name: 'Complete set 3 of Barbell Bench Press' }).click();
-      await expect(page.getByTestId('workout-status-barbell_bench_press')).toHaveText('Done · 3 of 3 sets');
+      for (const set of [1, 2, 3]) {
+        await page.getByRole('button', { name: `Complete set ${set} of Barbell Bench Press` }).click();
+        // A tap straight after Complete is ignored, as a double tap would be.
+        await page.waitForTimeout(700);
+      }
+      await expect(page.getByRole('button', { name: 'Complete set 1 of Barbell Back Squat' })).toBeVisible();
     },
   },
   {
@@ -303,8 +303,18 @@ const screens: Screen[] = [
     steps: async (page) => {
       await page.getByRole('button', { name: 'Start Day 1' }).click();
       await page.getByRole('button', { name: 'Complete set 1 of Barbell Bench Press' }).click();
-      await expect(page.getByTestId('workout-done-barbell_bench_press-1')).toHaveText('Set 1 · 9 × 135 lbs');
+      await expect(page.getByRole('button', { name: 'Change set 1 of Barbell Bench Press, 9 × 135 lbs' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Complete set 2 of Barbell Bench Press' })).toBeVisible();
+    },
+  },
+  {
+    name: 'workout-change-set',
+    path: '/workout',
+    data: workoutSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Change set 1 of Barbell Back Squat' }).click();
+      await page.getByRole('button', { name: '9 reps for Barbell Back Squat set 1' }).click();
+      await expect(page.getByRole('button', { name: 'Mark set 1 of Barbell Back Squat not done' })).toBeVisible();
     },
   },
   {
@@ -334,8 +344,20 @@ const screens: Screen[] = [
     path: '/workout',
     data: workoutSampleData,
     steps: async (page) => {
-      await expect(page.getByTestId('workout-progress')).toHaveText('Day 1 · 4 of 6 sets · 1 of 2 exercises done');
+      await expect(page.getByTestId('workout-progress')).toHaveText('4 of 6 sets · 1 of 2 exercises done');
       await expect(page.getByRole('button', { name: 'Complete set 2 of Barbell Back Squat' })).toBeVisible();
+    },
+  },
+  {
+    name: 'workout-all-done',
+    path: '/workout',
+    data: workoutSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Complete set 2 of Barbell Back Squat' }).click();
+      // A tap straight after Complete is ignored, as a double tap would be.
+      await page.waitForTimeout(700);
+      await page.getByRole('button', { name: 'Complete set 3 of Barbell Back Squat' }).click();
+      await expect(page.getByText("That's every exercise done.")).toBeVisible();
     },
   },
   {

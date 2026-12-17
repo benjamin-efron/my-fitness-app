@@ -46,7 +46,7 @@ const exercise = {
 const currentWorkout = {
   dayNumber: 2,
   startedAt: '2026-12-10T17:00:00.000Z',
-  exercises: [{ ...exercise, cards: [{ reps: 10, weight: 135 }] }],
+  exercises: [{ ...exercise, plannedSets: 1, sets: [{ reps: 10, weight: 135, done: false }] }],
 };
 
 const finished = (finishedAt: string) => ({

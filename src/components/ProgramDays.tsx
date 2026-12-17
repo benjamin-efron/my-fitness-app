@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DaySummary } from '@/components/DaySummary';
 import { SetStepper } from '@/components/SetStepper';
+import { DOUBLE_TAP } from '@/constants/doubleTap';
 import { colors, typography } from '@/constants/theme';
 import { getCalibrations } from '@/data/calibrationStorage';
 import type { CalibrationResult } from '@/data/calibrationStorage';
@@ -31,9 +32,6 @@ type Props = {
   selected: number;
   onSelect: (index: number) => void;
 };
-
-/** How soon after removing a day another tap counts as the same one, in milliseconds. */
-const DOUBLE_TAP = 600;
 
 /** The program's days, or a few empty ones to start with when it has never been split. */
 function daysOf(program: Program): ProgramDay[] {

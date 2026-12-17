@@ -27,24 +27,12 @@ classes: {
 
 home: "Home\nSee what's next and get to everything else" # src/app/index.tsx
 
-# One page, src/app/workout/index.tsx, that shows one of these at a time. Back,
-# and Done on Workout saved, leave it for the screen that opened it. An unfinished
-# workout is kept.
-workout: Workout {
-  pick: "Pick a day\nChoose which day to do"
-  log: "Workout\nLog sets as they're done"
-  saved: "Workout saved\nSee what was logged"
-
-  pick -> log: Start
-  log -> saved: Finish
-  log -> pick: Discard
-}
-
 history: "History\nSee how often and how much I work out" # src/app/history/index.tsx
 week: "This week\nMake this week lighter or bigger" # src/app/week/index.tsx
 
 # An area with its own map is one box here. Every way into it from elsewhere is
 # still an arrow, saying where it lands if that isn't the area's first screen.
+workout: "Workout\nPick a day and log it. See workout.d2" # src/app/workout/
 program: "Program\nPlan the week's sets. See program.d2" # src/app/program/
 
 setup: Setup {
@@ -60,8 +48,7 @@ setup: Setup {
 debug: "Debug tools\nClear saved data" # src/app/debug/index.tsx
 muscles: "Muscle groups\nSee which groups are missing or low" {class: sheet}
 
-home -> workout.pick: Start workout, or what's next
-home -> workout.log: The same, with one unfinished
+home -> workout: "Start workout, or what's next.\nStraight to logging with one unfinished"
 home -> history: History
 home -> week: This week
 home -> program: Program, or what's next with no program
@@ -70,12 +57,11 @@ home -> setup.calibrate: Start Exercise Calibration
 home -> setup.gym: My Gym
 home -> debug: Debug tools
 
-workout.pick -> program: Program, with none yet
-workout.pick -> program: Plan days if not split, to Days
+workout -> program: Program, with none yet
+workout -> program: Plan days if not split, to Days
 week -> program: Program, with none yet
 week -> program: Plan days if not split, to Days
-history -> workout.pick: Start workout, with none yet
-history -> workout.log: The same, with one unfinished
+history -> workout: "Start workout, with none yet.\nStraight to logging with one unfinished"
 
 history -> muscles: The bars
 week -> muscles: The bars

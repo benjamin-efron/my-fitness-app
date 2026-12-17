@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { plannedCards, toFinishedWorkout } from './workout';
-import type { FinishedWorkout, LoggedExercise, LoggedSet, SetCard, Workout, WorkoutExercise } from './workout';
+import { toFinishedWorkout } from './workout';
+import type { FinishedWorkout, LoggedExercise, LoggedSet, Workout, WorkoutExercise, WorkoutSet } from './workout';
 
 const CURRENT_KEY = 'currentWorkout';
 const FINISHED_KEY = 'workouts';
@@ -46,8 +46,8 @@ export function clearFinishedWorkouts(): Promise<void> {
 }
 
 /**
- * Stamps the workout with the time it finished, drops its set cards, adds
- * it to the end of the finished workouts, and clears the unfinished one.
+ * Stamps the workout with the time it finished, keeps only its logged sets,
+ * adds it to the end of the finished workouts, and clears the unfinished one.
  * Returns what was saved.
  */
 export function finishWorkout(workout: Workout): Promise<FinishedWorkout> {
@@ -107,54 +107,46 @@ function readSet(value: unknown): LoggedSet | null {
   return { reps, weight };
 }
 
-function readCard(value: unknown): SetCard | null {
-  if (!isRecord(value)) {
+function readWorkoutSet(value: unknown): WorkoutSet | null {
+  if (!isRecord(value) || typeof value.done !== 'boolean') {
     return null;
   }
-  const { reps, weight } = value;
-  const picked = reps === null ? null : isWholeNumber(reps, 1) ? reps : undefined;
+  const { reps, weight, done } = value;
+  const picked = reps === null && !done ? null : isWholeNumber(reps, 1) ? reps : undefined;
   if (picked === undefined || !isOptionalNumber(weight)) {
     return null;
   }
-  return { reps: picked, weight };
+  return { reps: picked, weight, done };
 }
 
-/** An exercise as a finished workout keeps it. Other fields, such as set cards or an old `weight`, are ignored. */
-function readLoggedExercise(value: unknown): LoggedExercise | null {
+/** An exercise and its plan, with each set read by `readOne`. Fields the app doesn't know are ignored. */
+function readExercise<S>(value: unknown, readOne: (entry: unknown) => S | null) {
   if (!isRecord(value)) {
     return null;
   }
-  const { exerciseId, name, plannedSets, plannedReps, plannedWeight, sets } = value;
+  const { exerciseId, name, plannedSets, plannedReps, plannedWeight } = value;
   if (typeof exerciseId !== 'string' || typeof name !== 'string' || !isWholeNumber(plannedSets, 0)) {
     return null;
   }
   if (!isOptionalNumber(plannedReps) || !isOptionalNumber(plannedWeight)) {
     return null;
   }
-  const readSets = readList(sets, readSet);
-  if (readSets === null) {
-    return null;
-  }
-  return { exerciseId, name, plannedSets, plannedReps, plannedWeight, sets: readSets };
+  const sets = readList(value.sets, readOne);
+  return sets === null ? null : { exerciseId, name, plannedSets, plannedReps, plannedWeight, sets };
+}
+
+function readLoggedExercise(value: unknown): LoggedExercise | null {
+  return readExercise(value, readSet);
 }
 
 /**
- * An exercise of the unfinished workout, with its set cards. One saved
- * before set cards existed has no `cards` at all: rather than losing its
- * logged sets, it gets a card for each planned set not yet logged, at the
- * planned reps and the weight it had saved for the next set.
+ * An exercise of the unfinished workout. It always has at least its planned
+ * sets, so one with fewer was saved in an older format, which kept the sets
+ * still to do in a separate list. Those aren't converted.
  */
 function readCurrentExercise(value: unknown): WorkoutExercise | null {
-  const logged = readLoggedExercise(value);
-  if (!logged || !isRecord(value)) {
-    return null;
-  }
-  if (!('cards' in value)) {
-    const oldWeight = isOptionalNumber(value.weight) ? value.weight : logged.plannedWeight;
-    return { ...logged, cards: plannedCards(logged, oldWeight) };
-  }
-  const cards = readList(value.cards, readCard);
-  return cards === null ? null : { ...logged, cards };
+  const exercise = readExercise(value, readWorkoutSet);
+  return exercise && exercise.sets.length >= exercise.plannedSets ? exercise : null;
 }
 
 /** Every entry read by `read`, or `null` when it isn't a list or any entry doesn't fit. */
@@ -178,7 +170,7 @@ function readCurrentWorkout(value: unknown): Workout | null {
  */
 function readWorkout<E>(
   value: unknown,
-  readExercise: (entry: unknown) => E | null
+  readOne: (entry: unknown) => E | null
 ): { dayNumber: number; startedAt: string; exercises: E[] } | null {
   if (!isRecord(value)) {
     return null;
@@ -187,7 +179,7 @@ function readWorkout<E>(
   if (!isWholeNumber(dayNumber, 1) || typeof startedAt !== 'string') {
     return null;
   }
-  const readExercises = readList(exercises, readExercise);
+  const readExercises = readList(exercises, readOne);
   if (readExercises === null || readExercises.length === 0) {
     return null;
   }
