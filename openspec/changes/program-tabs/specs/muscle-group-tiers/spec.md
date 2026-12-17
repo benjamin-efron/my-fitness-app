@@ -41,4 +41,4 @@ Tapping that summary SHALL open details for all 12 groups, over the current scre
 
 **Reason**: Only the program offered it, and its muscle groups tab now shows every group's numbers by name.
 
-**Migration**: See "Starting from muscle groups" in `program-builder`.
+**Migration**: See "Muscle groups that need sets come first" in `program-builder`.
