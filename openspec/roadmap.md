@@ -81,6 +81,15 @@ Clean up how the app saves its data, and make it more reusable.
 
 The user wants to be there for these. Don't start one unless they ask.
 
+### Tidy each area
+
+Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym and Debug tools are done. Next, in order:
+
+1. History
+2. Calibration
+3. This week
+4. Home, last
+
 ### Styling and ergonomics
 
 Go through the whole app and make it look better and easier to use.
