@@ -153,11 +153,11 @@ export default function WeekScreen() {
   // lands before the screen re-renders with `saving` does nothing.
   const inFlight = useRef(false);
   // The saved week picks the starting choice once, on the first read; later
-  // reads (coming back from the Day Plan) keep what the user has chosen since.
+  // reads (coming back from Program's days) keep what the user has chosen since.
   const started = useRef(false);
 
   // Read again whenever the screen comes back into view: "Plan days" and
-  // "Program Builder" push screens on top of this one.
+  // "Program" push screens on top of this one.
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
@@ -275,10 +275,10 @@ export default function WeekScreen() {
         <Pressable
           onPress={() => router.push('/program')}
           accessibilityRole="button"
-          accessibilityLabel="Program Builder"
+          accessibilityLabel="Program"
           style={styles.primaryButton}
         >
-          <Text style={styles.primaryButtonText}>Program Builder</Text>
+          <Text style={styles.primaryButtonText}>Program</Text>
         </Pressable>
       </View>
     );
@@ -290,7 +290,7 @@ export default function WeekScreen() {
         {header}
         <Text style={styles.body}>{"Your program isn't split into days yet. Split it into days to plan this week."}</Text>
         <Pressable
-          onPress={() => router.push('/program/days')}
+          onPress={() => router.push('/program?tab=days')}
           accessibilityRole="button"
           accessibilityLabel="Plan days"
           style={styles.primaryButton}

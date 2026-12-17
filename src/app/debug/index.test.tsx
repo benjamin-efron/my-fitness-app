@@ -122,7 +122,7 @@ describe('DebugScreen', () => {
 
     expect(screen.queryByText("Clear every calibration? This can't be undone.")).toBeNull();
     expect(
-      within(row('Program')).getByText("Clear the program, with its Day Plan and warmups? This can't be undone.")
+      within(row('Program')).getByText("Clear the program, with its days and warmups? This can't be undone.")
     ).toBeOnTheScreen();
     expect(screen.getAllByRole('button', { name: 'Yes, clear' })).toHaveLength(1);
   });

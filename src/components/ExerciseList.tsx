@@ -7,7 +7,7 @@ import type { Exercise } from '@/data/exercises';
 type Props = {
   exercises: Exercise[];
   calibratedIds: ReadonlySet<string>;
-  /** Exercises to mark "In program" (the Program Builder picker only). */
+  /** Exercises to mark "In program" (the program's picker only). */
   inProgramIds?: ReadonlySet<string>;
   onExercisePress: (exercise: Exercise) => void;
   /**

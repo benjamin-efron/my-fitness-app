@@ -5,4 +5,8 @@ context: |
   Follow .claude/skills/development/SKILL.md. openspec/roadmap.md is what we want next;
   openspec/specs/ is what the app does now.
 
+rules:
+  specs:
+    - Follow .claude/skills/spec-writing/SKILL.md.
+
 skillsScope: project

@@ -44,7 +44,7 @@ async function readProgram(): Promise<Program | null> {
  *
  * - With no unfinished workout, it asks which of the program's days to do,
  *   or this week's days when a light or big week is saved (see `/week`),
- *   or points to the Program Builder or the Day Plan when there are no days
+ *   or points to Program, or its days, when there are no days
  *   to pick.
  * - Starting a day copies its plan into a new unfinished workout, saved at
  *   once and after every tap, so closing the app loses nothing. Opening the
@@ -69,7 +69,7 @@ export default function WorkoutScreen() {
   const busy = useRef(false);
 
   // Read again whenever the screen comes back into view: "Plan days" and
-  // "Program Builder" push screens on top of this one, and coming back should
+  // "Program" push screens on top of this one, and coming back should
   // show the program as they left it.
   useFocusEffect(
     useCallback(() => {
@@ -364,10 +364,10 @@ export default function WorkoutScreen() {
         <Pressable
           onPress={() => router.push('/program')}
           accessibilityRole="button"
-          accessibilityLabel="Program Builder"
+          accessibilityLabel="Program"
           style={styles.primaryButton}
         >
-          <Text style={styles.primaryButtonText}>Program Builder</Text>
+          <Text style={styles.primaryButtonText}>Program</Text>
         </Pressable>
       </View>
     );
@@ -378,7 +378,7 @@ export default function WorkoutScreen() {
       <View style={[styles.screen, styles.content]}>
         <Text style={styles.body}>{"Your program isn't split into days yet. Split it into days to start a workout."}</Text>
         <Pressable
-          onPress={() => router.push('/program/days')}
+          onPress={() => router.push('/program?tab=days')}
           accessibilityRole="button"
           accessibilityLabel="Plan days"
           style={styles.primaryButton}

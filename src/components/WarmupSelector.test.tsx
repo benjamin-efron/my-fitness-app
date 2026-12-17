@@ -12,7 +12,7 @@ const SEED_WARMUP_EXERCISES = [
   { name: 'Shoulder Pass-Throughs', instructions: '10 reps, ~20 seconds' },
 ];
 
-/** Holds the selection the way the editor does, so toggles show on the switches. */
+/** Holds the selection the way the warmup screen does, so toggles show on the switches. */
 function ControlledSelector({
   initial = [],
   onSelectionChange,

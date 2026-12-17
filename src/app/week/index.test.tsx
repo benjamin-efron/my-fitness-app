@@ -146,13 +146,13 @@ describe('WeekScreen (/week)', () => {
       expect(screen.getByTestId('header-title')).toHaveTextContent('This week');
     });
 
-    it('offers Program Builder when no program is stored', async () => {
+    it('offers Program when no program is stored', async () => {
       await render(<WeekScreen />);
 
       await waitFor(() => {
         expect(screen.getByText('No program yet — build one to plan this week.')).toBeOnTheScreen();
       });
-      await fireEvent.press(screen.getByRole('button', { name: 'Program Builder' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Program' }));
 
       expect(mockPush).toHaveBeenCalledWith('/program');
     });
@@ -167,7 +167,7 @@ describe('WeekScreen (/week)', () => {
       });
     });
 
-    it('asks to split an unsplit program into days, and Plan days opens the Day Plan', async () => {
+    it('asks to split an unsplit program into days, and Plan days opens Program on its days', async () => {
       await storeProgram(program([]));
 
       await render(<WeekScreen />);
@@ -179,7 +179,7 @@ describe('WeekScreen (/week)', () => {
       });
       await fireEvent.press(screen.getByRole('button', { name: 'Plan days' }));
 
-      expect(mockPush).toHaveBeenCalledWith('/program/days');
+      expect(mockPush).toHaveBeenCalledWith('/program?tab=days');
     });
 
     it('shows the choices when coming back after splitting the program into days', async () => {

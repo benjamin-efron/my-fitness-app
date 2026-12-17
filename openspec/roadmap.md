@@ -41,11 +41,11 @@ Give every screen a proper title. Some headers show the route's name instead.
 
 ### Program drafts
 
-Keep an unfinished program as a draft. Today, swiping back out of the program editor loses unsaved changes without asking.
+Try out a new program as a draft, without touching the current one.
 
 ### Easier exercise picking
 
-In the Program Builder's exercise picker, turn "Calibrated only" on by default, and make exercises already in the program easier to spot. Their small "In program" badge is easy to miss.
+In the program's exercise picker, turn "Calibrated only" on by default, and make exercises already in the program easier to spot. Their small "In program" badge is easy to miss.
 
 ### Program follows progress
 
@@ -72,6 +72,10 @@ On My Gym, a picture of each piece of equipment beside its description.
 ### Tier change animation
 
 Animate a bar moving up a tier, since the jump is abrupt.
+
+### Cleaner saved data
+
+Clean up how the app saves its data, and make it more reusable.
 
 ## With the user
 

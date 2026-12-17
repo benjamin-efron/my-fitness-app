@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { drillInRows } from './drillIn';
+import { drillInRows, effectiveLine, nextTierLine, roundSets } from './drillIn';
 import type { DrillInRow, DrillInSource } from './drillIn';
 import { TierBar } from './TierBar';
 import { tierLabel } from './tiers';
@@ -25,38 +25,12 @@ type Props = {
 const DEFAULT_TITLE = 'Muscle groups';
 const DEFAULT_NOTHING_TEXT = 'Nothing in your program works this yet.';
 
-/**
- * Rounds to two decimals. Part sets come from discounted indirect sets and
- * from decimal weekly sets, whose sums can pick up floating-point tails.
- */
-function roundSets(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-/** "1 effective set", "2.5 effective sets": the word follows the number as shown. */
-function countOf(value: number, noun: string): string {
-  const shown = roundSets(value);
-  return `${shown} ${noun}${shown === 1 ? '' : 's'}`;
-}
-
 function noSetsLine(rows: DrillInRow[]): string {
   const count = rows.filter((row) => row.effectiveSets === 0).length;
   if (count === 0) {
     return 'Every muscle group has some sets.';
   }
   return count === 1 ? '1 muscle group has no sets yet.' : `${count} muscle groups have no sets yet.`;
-}
-
-function effectiveLine(row: DrillInRow): string {
-  const effective = countOf(row.effectiveSets, 'effective set');
-  return row.indirect > 0 ? `${effective} · ${roundSets(row.direct)} direct + ${roundSets(row.indirect)} indirect` : effective;
-}
-
-function nextTierLine(row: DrillInRow): string {
-  if (row.setsToNextTier !== null) {
-    return `${countOf(row.setsToNextTier, 'more effective set')} to reach tier ${row.currentTier + 1}`;
-  }
-  return 'Top tier';
 }
 
 function sourceLine(source: DrillInSource): string {

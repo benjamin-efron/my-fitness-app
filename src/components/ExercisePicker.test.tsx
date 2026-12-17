@@ -41,9 +41,9 @@ jest.mock('@/data/calibrationStorage', () => ({
  */
 async function renderSettledPicker(
   onSelect: (exercise: unknown) => void = jest.fn(),
-  { onCancel = jest.fn(), inProgramIds }: { onCancel?: () => void; inProgramIds?: ReadonlySet<string> } = {}
+  { inProgramIds }: { inProgramIds?: ReadonlySet<string> } = {}
 ) {
-  await render(<ExercisePicker onSelect={onSelect} onCancel={onCancel} inProgramIds={inProgramIds} />);
+  await render(<ExercisePicker onSelect={onSelect} inProgramIds={inProgramIds} />);
 
   await waitFor(() => {
     expect(
@@ -132,17 +132,6 @@ describe('ExercisePicker', () => {
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'calibrated-exercise' }));
   });
 
-  it('calls onCancel, and selects nothing, when Cancel is pressed', async () => {
-    const onSelect = jest.fn();
-    const onCancel = jest.fn();
-    await renderSettledPicker(onSelect, { onCancel });
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
-
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onSelect).not.toHaveBeenCalled();
-  });
-
   it('narrows the list by name as the user types a search', async () => {
     await renderSettledPicker();
 
@@ -205,7 +194,7 @@ describe('ExercisePicker', () => {
       JSON.stringify({ equipment: ['smith_machine'], updatedAt: '2026-12-11T00:00:00.000Z' })
     );
 
-    await render(<ExercisePicker onSelect={jest.fn()} onCancel={jest.fn()} />);
+    await render(<ExercisePicker onSelect={jest.fn()} />);
 
     await waitFor(() => {
       expect(screen.getByLabelText('My gym only')).toBeOnTheScreen();

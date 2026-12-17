@@ -7,8 +7,6 @@ import { displayName } from '@/data/displayNames';
 
 type Props = {
   summary: Summary;
-  /** Leaves out the muscle group and effort breakdowns, for the overview's shorter day cards. */
-  compact?: boolean;
 };
 
 /** The calibration form's thumbs scale, in the same order: 1 is two thumbs down, 5 is two thumbs up. */
@@ -35,11 +33,11 @@ function muscleGroupLine({ muscleGroup, direct, indirect }: DayMuscleGroupSets):
 }
 
 /**
- * What one day of the Day Plan adds up to: total sets and estimated
+ * What one of the program's days adds up to: total sets and estimated
  * time, then the sets each muscle group gets that day and how many of
  * the day's exercises sit at each calibration effort.
  */
-export function DaySummary({ summary, compact = false }: Props) {
+export function DaySummary({ summary }: Props) {
   const { totalSets, estimatedSeconds, roughEstimateFor, muscleGroups, effort } = summary;
   const effortParts = ([1, 2, 3, 4, 5] as const)
     .filter((level) => effort.byEffort[level] > 0)
@@ -57,7 +55,7 @@ export function DaySummary({ summary, compact = false }: Props) {
       <Text style={styles.headline} testID="day-summary-headline">
         {`${totalSets} ${totalSets === 1 ? 'set' : 'sets'} · ${formatDuration(estimatedSeconds)}`}
       </Text>
-      {!compact && totalSets > 0 && (
+      {totalSets > 0 && (
         <>
           {roughEstimateFor.length > 0 && (
             <Text style={styles.note}>{`Time is a rough guess for ${roughEstimateFor.join(', ')}.`}</Text>

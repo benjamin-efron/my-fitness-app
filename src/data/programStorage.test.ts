@@ -89,7 +89,7 @@ describe('saveProgram / getProgram', () => {
     expect(stored?.exercises[0].weeklySets).toBe(6);
   });
 
-  it('reads a program saved before the Day Plan as having no days', async () => {
+  it('reads a program saved before there were days as having no days', async () => {
     await AsyncStorage.setItem(
       'program',
       JSON.stringify({
@@ -154,5 +154,18 @@ describe('saveProgram / getProgram', () => {
       { exercises: [] },
       { exercises: [{ exerciseId: 'squat', sets: 4 }] },
     ]);
+  });
+
+  it('reads a damaged program as none, so a new one can be started', async () => {
+    for (const damaged of ['{not json', 'null', '"text"']) {
+      await AsyncStorage.setItem('program', damaged);
+      expect(await getProgram()).toBeNull();
+    }
+  });
+
+  it('reads a program with no list of warmups as having none', async () => {
+    await AsyncStorage.setItem('program', JSON.stringify({ exercises: [], days: [] }));
+
+    expect((await getProgram())?.warmupExerciseIds).toEqual([]);
   });
 });

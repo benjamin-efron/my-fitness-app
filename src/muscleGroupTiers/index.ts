@@ -7,13 +7,12 @@
  */
 export { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS, tierLabel } from './tiers';
 export type { MuscleGroup, MuscleGroupTier, ProposedDelta, Tier, WeeklySets } from './tiers';
-export { drillInRows } from './drillIn';
+export { drillInRows, effectiveLine, nextTierLine, setsLine } from './drillIn';
 export type { DrillInRow, DrillInSource } from './drillIn';
 export { coverageRows } from './coverage';
 export type { CoverageExercise, CoverageRow } from './coverage';
 export { TierBar } from './TierBar';
 export { MuscleGroupTierSummary } from './MuscleGroupTierSummary';
-export { MuscleGroupTierDetail } from './MuscleGroupTierDetail';
 export { MuscleGroupDrillIn } from './MuscleGroupDrillIn';
 export { TappableTierSummary } from './TappableTierSummary';
 export { CoverageSheet } from './CoverageSheet';

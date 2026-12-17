@@ -1,0 +1,23 @@
+# Inside Program: its screens and how they connect. map.d2 shows the ways in from
+# the rest of the app. Its notes on how to read and change a map apply here too.
+
+# One page, src/app/program/index.tsx, with three tabs. It opens on Exercises, unless the way in says Days.
+program: Program {
+  exercises: "Exercises\nSee everything in the program"
+  groups: "Muscle groups\nSee which groups need sets"
+  days: "Days\nSplit the week's sets into days"
+}
+
+group: "A muscle group\nSee and add what works it" # src/app/program/group/[group].tsx
+picker: "Pick an exercise\nFind one to add" # src/app/program/pick.tsx
+target: "Weekly target\nSet sets, reps, weight and rest" # src/app/program/exercise/[id].tsx
+warmups: "Warmup\nTurn each one on or off" # src/app/program/warmups.tsx
+
+program.groups -> group: A muscle group
+program.exercises -> picker: Add exercise
+program.exercises -> target: An exercise
+program.exercises -> warmups: Warmup
+
+group -> picker: Add an exercise
+group -> target: An exercise
+picker -> target: "An exercise. Adding it closes both"

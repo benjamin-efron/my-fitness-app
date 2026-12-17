@@ -6,21 +6,16 @@ import { loadWarmupExercises } from '@/data/warmupExercises';
 import type { WarmupExercise } from '@/data/warmupExercises';
 
 type Props = {
-  /** The warmup ids currently chosen. The parent owns the selection, so it survives this list closing and opening again. */
+  /** The warmup ids currently chosen. */
   selectedIds: string[];
   /** Called after every toggle with the whole new selection: a turned-on warmup is added at the end, a turned-off one is taken out. */
   onSelectionChange: (selectedIds: string[]) => void;
 };
 
 /**
- * The warmup menu from the program builder spec's "Warmup routine
- * selection": the fixed six-exercise menu (`data/warmupExercises.json`),
- * rendered as on/off toggles with each exercise's name and its static
- * `instructions` copy. There's no sets/reps/weight/rest entry, since a
- * warmup exercise's prescription never varies. Shown on the editor's
- * warmups page. The selection is controlled by the parent, which folds it
- * into the saved program's `warmupExerciseIds`; this component never
- * persists anything.
+ * The fixed warmup menu (`data/warmupExercises.json`), each with its
+ * instructions and a switch. There are no sets or reps to fill in, since a
+ * warmup is always done the same way. The parent keeps the selection.
  */
 export function WarmupSelector({ selectedIds, onSelectionChange }: Props) {
   const [warmupExercises] = useState<WarmupExercise[]>(() => loadWarmupExercises());

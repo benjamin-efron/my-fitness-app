@@ -64,7 +64,7 @@ A group SHALL enter tier 1, then each tier after it in turn, when its effective 
 
 ### Requirement: Tier bars
 
-Each group SHALL have a bar in a color of its own for each tier reached, and gray for no tier yet. Below tier 5 the bar fills from 0 to the next tier's entry threshold, counting effective sets at the next tier's multiplier, so entering a tier changes the color without emptying the bar. A group at tier 5 always has a full bar. The bars are ordered by effective sets, most first, and carry no names or numbers.
+Each group SHALL have a bar in a color of its own for each tier reached, and gray for no tier yet. Below tier 5 the bar fills from 0 to the next tier's entry threshold, counting effective sets at the next tier's multiplier, so entering a tier changes the color without emptying the bar. A group at tier 5 always has a full bar. Shown together as a summary, the bars are ordered by effective sets, most first, and carry no names or numbers.
 
 #### Scenario: Partway through a tier
 
@@ -78,7 +78,7 @@ Each group SHALL have a bar in a color of its own for each tier reached, and gra
 
 ### Requirement: Muscle group details
 
-Tapping the bars SHALL open details for all 12 groups, over the current screen. Each shows its tier, or "No tier yet", and its bar, its effective sets with any direct and indirect split, how many more reach the next tier (or that it's at the top tier), and which exercises give it sets, marking the indirect ones. The groups that are missing or low come first, with a count of those that have no sets.
+Tapping that summary SHALL open details for all 12 groups, over the current screen. Each shows its tier, or "No tier yet", and its bar, its effective sets with any direct and indirect split, how many more reach the next tier (or that it's at the top tier), and which exercises give it sets, marking the indirect ones. The groups that are missing or low come first, with a count of those that have no sets.
 
 #### Scenario: Missing and low groups first
 
@@ -94,15 +94,6 @@ Tapping the bars SHALL open details for all 12 groups, over the current screen. 
 
 - **WHEN** the user closes the details, with Done or by swiping down
 - **THEN** the screen underneath is as they left it, including anything typed
-
-### Requirement: Exact numbers for chosen groups
-
-Where a screen offers it, the user SHALL be able to pick muscle groups and see a named bar for each. With one to three picked, each also shows its effective sets and, below tier 5, how many more reach the next tier. With four or more, the bars show no numbers.
-
-#### Scenario: One group
-
-- **WHEN** the user picks chest, at tier 3 with 6 effective sets at tier 4's multiplier
-- **THEN** its bar shows 6 effective sets and 2 to the next tier
 
 ### Requirement: Previewing a change
 

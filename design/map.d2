@@ -43,33 +43,9 @@ workout: Workout {
 history: "History\nSee how often and how much I work out" # src/app/history/index.tsx
 week: "This week\nMake this week lighter or bigger" # src/app/week/index.tsx
 
-program: Program {
-  overview: "Program\nSee the whole plan" # src/app/program/index.tsx
-  days: "Day plan\nSplit the week's sets into days" # src/app/program/days.tsx
-
-  # One page, src/app/program/edit.tsx, that shows one of these at a time. Back
-  # doesn't know that, so it leaves the page from any of them.
-  editor: Weekly plan {
-    exercises: "Weekly plan\nChoose exercises and warmups"
-    picker: "Pick an exercise\nFind one to add"
-    target: "Weekly target\nSet sets, reps, weight and rest"
-    warmups: "Choose warmups\nTurn each one on or off"
-
-    exercises -> picker: Add exercise
-    exercises -> target: An exercise
-    exercises -> warmups: Change warmups
-    picker -> target: An exercise
-    picker -> exercises: Cancel
-    target -> exercises: Confirm or Cancel
-    warmups -> exercises: Done
-  }
-
-  overview -> editor.exercises: Edit program
-  overview -> days: Plan days
-  editor.picker -> overview: Back, losing changes {class: surprise}
-  editor.target -> overview: Back, losing changes {class: surprise}
-  editor.warmups -> overview: Back, losing changes {class: surprise}
-}
+# An area with its own map is one box here. Every way into it from elsewhere is
+# still an arrow, saying where it lands if that isn't the area's first screen.
+program: "Program\nPlan the week's sets. See program.d2" # src/app/program/
 
 setup: Setup {
   gym: "My Gym\nSay what equipment I have" # src/app/gym/index.tsx
@@ -88,20 +64,18 @@ home -> workout.pick: Start workout, or what's next
 home -> workout.log: The same, with one unfinished
 home -> history: History
 home -> week: This week
-home -> program.overview: Program Builder, or what's next with no program
-home -> program.days: What's next, if not split
+home -> program: Program, or what's next with no program
+home -> program: What's next if not split, to Days
 home -> setup.calibrate: Start Exercise Calibration
 home -> setup.gym: My Gym
 home -> debug: Debug tools
 
-workout.pick -> program.overview: Program Builder, with no program
-workout.pick -> program.days: Plan days, if not split
-week -> program.overview: Program Builder, with no program
-week -> program.days: Plan days, if not split
+workout.pick -> program: Program, with none yet
+workout.pick -> program: Plan days if not split, to Days
+week -> program: Program, with none yet
+week -> program: Plan days if not split, to Days
 history -> workout.pick: Start workout, with none yet
 history -> workout.log: The same, with one unfinished
 
 history -> muscles: The bars
 week -> muscles: The bars
-program.overview -> muscles: The bars
-program.editor -> muscles: The bars, except on Choose warmups

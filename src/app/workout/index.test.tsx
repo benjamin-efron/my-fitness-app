@@ -17,7 +17,7 @@ const mockReplace = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 
 // Captures the latest callback the screen registers via `useFocusEffect`,
-// so a test can simulate coming back to the screen (from the Day Plan, say)
+// so a test can simulate coming back to the screen (from Program, say)
 // without remounting it, as in `calibrate/index.test.tsx`.
 let mockRunFocusEffect: () => void = () => {};
 
@@ -151,13 +151,13 @@ describe('WorkoutScreen (/workout)', () => {
   });
 
   describe('choosing a day', () => {
-    it('offers Program Builder when no program is stored', async () => {
+    it('offers Program when no program is stored', async () => {
       await render(<WorkoutScreen />);
 
       await waitFor(() => {
         expect(screen.getByText('No program yet — build one to start a workout.')).toBeOnTheScreen();
       });
-      await fireEvent.press(screen.getByLabelText('Program Builder'));
+      await fireEvent.press(screen.getByLabelText('Program'));
 
       expect(mockPush).toHaveBeenCalledWith('/program');
     });
@@ -184,7 +184,7 @@ describe('WorkoutScreen (/workout)', () => {
       });
     });
 
-    it('asks to split an unsplit program into days, and Plan days opens the Day Plan', async () => {
+    it('asks to split an unsplit program into days, and Plan days opens Program on its days', async () => {
       await storeProgram(seededProgram([]));
 
       await render(<WorkoutScreen />);
@@ -197,7 +197,7 @@ describe('WorkoutScreen (/workout)', () => {
       expect(screen.queryByText('Pick a day')).not.toBeOnTheScreen();
       await fireEvent.press(screen.getByLabelText('Plan days'));
 
-      expect(mockPush).toHaveBeenCalledWith('/program/days');
+      expect(mockPush).toHaveBeenCalledWith('/program?tab=days');
     });
 
     it('treats days holding only exercises missing from the exercise database as not split', async () => {
