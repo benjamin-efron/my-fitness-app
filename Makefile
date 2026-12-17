@@ -1,4 +1,4 @@
-.PHONY: start test check screenshots prototypes d2-check d2-render update
+.PHONY: start test check screenshots prototype d2-check d2-render update
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
@@ -16,12 +16,12 @@ screenshots: node_modules/.package-lock.json
 	python3 scripts/screenshots.py
 
 # Show today's app in a browser, beside any prototypes named after it, such as
-# `make prototypes one.html two.html`. They're looked for in prototypes/.
-prototypes: node_modules/.package-lock.json
-	python3 scripts/prototypes.py $(ideas)
+# `make prototype one.html two.html`. They're looked for in prototypes/.
+prototype: node_modules/.package-lock.json
+	python3 scripts/prototype.py $(ideas)
 
 # Make reads those names as more things to build, so give each one nothing to do.
-ifeq (prototypes,$(firstword $(MAKECMDGOALS)))
+ifeq (prototype,$(firstword $(MAKECMDGOALS)))
 ideas := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 $(eval $(ideas):;@:)
 endif

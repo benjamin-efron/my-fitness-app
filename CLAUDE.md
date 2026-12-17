@@ -21,7 +21,7 @@ Use these rather than the tools behind them. They install packages first if need
 | `make start` | Starts the app for Expo Go | To try the app on a phone |
 | `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
 | `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
-| `make prototypes <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `prototypes/`. With no names, just the app | To compare ideas before changing the app. `scripts/prototypes.py` says how to write one |
+| `make prototype <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `prototypes/`. With no names, just the app | To compare ideas before changing the app. `scripts/prototype.py` says how to write one |
 | `make d2-check` | Checks that the map of the app compiles | After changing `design/map.d2` |
 | `make d2-render` | Draws the map as `design/map.png` and `design/map.svg` | To look at the map |
 | `make check` | Checks types, lint, tests, specs, maps and the iOS build | Before every PR. GitHub runs it too |

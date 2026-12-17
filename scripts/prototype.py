@@ -1,8 +1,8 @@
 """Show today's app in a web browser, beside any prototypes of how it could be.
 
-    make prototypes                       Just today's app
-    make prototypes one.html two.html     And a phone for each file
-    make prototypes program               And one for each HTML file in a folder
+    make prototype                        Just today's app
+    make prototype one.html two.html     And a phone for each file
+    make prototype program               And one for each HTML file in a folder
 
 Files and folders are looked for in prototypes/. Git ignores what's put there, so
 sketch freely, and delete a feature's prototypes once it's built.
@@ -100,7 +100,7 @@ def main():
     try:
         server = ThreadingHTTPServer(("127.0.0.1", options.port), Handler)
     except OSError:
-        sys.exit(f"\nPort {options.port} is taken, probably by another `make prototypes`. Stop that one first.")
+        sys.exit(f"\nPort {options.port} is taken, probably by another `make prototype`. Stop that one first.")
     with server:
         print(f"\nOpen {address}\nPress Ctrl+C to stop.", flush=True)
         if not options.no_open:
