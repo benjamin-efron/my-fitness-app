@@ -1,0 +1,6 @@
+# Prototypes are thrown away once the feature is built, so nothing new here is committed.
+# To keep a file, add a line for it below.
+*
+!.gitignore
+!compare.html
+!sample-data.json

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototypes</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 20px 24px; font: 15px/1.45 -apple-system, system-ui, sans-serif; color: #1c1c1e; background: #dcdce2; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  ol { margin: 0; padding-left: 22px; }
+  .top { max-width: 900px; margin-bottom: 14px; }
+  .phones { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+  .phone h2 { font-size: 16px; margin: 0; }
+  .phone p { margin: 0 0 8px; min-height: 44px; color: #48484a; font-size: 14px; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .frame { overflow: hidden; border-radius: 28px; border: 6px solid #1c1c1e; background: #f2f2f7; box-sizing: content-box; }
+  iframe { border: 0; display: block; transform-origin: 0 0; }
+  button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid #8e8e93; background: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="top" id="top" hidden>
+  <h1>Try these in each one, and notice where you hesitate</h1>
+  <ol id="tasks"></ol>
+</div>
+<div class="phones" id="phones"></div>
+<script>
+// Today's app, then each prototype `make prototypes` was given.
+const PHONES = [{ title: 'Today', text: 'The real app.', src: '/' }];
+const WIDTH = 390, HEIGHT = 780;
+
+async function reset(phone) {
+  if (phone.src === '/') {
+    // The app keeps its data in this browser's storage, under the same keys as on the phone.
+    const data = await (await fetch('/prototypes/sample-data.json')).json();
+    localStorage.clear();
+    for (const [key, value] of Object.entries(data)) localStorage.setItem(key, JSON.stringify(value));
+  }
+  const frame = document.createElement('iframe');
+  frame.title = phone.title;
+  frame.src = phone.src;
+  phone.holder.replaceChildren(frame);
+  fit();
+}
+
+function fit() {
+  const across = ((document.body.clientWidth - 40 + 24) / PHONES.length - 24 - 12) / WIDTH;
+  const down = (innerHeight - 110) / HEIGHT;
+  const scale = Math.max(0.7, Math.min(1, across, down));
+  for (const { holder } of PHONES) {
+    holder.style.width = `${WIDTH * scale}px`;
+    holder.style.height = `${HEIGHT * scale}px`;
+    holder.parentElement.style.width = `${WIDTH * scale + 12}px`;
+    const frame = holder.firstElementChild;
+    if (frame) Object.assign(frame.style, { width: `${WIDTH}px`, height: `${HEIGHT}px`, transform: `scale(${scale})` });
+  }
+}
+
+function show(phone) {
+  const box = document.createElement('div');
+  box.className = 'phone';
+  box.innerHTML = '<div class="head"><h2></h2><button>Start over</button></div><p></p><div class="frame"></div>';
+  box.querySelector('h2').textContent = phone.title;
+  box.querySelector('p').textContent = phone.text;
+  box.querySelector('button').onclick = () => reset(phone);
+  phone.holder = box.querySelector('.frame');
+  document.getElementById('phones').append(box);
+}
+
+(async () => {
+  const tasks = new Set();
+  for (const src of await (await fetch('/prototypes/list.json')).json()) {
+    // A prototype's own <title>, description and "try" tags say what to show around it.
+    const page = new DOMParser().parseFromString(await (await fetch(src)).text(), 'text/html');
+    const meta = (name) => [...page.querySelectorAll(`meta[name="${name}"]`)].map((tag) => tag.content);
+    PHONES.push({ title: page.title || src.split('/').pop(), text: meta('description')[0] ?? '', src });
+    meta('try').forEach((task) => tasks.add(task));
+  }
+  for (const task of tasks) {
+    const item = document.createElement('li');
+    item.textContent = task;
+    document.getElementById('tasks').append(item);
+  }
+  document.getElementById('top').hidden = tasks.size === 0;
+  PHONES.forEach(show);
+  PHONES.forEach(reset);
+  addEventListener('resize', fit);
+})();
+</script>
+</body>
+</html>
