@@ -15,8 +15,7 @@ type Props = {
  * by effective sets descending (ties broken alphabetically) so the
  * groups needing the most attention read first. Fill width is
  * `fillFraction`; fill color marks `currentTier` via the tier-color
- * set in `src/constants/theme.ts`. Used by
- * History and This week.
+ * set in `src/constants/theme.ts`. Used by This week.
  */
 export function MuscleGroupTierSummary({ tiers, proposedDeltas }: Props) {
   const sorted = [...tiers].sort((a, b) => {

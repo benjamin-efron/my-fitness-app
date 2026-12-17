@@ -1,7 +1,7 @@
 import { placedSets } from './dayPlan';
 import { displayName } from './displayNames';
 import type { Exercise } from './exercises';
-import { buildHistory, startOfWeek } from './history';
+import { loggedSetsInWeek, startOfWeek } from './history';
 import type { Program, ProgramDay, ProgramDayExercise, ProgramExerciseTarget } from './programStorage';
 import type { FinishedWorkout } from './workout';
 import { computeMuscleGroupTiers, MUSCLE_GROUPS } from '@/muscleGroupTiers';
@@ -109,9 +109,7 @@ export function maxSessions(days: ProgramDay[]): number {
 
 /** Every set logged in workouts that started this week (Monday to Sunday, local time), per exercise, in the order first done. */
 export function loggedThisWeek(workouts: FinishedWorkout[], now: Date): WeeklySets[] {
-  const start = startOfWeek(now).getTime();
-  const week = buildHistory(workouts, now).entries.find((entry) => entry.kind === 'week' && entry.start.getTime() === start);
-  return week && week.kind === 'week' ? week.exerciseSets : [];
+  return loggedSetsInWeek(workouts, now);
 }
 
 /** Adds up the sets of each exercise, in the order each first appears. */

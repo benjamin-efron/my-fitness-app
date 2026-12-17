@@ -21,13 +21,13 @@ See proposal.md for why. `buildHistory` in `src/data/history.ts` turns finished 
 
 **Each week shows its sets in small text under its workouts.** The prototype had only workouts. The spec already promises both, and sets are how the user sees roughly how much they did. A week that hasn't started shows nothing, and one with no workouts shows 0.
 
-**There's a workout showing whenever there can be.** Opening History or changing month picks the latest day worked out in that month or, with none, the latest in the dimmed days around it. With none there either, it says the month has no workouts. The prototype showed nothing after changing month until a day was tapped.
+**There's a workout showing whenever there can be.** Opening History or changing month picks the latest day worked out in that month or, with none, the latest in the dimmed days around it. With none there either, this month shows the latest workout of all, so the one just finished is there even on the 1st, and an earlier month says it has no workouts. The prototype showed nothing after changing month until a day was tapped.
 
 **Months run from the first workout's to this one.** The arrows stop working at each end. If a workout is dated after today, because the phone's clock was changed, months run through that one instead, so it can still be reached.
 
 **One component shows a finished workout's exercises,** in `src/components/FinishedWorkoutExercises.tsx`: each exercise's name with its sets one per line, or "Skipped". "Workout saved" uses it in place of its run-together lines. Each screen keeps its own heading.
 
-**The month and the day being shown aren't saved.** Opening History always starts from this month, since what's being checked is usually recent.
+**The month and the day being shown aren't saved.** Opening History always starts from this month, since what's being checked is usually recent. Coming back to the app does too on a new day, so this week's count is never last week's. On the same day it keeps the user's place.
 
 **Days are labelled in words for VoiceOver,** such as "Wednesday, Dec 9: worked out", as the day markers are today.
 

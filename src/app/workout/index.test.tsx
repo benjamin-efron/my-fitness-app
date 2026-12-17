@@ -1281,8 +1281,10 @@ describe('WorkoutScreen (/workout)', () => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
       });
       expect(screen.getByText('Day 1 · 2 sets logged')).toBeOnTheScreen();
-      expect(screen.getByText('Bench Press: 10 × 135 lbs, 10 × 135 lbs')).toBeOnTheScreen();
-      expect(screen.getByText('Squat: skipped')).toBeOnTheScreen();
+      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+      expect(screen.getAllByText('10 × 135 lbs')).toHaveLength(2);
+      expect(screen.getByText('Squat')).toBeOnTheScreen();
+      expect(screen.getByText('Skipped')).toBeOnTheScreen();
       const finished = await getFinishedWorkouts();
       expect(finished).toHaveLength(1);
       expect(finished[0].dayNumber).toBe(1);

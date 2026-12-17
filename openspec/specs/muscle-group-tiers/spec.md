@@ -4,7 +4,7 @@
 
 Answers "am I under- or over-building a muscle group?" for a week of training. Each muscle group reaches a tier from 1 to 5 based on its sets that week, or has no tier yet, shown as a bar. Tapping the bars shows which groups are missing or low, and what would move them up. The bars are feedback: they don't recommend exercises or set a goal.
 
-The same bars are used for the program (`program-builder`), a light or big week (`flexible-weeks`), and each past week (`history`).
+The same bars are used for the program (`program-builder`) and a light or big week (`flexible-weeks`).
 
 ## Requirements
 

@@ -86,7 +86,7 @@ The user wants to be there for these. Don't start one unless they ask.
 Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym and Debug tools are done. Next, in order:
 
 1. History
-2. Muscle group tiers: not a screen of its own, but Program, This week and History all use it
+2. Muscle group tiers: not a screen of its own, but Program and This week both use it
 3. Calibration
 4. This week
 5. Home, last

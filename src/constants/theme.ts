@@ -47,6 +47,8 @@ export const colors = {
     background: '#D1FADF',
     text: '#067647',
   },
+  /** The day being looked at on History's calendar, and the ring around today. */
+  selected: '#007AFF',
   filterChip: {
     background: '#E5E5EA',
     backgroundSelected: '#1C1C1E',

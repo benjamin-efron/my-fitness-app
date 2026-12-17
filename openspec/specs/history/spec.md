@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Answers two questions at a glance: how often am I working out, and how much am I doing each week?
+Answers how often the user is working out, and roughly how much, at a glance. It also keeps every past workout to look back on, so nothing finished is lost from view.
 
 ## Requirements
 
