@@ -155,4 +155,17 @@ describe('saveProgram / getProgram', () => {
       { exercises: [{ exerciseId: 'squat', sets: 4 }] },
     ]);
   });
+
+  it('reads a damaged program as none, so a new one can be started', async () => {
+    for (const damaged of ['{not json', 'null', '"text"']) {
+      await AsyncStorage.setItem('program', damaged);
+      expect(await getProgram()).toBeNull();
+    }
+  });
+
+  it('reads a program with no list of warmups as having none', async () => {
+    await AsyncStorage.setItem('program', JSON.stringify({ exercises: [], days: [] }));
+
+    expect((await getProgram())?.warmupExerciseIds).toEqual([]);
+  });
 });

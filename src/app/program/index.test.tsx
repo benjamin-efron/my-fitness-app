@@ -313,6 +313,7 @@ describe('Days tab', () => {
     expect(screen.getByRole('button', { name: 'Day 1' })).toBeSelected();
     expect(screen.getByTestId('day-status-squat')).toHaveTextContent(/^4 of 4 weekly sets placed$/);
 
+    await act(async () => jest.advanceTimersByTime(1000));
     await press('Remove Day 1');
     expect(screen.queryByRole('button', { name: /^Remove Day/ })).not.toBeOnTheScreen();
   });
@@ -375,6 +376,32 @@ describe('Undo', () => {
     await press('Undo');
 
     expect(screen.getByTestId('day-sets-squat')).toHaveTextContent('4');
+    await expectAsBefore();
+  });
+
+  it('removes one day when Remove day is tapped twice by accident', async () => {
+    await openProgram(['/program?tab=days'], {
+      program: program([squat4], { days: onDays({ squat: 1 }, { squat: 2 }, { squat: 3 }) }),
+    });
+    await press('Day 3');
+
+    await press('Remove Day 3');
+    await press('Remove Day 2');
+    expect((await savedProgram())?.days).toEqual(onDays({ squat: 1 }, { squat: 2 }));
+    await press('Undo');
+
+    expect((await savedProgram())?.days).toEqual(onDays({ squat: 1 }, { squat: 2 }, { squat: 3 }));
+  });
+
+  it('is offered after removing an exercise found in the picker', async () => {
+    await openProgram(['/program', '/program/group/chest', '/program/pick?group=chest'], { program: split });
+    await waitFor(() => expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen());
+    await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+    await press('Remove from program');
+    expect(address()).toBe('/program/group/chest');
+
+    await press('Undo');
+
     await expectAsBefore();
   });
 

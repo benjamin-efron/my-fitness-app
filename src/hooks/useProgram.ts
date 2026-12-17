@@ -23,13 +23,15 @@ export function useProgram() {
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
+      // Taken now, so one that's never shown isn't offered on a later visit.
+      const handedOver = takeRemoval();
 
       async function load() {
-        const stored = await getProgram().catch(() => null);
+        const stored = await getProgram();
         if (!cancelled) {
           latest.current = stored ?? EMPTY_PROGRAM;
           setProgram(latest.current);
-          setRemoval(takeRemoval());
+          setRemoval(handedOver);
         }
       }
 

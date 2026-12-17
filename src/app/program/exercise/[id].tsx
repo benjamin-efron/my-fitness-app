@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { WeeklyTargetForm } from '@/components/WeeklyTargetForm';
@@ -20,6 +20,7 @@ export default function WeeklyTargetScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const [exercises] = useState(() => loadExercises());
   const { program } = useProgram();
+  const navigation = useNavigation();
   // A second tap while saving would save twice and go back twice.
   const saving = useRef(false);
   const exercise = exercises.find((candidate) => candidate.id === id);
@@ -40,16 +41,18 @@ export default function WeeklyTargetScreen() {
     }
     saving.current = true;
     try {
-      const before = (await getProgram().catch(() => null)) ?? EMPTY_PROGRAM;
+      const before = (await getProgram()) ?? EMPTY_PROGRAM;
       await saveProgram(update(before));
-      if (removed) {
-        handOverRemoval({ name: removed, before });
+      // The user may have gone back already, while it was saving.
+      if (navigation.isFocused()) {
+        if (removed) {
+          handOverRemoval({ name: removed, before });
+        }
+        close();
       }
-      close();
-    } catch (error) {
-      // Nothing was saved, so let the user try again.
+    } catch {
+      // Nothing was saved, and the screen stays open to try again.
       saving.current = false;
-      throw error;
     }
   }
 

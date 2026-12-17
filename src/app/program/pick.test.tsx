@@ -77,6 +77,21 @@ describe('Pick an exercise (/program/pick)', () => {
     expect(address()).toBe('/program/pick');
   });
 
+  it('opens only the first of two exercises tapped in a row, and can open another after going back', async () => {
+    await openProgram(['/program', '/program/pick']);
+    await listed();
+
+    const second = screen.getByTestId('exercise-card-pull-up');
+    await fireEvent.press(screen.getByTestId('exercise-card-squat'));
+    await fireEvent.press(second);
+    expect(address()).toBe('/program/exercise/squat?from=pick');
+    await goBack();
+    expect(address()).toBe('/program/pick');
+
+    await pick('pull-up');
+    expect(address()).toBe('/program/exercise/pull-up?from=pick');
+  });
+
   it('keeps the search after going back from a target, and starts fresh the next time it opens', async () => {
     await openProgram(['/program', '/program/pick']);
     await fireEvent.changeText(screen.getByLabelText('Search exercises'), 'squ');

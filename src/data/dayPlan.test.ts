@@ -4,7 +4,6 @@ import {
   emptyDays,
   formatDuration,
   hasPlacedSets,
-  mismatchedTargets,
   placedSets,
   reconcile,
   secondsPerSet,
@@ -109,15 +108,6 @@ describe('reconciling days with weekly targets', () => {
   it('says how many sets are placed against the weekly target', () => {
     expect(reconcile(days, target({ exerciseId: 'bench', weeklySets: 6 }))).toEqual({ placed: 5, weekly: 6, difference: -1 });
     expect(reconcile(days, target({ exerciseId: 'dip', weeklySets: 3 }))).toEqual({ placed: 4, weekly: 3, difference: 1 });
-  });
-
-  it('lists only the targets that do not add up, including ones on no day', () => {
-    const targets = [
-      target({ exerciseId: 'bench', weeklySets: 5 }),
-      target({ exerciseId: 'dip', weeklySets: 3 }),
-      target({ exerciseId: 'row', weeklySets: 4 }),
-    ];
-    expect(mismatchedTargets(days, targets).map((t) => t.exerciseId)).toEqual(['dip', 'row']);
   });
 });
 

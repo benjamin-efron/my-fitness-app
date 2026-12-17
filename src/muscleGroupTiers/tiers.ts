@@ -142,8 +142,7 @@ function isMuscleGroup(value: string): value is MuscleGroup {
 /**
  * Per-group direct/indirect delta one exercise at a hypothetical
  * `weeklySets` would add — the live preview while a weekly target
- * is being entered/adjusted, before Confirm (`spec.md` section 2a
- * steps 2-3). Deliberately narrower than `computeMuscleGroupTiers`:
+ * is being set, before it's saved. Deliberately narrower than `computeMuscleGroupTiers`:
  * it's this one exercise's own primary/secondary contribution, not a
  * recomputation of the whole pool, so the caller can layer it onto an
  * already-computed `MuscleGroupTier` via `TierBar`'s `proposedDelta`
@@ -175,10 +174,9 @@ export function computeExerciseDelta(exercise: Exercise, weeklySets: number): Pa
 
 /**
  * Implements `spec.md` section 3's "Tier calculation" for all 12
- * muscle groups at once — the shared core the summary and
- * filtered-detail tier views (and the proposal-overlay preview, via
- * `computeTierProgress` above) render from. `exercises` is the Weekly
- * Plan pool (`Program.exercises`), or any other list of weekly sets, such
+ * muscle groups at once — the shared core the summary,
+ * details and target preview render from. `exercises` is the program's
+ * weekly targets (`Program.exercises`), or any other list of weekly sets, such
  * as a week of logged workouts; entries whose `exerciseId` isn't found in
  * `exerciseDb` are excluded from every group's sums.
  */

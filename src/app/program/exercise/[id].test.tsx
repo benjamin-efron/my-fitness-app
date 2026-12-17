@@ -69,6 +69,31 @@ describe('Weekly target (/program/exercise/[id])', () => {
     expect(address()).toBe('/program/group/chest');
   });
 
+  it('keeps the program when it cannot be read while saving, and lets the user try again', async () => {
+    const saved = program([bench]);
+    await openProgram(['/program', '/program/exercise/squat'], { program: saved });
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('busy'));
+
+    await press('Add to program');
+    expect(await savedProgram()).toEqual(saved);
+    expect(address()).toBe('/program/exercise/squat');
+
+    await press('Add to program');
+    expect((await savedProgram())?.exercises).toHaveLength(2);
+  });
+
+  it('goes back only once when the user goes back before the save finishes', async () => {
+    await openProgram(['/program', '/program/group/chest', '/program/exercise/bench-press'], { program: program([bench]) });
+    let finishSaving = () => {};
+    jest.mocked(AsyncStorage.setItem).mockImplementationOnce(() => new Promise<void>((resolve) => (finishSaving = resolve)));
+
+    await press('Save');
+    await goBack();
+    await act(async () => finishSaving());
+
+    expect(address()).toBe('/program/group/chest');
+  });
+
   it('changes nothing on Back', async () => {
     const saved = program([bench]);
     await openProgram(['/program', '/program/exercise/squat'], { program: saved });

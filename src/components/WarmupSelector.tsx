@@ -6,7 +6,7 @@ import { loadWarmupExercises } from '@/data/warmupExercises';
 import type { WarmupExercise } from '@/data/warmupExercises';
 
 type Props = {
-  /** The warmup ids currently chosen. The parent owns the selection, so it survives this list closing and opening again. */
+  /** The warmup ids currently chosen. */
   selectedIds: string[];
   /** Called after every toggle with the whole new selection: a turned-on warmup is added at the end, a turned-off one is taken out. */
   onSelectionChange: (selectedIds: string[]) => void;

@@ -162,7 +162,7 @@ describe('ExerciseFilterControls', () => {
     expect(screen.getByDisplayValue('row')).toBeOnTheScreen();
   });
 
-  it('lists muscle groups in the Set counts order, with groups outside it last', async () => {
+  it('lists muscle groups in the usual order, with groups outside it last', async () => {
     await render(<Harness />);
 
     await fireEvent.press(musclesButton());

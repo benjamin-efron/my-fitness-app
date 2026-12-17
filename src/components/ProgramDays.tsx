@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DaySummary } from '@/components/DaySummary';
@@ -10,6 +10,7 @@ import {
   DEFAULT_DAY_COUNT,
   MAX_DAYS,
   emptyDays,
+  placedSets,
   placementLine,
   reconcile,
   setsOnDay,
@@ -31,6 +32,9 @@ type Props = {
   onSelect: (index: number) => void;
 };
 
+/** How soon after removing a day another tap counts as the same one, in milliseconds. */
+const DOUBLE_TAP = 600;
+
 /** The program's days, or a few empty ones to start with when it has never been split. */
 function daysOf(program: Program): ProgramDay[] {
   return program.days.length > 0 ? program.days : emptyDays(DEFAULT_DAY_COUNT);
@@ -44,6 +48,7 @@ function daysOf(program: Program): ProgramDay[] {
  */
 export function ProgramDays({ program, exercises, change, selected, onSelect }: Props) {
   const [calibrations, setCalibrations] = useState<Map<string, CalibrationResult>>(new Map());
+  const removedAt = useRef(-Infinity);
   const exercisesById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises]);
 
   const exerciseIds = program.exercises.map((target) => target.exerciseId).join();
@@ -84,11 +89,11 @@ export function ProgramDays({ program, exercises, change, selected, onSelect }: 
     });
   }
 
-  function matchWeeklyTarget(exerciseId: string, weeklySets: number) {
+  function matchWeeklyTarget(exerciseId: string) {
     change((current) => ({
       ...current,
       exercises: current.exercises.map((target) =>
-        target.exerciseId === exerciseId ? { ...target, weeklySets } : target
+        target.exerciseId === exerciseId ? { ...target, weeklySets: placedSets(current.days, exerciseId) } : target
       ),
     }));
   }
@@ -101,6 +106,13 @@ export function ProgramDays({ program, exercises, change, selected, onSelect }: 
   }
 
   function removeDay() {
+    // Removing a day puts the one before it under the same button, so a
+    // double tap would take both, and only the second could be undone.
+    const now = Date.now();
+    if (now - removedAt.current < DOUBLE_TAP) {
+      return;
+    }
+    removedAt.current = now;
     change((current) => ({ ...current, days: withDayRemoved(daysOf(current), dayIndex) }), `Day ${dayNumber}`);
     onSelect(Math.max(0, dayIndex - 1));
   }
@@ -178,7 +190,7 @@ export function ProgramDays({ program, exercises, change, selected, onSelect }: 
             </Text>
             {!addsUp && placement.placed > 0 && (
               <Pressable
-                onPress={() => matchWeeklyTarget(target.exerciseId, placement.placed)}
+                onPress={() => matchWeeklyTarget(target.exerciseId)}
                 accessibilityRole="button"
                 accessibilityLabel={`Make ${exercise.name}'s weekly target ${placement.placed}`}
                 style={[styles.smallButton, styles.matchButton]}

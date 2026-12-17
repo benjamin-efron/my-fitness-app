@@ -88,11 +88,6 @@ export function placementLine({ placed, weekly, difference }: Reconciliation): s
   return difference < 0 ? `${line} · ${-difference} left to place` : `${line} · ${difference} over`;
 }
 
-/** Weekly targets whose sets across days don't add up to the target. */
-export function mismatchedTargets(days: ProgramDay[], targets: ProgramExerciseTarget[]): ProgramExerciseTarget[] {
-  return targets.filter((target) => reconcile(days, target).difference !== 0);
-}
-
 /** Whether any day has any sets on it. */
 export function hasPlacedSets(days: ProgramDay[]): boolean {
   return days.some((day) => day.exercises.length > 0);

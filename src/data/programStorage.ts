@@ -48,7 +48,9 @@ export async function saveProgram(program: Program): Promise<void> {
 }
 
 /**
- * Returns the stored program, or `null` if none has been saved yet.
+ * Returns the stored program, or `null` if none has been saved yet or
+ * what's saved is damaged. It throws if storage can't be read at all, so a
+ * program that's still there isn't mistaken for none and replaced.
  *
  * A program holds at most one entry per exercise. Older builds could
  * save the same exercise twice, so any repeat of an `exerciseId` is
@@ -66,9 +68,26 @@ export async function getProgram(): Promise<Program | null> {
     return null;
   }
 
-  const program = JSON.parse(raw) as Program;
+  const program = parseProgram(raw);
+  if (program === null) {
+    return null;
+  }
   const exercises = withoutDuplicateExercises(program.exercises);
-  return { ...program, exercises, days: cleanDays(program.days, exercises) };
+  return {
+    ...program,
+    exercises,
+    days: cleanDays(program.days, exercises),
+    warmupExerciseIds: Array.isArray(program.warmupExerciseIds) ? program.warmupExerciseIds : [],
+  };
+}
+
+function parseProgram(raw: string): Program | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Program) : null;
+  } catch {
+    return null;
+  }
 }
 
 function cleanDays(days: unknown, exercises: ProgramExerciseTarget[]): ProgramDay[] {
