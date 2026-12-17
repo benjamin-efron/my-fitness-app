@@ -6,33 +6,33 @@ Answers how often the user is working out, and roughly how much, at a glance. It
 
 ## Requirements
 
-### Requirement: Every week since the first workout is accounted for
+### Requirement: This week's workouts come first
 
-History SHALL cover every week from the first finished workout through this one, newest first. An unfinished workout doesn't count.
+History SHALL always show how many workouts have been finished this week, without the user looking for it.
 
-#### Scenario: This week is there before its first workout
+#### Scenario: Looking at an earlier month doesn't hide this week
 
-- **WHEN** it's Thursday and the last workout was the week before
-- **THEN** this week comes first, with no workouts
+- **WHEN** 2 workouts are finished this week, and the user looks back at October
+- **THEN** it still says 2 workouts this week
 
-#### Scenario: Time off shows how long it lasted
+### Requirement: Every month since the first workout can be seen
 
-- **WHEN** there were workouts in the weeks of November 16 and December 7, and none between
-- **THEN** between them it says there were no workouts for 2 weeks, November 23 to December 6
+History SHALL show a month at a time, starting with this month and going back to the month of the first finished workout. An unfinished workout doesn't count.
+
+#### Scenario: Weeks off show as weeks with no workouts
+
+- **WHEN** there were workouts in the weeks of November 9 and November 23, and none between
+- **THEN** the week of November 16 shows 0 workouts
+
+#### Scenario: A week split between two months is whole in both
+
+- **WHEN** the week of November 30 has workouts on Monday, November 30 and Wednesday, December 2
+- **THEN** November and December both show that week with 2 workouts and both days marked
 
 #### Scenario: With no workouts yet, the way to start one is offered
 
 - **WHEN** no workout has been finished
 - **THEN** the user is told so and led to starting one
-
-### Requirement: Weeks run from Monday to Sunday
-
-A week SHALL start on Monday and end on Sunday, in the phone's local time. A workout counts on the day it started.
-
-#### Scenario: A workout that runs past midnight counts on the day it started
-
-- **WHEN** a workout starts at 11:30 PM on Sunday and finishes on Monday
-- **THEN** it counts on Sunday, in the week that's ending
 
 ### Requirement: Each week shows how often and how much
 
@@ -48,11 +48,30 @@ Each week with workouts SHALL show how many workouts and sets were done, and on 
 - **WHEN** a week's only workout planned 4 sets of Squat and 1 was logged
 - **THEN** the week shows 1 set
 
-### Requirement: Each week shows how much each muscle group got
+### Requirement: Weeks run from Monday to Sunday
 
-Each week with workouts SHALL show the muscle group bars and their details (see `muscle-group-tiers`) for the sets logged that week.
+A week SHALL start on Monday and end on Sunday, in the phone's local time. A workout counts on the day it started.
 
-#### Scenario: Sets add up across the week's workouts
+#### Scenario: A workout that runs past midnight counts on the day it started
 
-- **WHEN** a week has two workouts with 3 sets of Bench Press (primary chest) in each
-- **THEN** chest is at tier 3 with 6 effective sets
+- **WHEN** a workout starts at 11:30 PM on Sunday and finishes on Monday
+- **THEN** it counts on Sunday, in the week that's ending
+
+### Requirement: Any past workout can be looked back on
+
+The user SHALL be able to see what they did in any finished workout: every logged set with its reps and weight, and the exercises they skipped.
+
+#### Scenario: The workout just finished is already showing
+
+- **WHEN** the user finishes a workout and then opens History
+- **THEN** that workout's sets are shown, without picking its day
+
+#### Scenario: A skipped exercise is shown as skipped
+
+- **WHEN** a workout planned Bench Press and Squat, and only 2 sets of Bench Press at 9 reps and 135 lbs were logged
+- **THEN** it shows both sets of Bench Press at 9 reps and 135 lbs, and Squat as skipped
+
+#### Scenario: A day with two workouts shows both
+
+- **WHEN** the user picks a Friday with two workouts
+- **THEN** both are shown, in the order they were done

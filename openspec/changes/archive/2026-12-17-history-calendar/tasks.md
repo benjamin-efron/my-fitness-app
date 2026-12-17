@@ -25,7 +25,7 @@
 
 - [x] 5.1 Run `make check`, and go through the prototype's four tasks in the real app with `make prototype history`
 - [x] 5.2 Have a new subagent review the diff without the reasoning, and fix what's real
-- [ ] 5.3 The user tries it on an iPhone
-- [ ] 5.4 Archive the change, then put the requirements in `history` in the order the user meets them, since new ones land at the end. Verify that only the order changed
-- [ ] 5.5 Delete `prototypes/history/` and put `prototypes/sample-data.json` back as it was. Verify with `git status`
-- [ ] 5.6 Take History off "Tidy each area" in the roadmap and add it to the areas that are done. Verify that muscle group tiers is first in the list
+- [x] 5.3 The user tries it on an iPhone
+- [x] 5.4 Archive the change, then put the requirements in `history` in the order the user meets them, since new ones land at the end. Verify that only the order changed
+- [x] 5.5 Delete `prototypes/history/` and put `prototypes/sample-data.json` back as it was. Verify with `git status`
+- [x] 5.6 Take History off "Tidy each area" in the roadmap and add it to the areas that are done. Verify that muscle group tiers is first in the list
