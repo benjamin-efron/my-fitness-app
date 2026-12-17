@@ -154,18 +154,22 @@ const romanianDeadlift = (reps: number[]) => done('romanian_deadlift', 'Romanian
 export const historyNow = '2026-12-10T20:00:00.000Z';
 
 /**
- * Six finished workouts over four weeks, as of `historyNow`: two so far this
- * week (Monday and Wednesday), none the week before, three the week before
- * that (Monday, Wednesday and Friday, one short on Romanian Deadlift), and
- * one the first week with Back Squat skipped.
+ * Nine finished workouts over six weeks, as of `historyNow`: two so far this
+ * week (Monday and Wednesday), and two the week before, which is split between
+ * November and December. November also has a busy week with one set short on
+ * Romanian Deadlift, a week with Back Squat skipped, and the week of
+ * November 9 off.
  */
 export const historySampleData: Record<string, unknown> = {
   ...splitSampleData,
   workouts: [
+    finishedOn('2026-11-03', 1, [benchPress([9, 9, 8]), backSquat([10, 10, 9])]),
     finishedOn('2026-11-17', 1, [benchPress([9, 9]), backSquat([])]),
     finishedOn('2026-11-23', 1, [benchPress([9, 9, 8]), backSquat([10, 10, 9])]),
     finishedOn('2026-11-25', 2, [pullUp([8, 8, 7, 6]), romanianDeadlift([10])]),
     finishedOn('2026-11-27', 3, [benchPress([9, 9, 9]), backSquat([10, 9])]),
+    finishedOn('2026-11-30', 1, [benchPress([9, 9, 9]), backSquat([10, 10, 10])]),
+    finishedOn('2026-12-02', 2, [pullUp([8, 8, 8, 7]), romanianDeadlift([10, 9])]),
     finishedOn('2026-12-07', 1, [benchPress([9, 9, 8]), backSquat([10, 10, 10])]),
     finishedOn('2026-12-09', 2, [pullUp([8, 8, 8, 7]), romanianDeadlift([10, 10])]),
   ],

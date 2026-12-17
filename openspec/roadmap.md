@@ -83,9 +83,9 @@ The user wants to be there for these. Don't start one unless they ask.
 
 ### Tidy each area
 
-Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym and Debug tools are done. Next, in order:
+Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools and History are done. Next, in order:
 
-1. History
+1. Muscle group tiers: not a screen of its own, but Program and This week both use it
 2. Calibration
 3. This week
 4. Home, last

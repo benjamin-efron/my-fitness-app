@@ -2,66 +2,76 @@
 
 ## Purpose
 
-Answers two questions at a glance: how often am I working out, and how much am I doing each week? It looks back over finished workouts (see "Finished workouts are a record" in `workout-tracker`) and never changes them.
+Answers how often the user is working out, and roughly how much, at a glance. It also keeps every past workout to look back on, so nothing finished is lost from view.
 
 ## Requirements
 
-### Requirement: Looking back week by week
+### Requirement: This week's workouts come first
 
-History SHALL be reachable from the home screen and list weeks, newest first, from the first finished workout through this week, with the total number of workouts and weeks. A workout still unfinished isn't counted.
+History SHALL always show how many workouts have been finished this week, without the user looking for it.
 
-#### Scenario: No workouts yet
+#### Scenario: Looking at an earlier month doesn't hide this week
+
+- **WHEN** 2 workouts are finished this week, and the user looks back at October
+- **THEN** it still says 2 workouts this week
+
+### Requirement: Every month since the first workout can be seen
+
+History SHALL show a month at a time, starting with this month and going back to the month of the first finished workout. An unfinished workout doesn't count.
+
+#### Scenario: Weeks off show as weeks with no workouts
+
+- **WHEN** there were workouts in the weeks of November 9 and November 23, and none between
+- **THEN** the week of November 16 shows 0 workouts
+
+#### Scenario: A week split between two months is whole in both
+
+- **WHEN** the week of November 30 has workouts on Monday, November 30 and Wednesday, December 2
+- **THEN** November and December both show that week with 2 workouts and both days marked
+
+#### Scenario: With no workouts yet, the way to start one is offered
 
 - **WHEN** no workout has been finished
-- **THEN** the screen says so and leads to starting one
+- **THEN** the user is told so and led to starting one
 
-#### Scenario: Nothing yet this week
+### Requirement: Each week shows how often and how much
 
-- **WHEN** it's Thursday and the last workout was the week before
-- **THEN** this week is listed first, as a week with no workouts
+Each week with workouts SHALL show how many workouts and sets were done, and on which days.
 
-### Requirement: What counts as a week
+#### Scenario: Two workouts on one day count as two
 
-A week SHALL run from Monday to Sunday in local time. A workout belongs to the day it started on.
+- **WHEN** a week's only workouts are two on Friday, with 5 and 4 sets logged
+- **THEN** it shows 2 workouts and 9 sets, with only Friday marked
 
-#### Scenario: Either side of midnight
+#### Scenario: Planned sets that weren't done don't count
 
-- **WHEN** one workout starts at 11:30 PM on Sunday and another at 12:30 AM on Monday
-- **THEN** the first counts in the week that's ending and the second in the new one
+- **WHEN** a week's only workout planned 4 sets of Squat and 1 was logged
+- **THEN** the week shows 1 set
 
-### Requirement: A week's workouts
+### Requirement: Weeks run from Monday to Sunday
 
-Each week with workouts SHALL show the date it starts, how many workouts and sets were done, and which days were worked out. Every logged set counts as one, whatever its reps or weight.
+A week SHALL start on Monday and end on Sunday, in the phone's local time. A workout counts on the day it started.
 
-#### Scenario: Two days
+#### Scenario: A workout that runs past midnight counts on the day it started
 
-- **WHEN** a week has 5 sets logged on Monday and 4 on Wednesday
-- **THEN** it shows 2 workouts and 9 sets, with Monday and Wednesday marked
+- **WHEN** a workout starts at 11:30 PM on Sunday and finishes on Monday
+- **THEN** it counts on Sunday, in the week that's ending
 
-#### Scenario: Two workouts on one day
+### Requirement: Any past workout can be looked back on
 
-- **WHEN** both of a week's workouts started on Friday
-- **THEN** it shows 2 workouts, with only Friday marked
+The user SHALL be able to see what they did in any finished workout: every logged set with its reps and weight, and the exercises they skipped.
 
-### Requirement: Weeks off
+#### Scenario: The workout just finished is already showing
 
-Weeks in a row with no workouts SHALL be shown together as one entry, with how many there were and the dates they cover.
+- **WHEN** the user finishes a workout and then opens History
+- **THEN** that workout's sets are shown, without picking its day
 
-#### Scenario: Two weeks off
+#### Scenario: A skipped exercise is shown as skipped
 
-- **WHEN** there were workouts in the weeks of November 16 and December 7, and none between
-- **THEN** one entry between them shows 2 weeks with no workouts, November 23 to December 6
+- **WHEN** a workout planned Bench Press and Squat, and only 2 sets of Bench Press at 9 reps and 135 lbs were logged
+- **THEN** it shows both sets of Bench Press at 9 reps and 135 lbs, and Squat as skipped
 
-### Requirement: A week's muscle groups
+#### Scenario: A day with two workouts shows both
 
-Each week with workouts SHALL show the muscle group bars, and the details behind them, for the sets logged that week (see `muscle-group-tiers`). Planned sets that weren't done don't count.
-
-#### Scenario: Across workouts
-
-- **WHEN** a week has two workouts with 3 sets of Bench Press (primary chest) in each
-- **THEN** chest is at tier 3 with 6 effective sets
-
-#### Scenario: Less than planned
-
-- **WHEN** a workout planned 4 sets of Squat and 1 was logged
-- **THEN** the week's details show 1 set of Squat
+- **WHEN** the user picks a Friday with two workouts
+- **THEN** both are shown, in the order they were done

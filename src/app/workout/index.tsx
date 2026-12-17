@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { FinishedWorkoutExercises } from '@/components/FinishedWorkoutExercises';
 import { WorkoutLog } from '@/components/WorkoutLog';
 import { colors, typography } from '@/constants/theme';
 import { currentTime } from '@/data/clock';
@@ -9,9 +10,10 @@ import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
 import { weekLine } from '@/data/flexibleWeek';
 import type { WeekAdjustment } from '@/data/flexibleWeek';
+import { loggedSets } from '@/data/history';
 import { getProgram } from '@/data/programStorage';
 import type { Program, ProgramDay } from '@/data/programStorage';
-import { countSets, formatSets, startWorkout } from '@/data/workout';
+import { countSets, startWorkout } from '@/data/workout';
 import type { FinishedWorkout, Workout } from '@/data/workout';
 import { getWeek } from '@/data/weekStorage';
 import { discardCurrentWorkout, finishWorkout, getCurrentWorkout, saveCurrentWorkout } from '@/data/workoutStorage';
@@ -170,18 +172,11 @@ export default function WorkoutScreen() {
   }
 
   if (saved) {
-    const loggedSets = saved.exercises.reduce((total, exercise) => total + exercise.sets.length, 0);
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
         <Stack.Screen options={{ title: 'Workout saved' }} />
-        <Text style={styles.body}>{`Day ${saved.dayNumber} · ${countSets(loggedSets)} logged`}</Text>
-        <View style={styles.card}>
-          {saved.exercises.map((exercise) => (
-            <Text key={exercise.exerciseId} style={styles.body}>
-              {`${exercise.name}: ${exercise.sets.length > 0 ? formatSets(exercise.sets) : 'skipped'}`}
-            </Text>
-          ))}
-        </View>
+        <Text style={styles.body}>{`Day ${saved.dayNumber} · ${countSets(loggedSets(saved))} logged`}</Text>
+        <FinishedWorkoutExercises exercises={saved.exercises} />
         <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel="Done" style={styles.primaryButton}>
           <Text style={styles.primaryButtonText}>Done</Text>
         </Pressable>

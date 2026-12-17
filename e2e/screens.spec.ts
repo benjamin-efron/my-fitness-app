@@ -385,7 +385,7 @@ const screens: Screen[] = [
     name: 'history-empty',
     path: '/history',
     steps: async (page) => {
-      await expect(page.getByText('No workouts yet. Finished workouts show up here, week by week.')).toBeVisible();
+      await expect(page.getByText('No workouts yet. Finished workouts show up here.')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible();
     },
   },
@@ -395,21 +395,21 @@ const screens: Screen[] = [
     data: historySampleData,
     now: historyNow,
     steps: async (page) => {
-      await expect(page.getByTestId('history-summary')).toHaveText('6 workouts in 4 weeks');
-      await expect(page.getByText('Week of Dec 7')).toBeVisible();
-      await expect(page.getByLabel('Wednesday, Dec 9: worked out', { exact: true })).toBeVisible();
-      await expect(page.getByText('No workouts for 1 week')).toBeVisible();
+      await expect(page.getByText('2 workouts this week')).toBeVisible();
+      await expect(page.getByText('December 2026')).toBeVisible();
+      await expect(page.getByText('Wednesday, Dec 9', { exact: true })).toBeVisible();
     },
   },
   {
-    name: 'history-drill-in',
+    name: 'history-earlier-month',
     path: '/history',
     data: historySampleData,
     now: historyNow,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Show muscle groups for the week of Dec 7', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
-      await expect(page.getByTestId('drill-in-row-chest')).toBeVisible();
+      await page.getByRole('button', { name: 'Previous month' }).click();
+      await page.getByRole('button', { name: 'Tuesday, Nov 17: worked out' }).click();
+      await expect(page.getByText('November 2026')).toBeVisible();
+      await expect(page.getByText('Skipped')).toBeVisible();
     },
   },
   {
@@ -532,7 +532,7 @@ const screens: Screen[] = [
     steps: async (page) => {
       await page.getByText('Debug tools', { exact: true }).click();
       await expect(page.getByText('4 exercises calibrated')).toBeVisible();
-      await expect(page.getByText('6 finished workouts')).toBeVisible();
+      await expect(page.getByText('9 finished workouts')).toBeVisible();
       await expect(page.getByText('Day 1, not finished')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Clear This week' })).toBeDisabled();
     },
