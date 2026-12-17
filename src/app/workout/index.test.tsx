@@ -5,6 +5,7 @@ import type { ScrollViewInstance } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import WorkoutScreen from './index';
+import { colors } from '@/constants/theme';
 import { weekStartOf } from '@/data/flexibleWeek';
 import type { Program, ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
 import type { Workout, WorkoutExercise, WorkoutSet } from '@/data/workout';
@@ -113,38 +114,38 @@ async function renderWorkout() {
 }
 
 async function startDay(number: number) {
-  await fireEvent.press(screen.getByLabelText(`Start Day ${number}`));
+  await press(screen.getByLabelText(`Start Day ${number}`));
   await waitFor(() => {
     expect(screen.getByTestId('workout-progress')).toBeOnTheScreen();
   });
 }
 
-/** Taps `reps` on the set with the controls. Logs nothing. */
-async function pickReps(reps: number, name: string, set: number) {
-  await fireEvent.press(screen.getByLabelText(`${reps} ${reps === 1 ? 'rep' : 'reps'} for ${name} set ${set}`));
-}
-
-// How far the clock is moved on, so a test can tap without waiting out the double-tap guard.
+// How far the clock is moved on, so tests don't wait out the double-tap guard.
 let skipped = 0;
 const realNow = Date.now.bind(Date);
 
-/** Completes a set without moving the clock on, so a tap straight after counts as a double tap. */
-async function tapComplete(set: number, name: string) {
-  await fireEvent.press(screen.getByLabelText(`Complete set ${set} of ${name}`));
+/** Taps, then moves the clock on so the next tap isn't taken for a double tap. Use `fireEvent.press` to tap quickly. */
+async function press(element: Parameters<typeof fireEvent.press>[0]) {
+  await fireEvent.press(element);
+  skipped += 1000;
+}
+
+/** Taps `reps` on the set with the controls. Logs nothing. */
+async function pickReps(reps: number, name: string, set: number) {
+  await press(screen.getByLabelText(`${reps} ${reps === 1 ? 'rep' : 'reps'} for ${name} set ${set}`));
 }
 
 async function complete(set: number, name: string) {
-  await tapComplete(set, name);
-  skipped += 1000;
+  await press(screen.getByLabelText(`Complete set ${set} of ${name}`));
 }
 
 /** Taps another set's row, which moves the controls to it. */
 async function goTo(set: number, name: string) {
-  await fireEvent.press(screen.getByLabelText(new RegExp(`^(Change|Go to) set ${set} of ${name},`)));
+  await press(screen.getByLabelText(new RegExp(`^(Change|Go to) set ${set} of ${name},`)));
 }
 
 async function openWeight(set: number, name: string) {
-  await fireEvent.press(screen.getByLabelText(new RegExp(`^Type weight for ${name} set ${set},`)));
+  await press(screen.getByLabelText(new RegExp(`^Type weight for ${name} set ${set},`)));
 }
 
 /** The row of a logged set, which says what it was logged at. */
@@ -188,7 +189,7 @@ describe('WorkoutScreen (/workout)', () => {
       await waitFor(() => {
         expect(screen.getByText('No program yet — build one to start a workout.')).toBeOnTheScreen();
       });
-      await fireEvent.press(screen.getByLabelText('Program'));
+      await press(screen.getByLabelText('Program'));
 
       expect(mockPush).toHaveBeenCalledWith('/program');
     });
@@ -226,7 +227,7 @@ describe('WorkoutScreen (/workout)', () => {
         ).toBeOnTheScreen();
       });
       expect(screen.queryByText('Pick a day')).not.toBeOnTheScreen();
-      await fireEvent.press(screen.getByLabelText('Plan days'));
+      await press(screen.getByLabelText('Plan days'));
 
       expect(mockPush).toHaveBeenCalledWith('/program?tab=days');
     });
@@ -465,7 +466,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByText('Squat'));
+      await press(screen.getByText('Squat'));
 
       expect(screen.getByLabelText('Complete set 1 of Squat')).toBeOnTheScreen();
       expect(screen.queryByLabelText('Complete set 1 of Bench Press')).not.toBeOnTheScreen();
@@ -476,7 +477,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByText('Bench Press'));
+      await press(screen.getByText('Bench Press'));
 
       expect(screen.queryByLabelText(/^Complete set/)).not.toBeOnTheScreen();
       expect(screen.getByTestId('workout-status-bench-press')).toHaveTextContent('0 of 3 sets');
@@ -490,7 +491,7 @@ describe('WorkoutScreen (/workout)', () => {
       await pickReps(8, 'Bench Press', 2);
       await complete(2, 'Bench Press');
 
-      await fireEvent.press(screen.getByText('Bench Press'));
+      await press(screen.getByText('Bench Press'));
 
       expect(screen.getByText('10 × 135 lbs, 8 × 135 lbs')).toBeOnTheScreen();
     });
@@ -550,7 +551,7 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
 
       await complete(1, 'Bench Press');
-      await fireEvent.press(screen.getByText('Pull-Up'));
+      await press(screen.getByText('Pull-Up'));
       await pickReps(8, 'Pull-Up', 1);
       await complete(1, 'Pull-Up');
 
@@ -562,7 +563,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Add a set of Bench Press'));
+      await press(screen.getByLabelText('Add a set of Bench Press'));
       await complete(1, 'Bench Press');
       expect(screen.getByLabelText('Complete set 2 of Bench Press')).toBeOnTheScreen();
       await complete(2, 'Bench Press');
@@ -582,30 +583,91 @@ describe('WorkoutScreen (/workout)', () => {
       expect(screen.getByText("That's every exercise done.")).toBeOnTheScreen();
     });
 
-    it.each([
-      ['in the middle of an exercise', 1, 'Complete set 2 of Bench Press'],
-      ["after an exercise's last set", 3, 'Complete set 1 of Squat'],
-    ])('ignores a second tap right after Complete, %s', async (_when, last, landsOn) => {
+    it('scrolls to Finish, which stands out, once all are done', async () => {
+      const ref = createRef<ScrollViewInstance>();
+      const { unmount } = await render(<ScrollView ref={ref} />);
+      const scrollTo = jest.mocked(ref.current?.scrollTo);
+      await unmount();
+      await storeProgram(seededProgram([{ exercises: [{ exerciseId: 'squat', sets: 1 }] }]));
+      await renderPicker();
+      await startDay(1);
+      expect(screen.getByLabelText('Finish workout')).not.toHaveStyle({ backgroundColor: colors.text });
+
+      await complete(1, 'Squat');
+      await fireEvent(screen.getByTestId('workout-end'), 'layout', { nativeEvent: { layout: { x: 0, y: 200, width: 358, height: 100 } } });
+
+      expect(screen.getByLabelText('Finish workout')).toHaveStyle({ backgroundColor: colors.text });
+      expect(scrollTo).toHaveBeenCalledWith({ y: 184, animated: true });
+    });
+  });
+
+  // Each of these taps puts a different button under the finger.
+  describe('double taps', () => {
+    /** Starts Day 1 with the first `count` Bench Press sets logged. */
+    async function startWithLogged(count: number) {
       await storeProgram(seededProgram());
       await renderPicker();
       await startDay(1);
-      for (let set = 1; set < last; set += 1) {
+      for (let set = 1; set <= count; set += 1) {
         await complete(set, 'Bench Press');
       }
-      await tapComplete(last, 'Bench Press');
+    }
+
+    it.each([
+      ['Complete', 0, 'Complete set 1 of Bench Press', 'Complete set 2 of Bench Press'],
+      ["Complete on an exercise's last set", 2, 'Complete set 3 of Bench Press', 'Complete set 1 of Squat'],
+      ["a later set's row", 0, /^Go to set 3 of Bench Press/, 'Complete set 3 of Bench Press'],
+      ['Add set', 0, 'Add a set of Bench Press', 'More weight for Bench Press set 1'],
+      ["an exercise's name", 0, /^Squat, /, 'Complete set 1 of Squat'],
+    ])('a second tap right after %s does nothing', async (_what, done, first, landsOn) => {
+      await startWithLogged(done);
+      await fireEvent.press(screen.getByLabelText(first));
       const before = await getCurrentWorkout();
 
       await fireEvent.press(screen.getByLabelText(landsOn));
-      await fireEvent.press(screen.getByText('Bench Press'));
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
 
       expect(await getCurrentWorkout()).toEqual(before);
-      expect(screen.getByLabelText(landsOn)).toBeOnTheScreen();
-      expect(screen.queryByLabelText('Keep going')).not.toBeOnTheScreen();
-
       skipped += 1000;
-      await fireEvent.press(screen.getByLabelText(landsOn));
+      await press(screen.getByLabelText(landsOn));
       expect(await getCurrentWorkout()).not.toEqual(before);
+    });
+
+    it.each([
+      ['Mark not done', 'Mark set 1 of Bench Press not done', 'Complete set 1 of Bench Press'],
+      ['Done', 'Done changing set 1 of Bench Press', '11 reps for Bench Press set 2'],
+    ])('a second tap right after %s does nothing', async (_what, first, landsOn) => {
+      await startWithLogged(1);
+      await goTo(1, 'Bench Press');
+      await fireEvent.press(screen.getByLabelText(first));
+      const before = await getCurrentWorkout();
+
+      await fireEvent.press(screen.getByLabelText(landsOn));
+
+      expect(await getCurrentWorkout()).toEqual(before);
+    });
+
+    it('a second tap right after Discard workout or Finish workout confirms nothing', async () => {
+      await startWithLogged(1);
+
+      await fireEvent.press(screen.getByLabelText('Discard workout'));
+      await fireEvent.press(screen.getByLabelText('Discard'));
+      expect(await getCurrentWorkout()).not.toBeNull();
+      skipped += 1000;
+      await press(screen.getByLabelText('Keep going'));
+
+      await fireEvent.press(screen.getByLabelText('Finish workout'));
+      await fireEvent.press(screen.getByLabelText('Save workout'));
+      expect(await getFinishedWorkouts()).toEqual([]);
+    });
+
+    it('quick taps on weight all count', async () => {
+      await startWithLogged(0);
+
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await fireEvent.press(screen.getByLabelText('Complete set 1 of Bench Press'));
+
+      expect(await savedSets()).toEqual([logged(10, 145), ...toDo(2, 10, 145)]);
     });
   });
 
@@ -686,9 +748,9 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 1'), '15');
-      await fireEvent.press(screen.getByLabelText('Set reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Set reps for Bench Press set 1'));
 
       expect(screen.getByLabelText('15 reps for Bench Press set 1')).toBeSelected();
       expect(screen.getByLabelText('10 reps for Bench Press set 1')).not.toBeSelected();
@@ -703,7 +765,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 1'), '6');
       await fireEvent(screen.getByLabelText('Reps for Bench Press set 1'), 'submitEditing');
 
@@ -716,9 +778,9 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 1'), typed);
-      await fireEvent.press(screen.getByLabelText('Set reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Set reps for Bench Press set 1'));
 
       expect(screen.getByLabelText('Reps for Bench Press set 1')).toBeOnTheScreen();
       expect(screen.getByText('Type a whole number of reps, 1 or more.')).toBeOnTheScreen();
@@ -758,8 +820,8 @@ describe('WorkoutScreen (/workout)', () => {
       await pickReps(8, 'Bench Press', 3);
       await complete(3, 'Bench Press');
 
-      await fireEvent.press(screen.getByText('Bench Press'));
-      await fireEvent.press(screen.getByLabelText('Add a set of Bench Press'));
+      await press(screen.getByText('Bench Press'));
+      await press(screen.getByLabelText('Add a set of Bench Press'));
 
       expect(screen.getByLabelText('8 reps for Bench Press set 4')).toBeSelected();
       expect(weightOf('bench-press', 4)).toHaveTextContent('135 lbs');
@@ -782,9 +844,9 @@ describe('WorkoutScreen (/workout)', () => {
 
       await goTo(1, 'Bench Press');
       await pickReps(9, 'Bench Press', 1);
-      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await press(screen.getByLabelText('More weight for Bench Press set 1'));
       expect(await savedSets()).toEqual([logged(9, 140), logged(10, 135), ...toDo(1, 10, 135)]);
-      await fireEvent.press(screen.getByLabelText('Done changing set 1 of Bench Press'));
+      await press(screen.getByLabelText('Done changing set 1 of Bench Press'));
 
       expect(loggedRow(1, 'Bench Press', '9 × 140 lbs')).toBeOnTheScreen();
       expect(loggedRow(2, 'Bench Press', '10 × 135 lbs')).toBeOnTheScreen();
@@ -797,7 +859,7 @@ describe('WorkoutScreen (/workout)', () => {
       await goTo(1, 'Bench Press');
       await openWeight(1, 'Bench Press');
       await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), '125');
-      await fireEvent.press(screen.getByLabelText('Done changing set 1 of Bench Press'));
+      await press(screen.getByLabelText('Done changing set 1 of Bench Press'));
 
       expect(loggedRow(1, 'Bench Press', '10 × 125 lbs')).toBeOnTheScreen();
       expect(await savedSets()).toEqual([logged(10, 125), logged(10, 135), ...toDo(1, 10, 135)]);
@@ -807,7 +869,7 @@ describe('WorkoutScreen (/workout)', () => {
       await startWithTwoLogged();
 
       await goTo(1, 'Bench Press');
-      await fireEvent.press(screen.getByLabelText('Mark set 1 of Bench Press not done'));
+      await press(screen.getByLabelText('Mark set 1 of Bench Press not done'));
 
       expect(screen.getByLabelText('Complete set 1 of Bench Press')).toBeOnTheScreen();
       expect(screen.getByLabelText('10 reps for Bench Press set 1')).toBeSelected();
@@ -816,15 +878,26 @@ describe('WorkoutScreen (/workout)', () => {
       expect(await savedSets()).toEqual([...toDo(1, 10, 135), logged(10, 135), ...toDo(1, 10, 135)]);
     });
 
+    it('marking a later set not done keeps the controls on it', async () => {
+      await startWithTwoLogged();
+      await goTo(1, 'Bench Press');
+      await press(screen.getByLabelText('Mark set 1 of Bench Press not done'));
+
+      await goTo(2, 'Bench Press');
+      await press(screen.getByLabelText('Mark set 2 of Bench Press not done'));
+
+      expect(screen.getByLabelText('Complete set 2 of Bench Press')).toBeOnTheScreen();
+    });
+
     it('stays on the exercise when a finished one is corrected', async () => {
       await startWithTwoLogged();
       await complete(3, 'Bench Press');
 
-      await fireEvent.press(screen.getByText('Bench Press'));
+      await press(screen.getByText('Bench Press'));
       expect(screen.queryByLabelText(/^Complete set/)).not.toBeOnTheScreen();
       await goTo(3, 'Bench Press');
       await pickReps(8, 'Bench Press', 3);
-      await fireEvent.press(screen.getByLabelText('Done changing set 3 of Bench Press'));
+      await press(screen.getByLabelText('Done changing set 3 of Bench Press'));
 
       expect(loggedRow(3, 'Bench Press', '8 × 135 lbs')).toBeOnTheScreen();
     });
@@ -836,8 +909,8 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
-      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await press(screen.getByLabelText('More weight for Bench Press set 1'));
       await complete(1, 'Bench Press');
 
       expect(loggedRow(1, 'Bench Press', '10 × 145 lbs')).toBeOnTheScreen();
@@ -851,7 +924,7 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
 
       await goTo(2, 'Bench Press');
-      await fireEvent.press(screen.getByLabelText('Less weight for Bench Press set 2'));
+      await press(screen.getByLabelText('Less weight for Bench Press set 2'));
 
       expect(toDoRow(1, 'Bench Press', '10 × 135 lbs')).toBeOnTheScreen();
       expect(weightOf('bench-press', 2)).toHaveTextContent('130 lbs');
@@ -864,7 +937,7 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
       await complete(1, 'Bench Press');
 
-      await fireEvent.press(screen.getByLabelText('Less weight for Bench Press set 2'));
+      await press(screen.getByLabelText('Less weight for Bench Press set 2'));
 
       expect(loggedRow(1, 'Bench Press', '10 × 135 lbs')).toBeOnTheScreen();
       expect(weightOf('bench-press', 2)).toHaveTextContent('130 lbs');
@@ -876,7 +949,7 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(3);
 
       expect(screen.getByLabelText('Less weight for Pull-Up set 1')).toBeDisabled();
-      await fireEvent.press(screen.getByLabelText('More weight for Pull-Up set 1'));
+      await press(screen.getByLabelText('More weight for Pull-Up set 1'));
 
       expect(weightOf('pull-up', 1)).toHaveTextContent('5 lbs');
     });
@@ -898,7 +971,7 @@ describe('WorkoutScreen (/workout)', () => {
       await openWeight(1, 'Bench Press');
       expect(screen.getByLabelText('Weight for Bench Press set 1')).toHaveDisplayValue('135');
       await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), '137,5');
-      await fireEvent.press(screen.getByLabelText('Set weight for Bench Press set 1'));
+      await press(screen.getByLabelText('Set weight for Bench Press set 1'));
 
       expect(weightOf('bench-press', 1)).toHaveTextContent('137.5 lbs');
       expect(screen.queryByLabelText('Weight for Bench Press set 1')).not.toBeOnTheScreen();
@@ -911,7 +984,7 @@ describe('WorkoutScreen (/workout)', () => {
 
       await openWeight(1, 'Bench Press');
       await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), 'heavy');
-      await fireEvent.press(screen.getByLabelText('Set weight for Bench Press set 1'));
+      await press(screen.getByLabelText('Set weight for Bench Press set 1'));
 
       expect(screen.getByLabelText('Weight for Bench Press set 1')).toHaveDisplayValue('heavy');
       expect(await savedSets()).toEqual(toDo(3, 10, 135));
@@ -924,7 +997,7 @@ describe('WorkoutScreen (/workout)', () => {
 
       await openWeight(1, 'Bench Press');
       await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), '');
-      await fireEvent.press(screen.getByLabelText('Set weight for Bench Press set 1'));
+      await press(screen.getByLabelText('Set weight for Bench Press set 1'));
       expect(weightOf('bench-press', 1)).toHaveTextContent('No weight');
       await complete(1, 'Bench Press');
 
@@ -955,7 +1028,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await typeInto('Reps for Bench Press set 1', '12');
       await complete(1, 'Bench Press');
 
@@ -967,7 +1040,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(3);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Pull-Up set 1'));
+      await press(screen.getByLabelText('Type reps for Pull-Up set 1'));
       expect(screen.getByLabelText('Complete set 1 of Pull-Up')).toBeDisabled();
       await typeInto('Reps for Pull-Up set 1', '7');
       expect(screen.getByLabelText('Complete set 1 of Pull-Up')).toBeEnabled();
@@ -981,7 +1054,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await complete(1, 'Bench Press');
 
       expect(loggedRow(1, 'Bench Press', '10 × 135 lbs')).toBeOnTheScreen();
@@ -1009,7 +1082,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await typeInto('Reps for Bench Press set 1', '2.5');
       await complete(1, 'Bench Press');
 
@@ -1025,9 +1098,10 @@ describe('WorkoutScreen (/workout)', () => {
       await goTo(3, 'Bench Press');
       await openWeight(3, 'Bench Press');
       await typeInto('Weight for Bench Press set 3', '125');
-      await fireEvent.press(screen.getByLabelText('Add a set of Bench Press'));
+      await press(screen.getByLabelText('Add a set of Bench Press'));
 
       expect(await savedSets()).toEqual([...toDo(2, 10, 135), ...toDo(2, 10, 125)]);
+      expect(screen.getByLabelText('Complete set 1 of Bench Press')).toBeOnTheScreen();
       expect(screen.queryByLabelText(/^Weight for/)).not.toBeOnTheScreen();
     });
 
@@ -1037,7 +1111,7 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
       await complete(1, 'Bench Press');
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 2'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 2'));
       await typeInto('Reps for Bench Press set 2', '6');
       await goTo(1, 'Bench Press');
 
@@ -1065,7 +1139,7 @@ describe('WorkoutScreen (/workout)', () => {
 
       await openWeight(1, 'Bench Press');
       await typeInto('Weight for Bench Press set 1', '150');
-      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 1'));
+      await press(screen.getByLabelText('More weight for Bench Press set 1'));
       await complete(1, 'Bench Press');
 
       expect(await savedSets()).toEqual([logged(10, 155), ...toDo(2, 10, 155)]);
@@ -1076,7 +1150,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await typeInto('Reps for Bench Press set 1', '12');
       await pickReps(8, 'Bench Press', 1);
       expect(screen.queryByLabelText('Reps for Bench Press set 1')).not.toBeOnTheScreen();
@@ -1092,7 +1166,7 @@ describe('WorkoutScreen (/workout)', () => {
 
       await openWeight(1, 'Bench Press');
       await typeInto('Weight for Bench Press set 1', '150');
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
 
       expect(weightOf('bench-press', 1)).toHaveTextContent('150 lbs');
       expect(screen.getByLabelText('Reps for Bench Press set 1')).toHaveDisplayValue('');
@@ -1103,9 +1177,9 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await typeInto('Reps for Bench Press set 1', '15');
-      await fireEvent.press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
 
       expect(screen.getByLabelText('Reps for Bench Press set 1')).toHaveDisplayValue('15');
     });
@@ -1120,7 +1194,7 @@ describe('WorkoutScreen (/workout)', () => {
       await pickReps(9, 'Bench Press', 1);
       await complete(1, 'Bench Press');
       await pickReps(8, 'Bench Press', 2);
-      await fireEvent.press(screen.getByLabelText('More weight for Bench Press set 2'));
+      await press(screen.getByLabelText('More weight for Bench Press set 2'));
 
       expect(await savedSets()).toEqual([
         logged(9, 135),
@@ -1206,7 +1280,7 @@ describe('WorkoutScreen (/workout)', () => {
       await complete(1, 'Bench Press');
       await complete(2, 'Bench Press');
 
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
+      await press(screen.getByLabelText('Finish workout'));
 
       expect(screen.getByText('Save this workout? 2 of 5 planned sets logged.')).toBeOnTheScreen();
       expect(screen.getByLabelText('Save workout')).toBeOnTheScreen();
@@ -1222,8 +1296,8 @@ describe('WorkoutScreen (/workout)', () => {
       await complete(1, 'Bench Press');
       await complete(2, 'Bench Press');
 
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
-      await fireEvent.press(screen.getByLabelText('Save workout'));
+      await press(screen.getByLabelText('Finish workout'));
+      await press(screen.getByLabelText('Save workout'));
 
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
@@ -1247,7 +1321,7 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
       await complete(1, 'Bench Press');
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
+      await press(screen.getByLabelText('Finish workout'));
 
       // Hold the write of the finished list until after the extra tap.
       let release: () => void = () => {};
@@ -1276,13 +1350,13 @@ describe('WorkoutScreen (/workout)', () => {
       try {
         // A press resolves only once its handler has, so the save is started
         // here and waited for after the hold is let go.
-        const saving = fireEvent.press(screen.getByLabelText('Save workout'));
+        const saving = press(screen.getByLabelText('Save workout'));
         await atHold;
         // The Save press's act() scope closes on a later task. A second press
         // inside it would overlap the two scopes and leave React's act state
         // broken for every test after this one, so the tap waits for it.
         await new Promise((resolve) => setTimeout(resolve, 50));
-        await fireEvent.press(screen.getByLabelText('Complete set 2 of Bench Press'));
+        await press(screen.getByLabelText('Complete set 2 of Bench Press'));
         release();
         await saving;
 
@@ -1307,8 +1381,8 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
       await complete(1, 'Bench Press');
 
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
-      await fireEvent.press(screen.getByLabelText('Keep going'));
+      await press(screen.getByLabelText('Finish workout'));
+      await press(screen.getByLabelText('Keep going'));
 
       expect(screen.getByLabelText('Finish workout')).toBeOnTheScreen();
       expect(screen.queryByLabelText('Save workout')).not.toBeOnTheScreen();
@@ -1320,11 +1394,11 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
 
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
+      await press(screen.getByLabelText('Finish workout'));
 
       expect(screen.getByText("No sets logged yet, so there's nothing to save.")).toBeOnTheScreen();
       expect(screen.queryByLabelText('Save workout')).not.toBeOnTheScreen();
-      await fireEvent.press(screen.getByLabelText('Discard workout'));
+      await press(screen.getByLabelText('Discard workout'));
 
       await waitFor(() => {
         expect(screen.getByText('Pick a day')).toBeOnTheScreen();
@@ -1338,13 +1412,13 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
       await complete(1, 'Bench Press');
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
-      await fireEvent.press(screen.getByLabelText('Save workout'));
+      await press(screen.getByLabelText('Finish workout'));
+      await press(screen.getByLabelText('Save workout'));
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
       });
 
-      await fireEvent.press(screen.getByLabelText('Done'));
+      await press(screen.getByLabelText('Done'));
 
       expect(mockBack).toHaveBeenCalled();
       expect(mockReplace).not.toHaveBeenCalled();
@@ -1356,13 +1430,13 @@ describe('WorkoutScreen (/workout)', () => {
       await renderPicker();
       await startDay(1);
       await complete(1, 'Bench Press');
-      await fireEvent.press(screen.getByLabelText('Finish workout'));
-      await fireEvent.press(screen.getByLabelText('Save workout'));
+      await press(screen.getByLabelText('Finish workout'));
+      await press(screen.getByLabelText('Save workout'));
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
       });
 
-      await fireEvent.press(screen.getByLabelText('Done'));
+      await press(screen.getByLabelText('Done'));
 
       expect(mockReplace).toHaveBeenCalledWith('/');
       expect(mockBack).not.toHaveBeenCalled();
@@ -1376,10 +1450,10 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
       await complete(1, 'Bench Press');
 
-      await fireEvent.press(screen.getByLabelText('Discard workout'));
+      await press(screen.getByLabelText('Discard workout'));
       expect(screen.getByText("Discard this workout? Its logged sets won't be saved.")).toBeOnTheScreen();
       expect(await getCurrentWorkout()).not.toBeNull();
-      await fireEvent.press(screen.getByLabelText('Discard'));
+      await press(screen.getByLabelText('Discard'));
 
       await waitFor(() => {
         expect(screen.getByText('Pick a day')).toBeOnTheScreen();

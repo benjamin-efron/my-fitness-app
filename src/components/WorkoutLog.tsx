@@ -42,20 +42,32 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
   const scroll = useRef<ScrollViewInstance>(null);
   // What to scroll to once it has been laid out: an exercise, or the buttons at the end.
   const scrollTo = useRef<string | null>(null);
-  const completedAt = useRef(-Infinity);
+  const movedAt = useRef(-Infinity);
 
   const progress = workoutProgress(workout);
   const allDone = progress.exercisesDone === progress.exerciseCount;
 
-  /** Runs what a tap does, unless it came right after Complete, which moves the buttons: a double tap would hit a different one. */
-  function handleTap(action: () => void) {
-    if (Date.now() - completedAt.current >= DOUBLE_TAP) {
-      action();
+  /**
+   * Runs what a tap does. One that `moves` the buttons puts a different one
+   * under the finger, so any tap right after it is ignored: the second half
+   * of a double tap could log a set, or confirm discarding the workout.
+   */
+  function handleTap(action: () => void, moves: boolean) {
+    const now = Date.now();
+    if (now - movedAt.current < DOUBLE_TAP) {
+      return;
     }
+    if (moves) {
+      movedAt.current = now;
+    }
+    action();
+  }
+
+  function ask(next: 'finish' | 'discard' | null) {
+    handleTap(() => setQuestion(next), true);
   }
 
   function complete(exercise: WorkoutExercise) {
-    completedAt.current = Date.now();
     const next = withExercise(workout, exercise);
     onChange(next);
     // An added set still to do keeps the exercise open, even past its plan.
@@ -102,7 +114,7 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
               onLayout={(event) => laidOut(exerciseId, event.nativeEvent.layout.y)}
             >
               <Pressable
-                onPress={() => handleTap(() => setOpenId(isOpen ? null : exerciseId))}
+                onPress={() => handleTap(() => setOpenId(isOpen ? null : exerciseId), true)}
                 accessibilityRole="button"
                 accessibilityLabel={`${name}, ${status}`}
                 accessibilityState={{ expanded: isOpen }}
@@ -128,13 +140,13 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
           );
         })}
 
-        <View onLayout={(event) => laidOut('end', event.nativeEvent.layout.y)}>
+        <View testID="workout-end" onLayout={(event) => laidOut('end', event.nativeEvent.layout.y)}>
           {question === null && (
             <View style={styles.actions}>
               {allDone && <Text style={styles.body}>{"That's every exercise done."}</Text>}
-              <Button label="Finish workout" primary={allDone} onPress={() => handleTap(() => setQuestion('finish'))} />
+              <Button label="Finish workout" primary={allDone} onPress={() => ask('finish')} />
               <Pressable
-                onPress={() => handleTap(() => setQuestion('discard'))}
+                onPress={() => ask('discard')}
                 accessibilityRole="button"
                 accessibilityLabel="Discard workout"
                 style={styles.discard}
@@ -151,16 +163,16 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
                   : "No sets logged yet, so there's nothing to save."
               }
               confirm={progress.loggedSets > 0 ? 'Save workout' : 'Discard workout'}
-              onConfirm={progress.loggedSets > 0 ? onSave : onDiscard}
-              onCancel={() => setQuestion(null)}
+              onConfirm={() => handleTap(progress.loggedSets > 0 ? onSave : onDiscard, false)}
+              onCancel={() => ask(null)}
             />
           )}
           {question === 'discard' && (
             <Question
               text="Discard this workout? Its logged sets won't be saved."
               confirm="Discard"
-              onConfirm={onDiscard}
-              onCancel={() => setQuestion(null)}
+              onConfirm={() => handleTap(onDiscard, false)}
+              onCancel={() => ask(null)}
             />
           )}
         </View>

@@ -27,7 +27,7 @@ See proposal.md for why. An unfinished exercise keeps `sets` (logged) and `cards
 
 **Typing keeps today's rules.** A typed value is used by the next tap in that exercise, and one that isn't valid stops that tap. Only the way in changes: tapping the weight, or Other for reps.
 
-**A second tap right after Complete is ignored.** The controls move down a row when a set is completed, or on to another exercise, so a double tap would land on a different button. Use the same 600 ms as `DOUBLE_TAP` in `ProgramDays.tsx`.
+**A tap right after one that moves the buttons is ignored,** for the same 600 ms as after removing a day in Program. Completing, choosing, correcting or adding a set, opening an exercise, and asking to finish or discard all put a different button under the finger. A double tap could log a set or confirm discarding the workout. Reps and weight stay put, so quick taps on them all count.
 
 **Files.** The logging page moves to `src/components/WorkoutLog.tsx`, which holds the exercise list, which one is open, and finishing. `WorkoutExerciseLogger.tsx` keeps one exercise's sets, and the controls for a set get their own component. The route keeps loading, picking a day and the summary. Each sets its header title with `Stack.Screen`.
 

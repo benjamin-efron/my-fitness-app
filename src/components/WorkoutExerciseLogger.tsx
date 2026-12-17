@@ -23,8 +23,8 @@ type Props = {
   onChange: (exercise: WorkoutExercise) => void;
   /** A set was just completed. */
   onComplete: (exercise: WorkoutExercise) => void;
-  /** Runs what a tap does, unless it's the second half of a double tap on Complete. */
-  onTap: (action: () => void) => void;
+  /** Runs what a tap does, unless it's the second half of a double tap. Say whether it `moves` the buttons. */
+  onTap: (action: () => void, moves: boolean) => void;
 };
 
 const INVALID_MESSAGE: Record<TypingKind, string> = {
@@ -81,7 +81,7 @@ export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }:
   }
 
   /** Handles a tap: uses what's typed first, or stops and says why when it isn't a value. */
-  function tap(action: (latest: WorkoutExercise) => void) {
+  function tap(action: (latest: WorkoutExercise) => void, moves = false) {
     onTap(() => {
       const latest = withTyped();
       if (latest === null) {
@@ -90,7 +90,7 @@ export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }:
       }
       setTyping(null);
       action(latest);
-    });
+    }, moves);
   }
 
   /** Shows the controls on another set, or goes back to the first still to do. */
@@ -100,7 +100,7 @@ export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }:
         onChange(latest);
       }
       setPicked(index);
-    });
+    }, true);
   }
 
   function openTyping(kind: TypingKind) {
@@ -152,14 +152,14 @@ export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }:
                 tap((latest) => {
                   setPicked(null);
                   onComplete(withSetCompleted(latest, index));
-                })
+                }, true)
               }
               onTakeBack={() =>
                 tap((latest) => {
                   // Stays on the set just taken back, even if an earlier one is still to do.
                   setPicked(index);
                   onChange(withSetTakenBack(latest, index));
-                })
+                }, true)
               }
               onClose={() => pick(null)}
             />
@@ -187,7 +187,7 @@ export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }:
           tap((latest) => {
             setPicked(null);
             onChange(withSetAdded(latest));
-          })
+          }, true)
         }
         accessibilityRole="button"
         accessibilityLabel={`Add a set of ${name}`}

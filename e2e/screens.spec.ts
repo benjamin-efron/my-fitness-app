@@ -32,6 +32,9 @@ type Screen = {
   steps: (page: Page) => Promise<void>;
 };
 
+/** Waits until the workout page takes taps again: it ignores any right after the buttons move, as in a double tap. */
+const settle = (page: Page) => page.waitForTimeout(700);
+
 const screens: Screen[] = [
   {
     name: 'home',
@@ -290,8 +293,7 @@ const screens: Screen[] = [
       await page.getByRole('button', { name: 'Start Day 1' }).click();
       for (const set of [1, 2, 3]) {
         await page.getByRole('button', { name: `Complete set ${set} of Barbell Bench Press` }).click();
-        // A tap straight after Complete is ignored, as a double tap would be.
-        await page.waitForTimeout(700);
+        await settle(page);
       }
       await expect(page.getByRole('button', { name: 'Complete set 1 of Barbell Back Squat' })).toBeVisible();
     },
@@ -313,6 +315,7 @@ const screens: Screen[] = [
     data: workoutSampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Change set 1 of Barbell Back Squat' }).click();
+      await settle(page);
       await page.getByRole('button', { name: '9 reps for Barbell Back Squat set 1' }).click();
       await expect(page.getByRole('button', { name: 'Mark set 1 of Barbell Back Squat not done' })).toBeVisible();
     },
@@ -354,8 +357,7 @@ const screens: Screen[] = [
     data: workoutSampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Complete set 2 of Barbell Back Squat' }).click();
-      // A tap straight after Complete is ignored, as a double tap would be.
-      await page.waitForTimeout(700);
+      await settle(page);
       await page.getByRole('button', { name: 'Complete set 3 of Barbell Back Squat' }).click();
       await expect(page.getByText("That's every exercise done.")).toBeVisible();
     },
@@ -376,6 +378,7 @@ const screens: Screen[] = [
     data: workoutSampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Finish workout' }).click();
+      await settle(page);
       await page.getByRole('button', { name: 'Save workout' }).click();
       await expect(page.getByText('Workout saved')).toBeVisible();
     },
