@@ -2,109 +2,90 @@
 
 ## Purpose
 
-Answers "am I under- or over-building a muscle group?" for a week of training. Each muscle group reaches a tier from 1 to 5 based on its sets that week, or has no tier yet, shown as a bar. Tapping the bars shows which groups are missing or low, and what would move them up. The bars are feedback: they don't recommend exercises or set a goal.
+Answers "am I under- or over-building a muscle group?" for a week of training. Each muscle group reaches a tier from 1 to 5 based on its sets that week, shown as a bar. Tiers are feedback: they don't recommend exercises or set a goal.
 
-The same bars are used for the program (`program-builder`) and a light or big week (`flexible-weeks`).
+The program (`program-builder`) and a light or big week (`flexible-weeks`) both use these tiers.
 
 ## Requirements
 
-### Requirement: Tracked muscle groups
+### Requirement: Every muscle group has its own tier
 
-Tiers SHALL be worked out for 12 muscle groups: chest, upper back, lats, shoulders, glutes, quads, hamstrings, biceps, triceps, core, calves and forearms. A group's tier is the one it has reached, from 1 to 5. A group that hasn't reached tier 1 has no tier yet.
+Tiers SHALL be worked out separately for 12 muscle groups: chest, upper back, lats, shoulders, glutes, quads, hamstrings, biceps, triceps, core, calves and forearms. A group that hasn't reached tier 1 has no tier yet.
 
-#### Scenario: Nothing in the week
+#### Scenario: Groups with no sets are still included
 
 - **WHEN** a week has no exercises
-- **THEN** all 12 groups have no tier yet, with 0 effective sets
+- **THEN** all 12 groups have no tier yet, with 0 sets
 
-### Requirement: Direct and indirect sets
+### Requirement: A set counts toward every muscle group it works
 
-An exercise's weekly sets SHALL all count as direct sets for each muscle group it works as a primary muscle, and as indirect sets for each one it works as a secondary muscle.
+Each set of an exercise SHALL count as a direct set for every muscle group the exercise works as a primary muscle, and as an indirect set for every one it works as a secondary muscle.
 
-#### Scenario: One exercise, several groups
+#### Scenario: One exercise counts in full for several groups
 
-- **WHEN** a week has 4 sets of an exercise whose primary muscle is chest and whose secondary muscles are triceps and shoulders
+- **WHEN** a week has 4 sets of Bench Press (primary chest, secondary triceps and shoulders)
 - **THEN** chest has 4 direct sets, and triceps and shoulders have 4 indirect sets each
 
-### Requirement: Effective sets
+### Requirement: Higher tiers take more sets, and indirect sets count for less
 
-A group's effective sets SHALL be its direct sets plus its indirect sets times the multiplier of the tier being checked (source: `research/00-summary.md` §6, beside this repo). Direct sets always count in full. Each tier's threshold is the effective sets needed to enter it (§6 and §7).
+A group SHALL be at the highest tier whose effective sets it has reached. Effective sets are its direct sets, plus its indirect sets times that tier's multiplier (source: `research/00-summary.md` §6 and §7, beside this repo).
 
-| Tier | Indirect multiplier | Entry threshold (effective sets) |
+| Tier | Effective sets needed | Each indirect set counts as |
 |---|---|---|
-| 1 | 1.0 | 2 |
-| 2 | 1.0 | 4 |
-| 3 | 0.75 | 6 |
-| 4 | 0.75 | 8 |
-| 5 | 0.5 | 12 |
+| 1 | 2 | 1 |
+| 2 | 4 | 1 |
+| 3 | 6 | 0.75 |
+| 4 | 8 | 0.75 |
+| 5 | 12 | 0.5 |
 
-#### Scenario: Indirect sets count for less at higher tiers
-
-- **WHEN** a group has 3 direct and 4 indirect sets
-- **THEN** it has 7 effective sets at tiers 1 and 2, 6 at tiers 3 and 4, and 5 at tier 5
-
-### Requirement: Reaching tiers
-
-A group SHALL enter tier 1, then each tier after it in turn, when its effective sets at that tier's multiplier reach that tier's entry threshold. It stops at the first tier it doesn't reach, or at tier 5, the top. A group that doesn't reach tier 1 has no tier yet.
-
-#### Scenario: 8 direct sets
-
-- **WHEN** a group has 8 direct sets
-- **THEN** it is at tier 4, 4 effective sets short of tier 5
-
-#### Scenario: 3 direct and 4 indirect sets
+#### Scenario: Reaching the number exactly is enough
 
 - **WHEN** a group has 3 direct and 4 indirect sets
-- **THEN** it enters tier 1 (7 of 2), tier 2 (7 of 4) and tier 3 (6 of 6), and is at tier 3, short of tier 4 (6 of 8)
+- **THEN** it's at tier 3, with exactly the 6 effective sets that takes, and needs 2 more for tier 4
 
-#### Scenario: 1 direct and 6 indirect sets
+#### Scenario: Mostly indirect sets don't get as far
 
-- **WHEN** a group has 1 direct and 6 indirect sets
-- **THEN** it enters tier 1 (7 of 2) and tier 2 (7 of 4), and is at tier 2, short of tier 3 (5.5 of 6)
+- **WHEN** chest has 7 direct sets, and triceps have 1 direct and 6 indirect
+- **THEN** chest is at tier 3, and triceps are at tier 2, with 5.5 of the 6 effective sets tier 3 takes
 
-### Requirement: Tier bars
+### Requirement: A bar shows the tier and how close the next one is
 
-Each group SHALL have a bar in a color of its own for each tier reached, and gray for no tier yet. Below tier 5 the bar fills from 0 to the next tier's entry threshold, counting effective sets at the next tier's multiplier, so entering a tier changes the color without emptying the bar. A group at tier 5 always has a full bar. Shown together as a summary, the bars are ordered by effective sets, most first, and carry no names or numbers.
+A group's bar SHALL show its tier by color, with gray for no tier yet, and fill up as the group's effective sets get closer to the next tier. At tier 5 it's always full.
 
-#### Scenario: Partway through a tier
+#### Scenario: Reaching a tier doesn't empty the bar
 
-- **WHEN** a group is at tier 3 with 6 effective sets at tier 4's multiplier
-- **THEN** its bar is three quarters full, in the tier 3 color
+- **WHEN** a group goes from 5 direct sets to 6, reaching tier 3
+- **THEN** its bar changes to the tier 3 color and is three quarters full, with 6 of the 8 sets tier 4 takes
 
-#### Scenario: No tier yet
+#### Scenario: Progress shows before the first tier
 
-- **WHEN** a group has 1 effective set
-- **THEN** its bar is half full, in gray
+- **WHEN** a group has 1 direct set
+- **THEN** its bar is gray and half full
 
-### Requirement: Muscle group details
+### Requirement: Sets being considered look different from sets already counted
 
-Tapping that summary SHALL open details for all 12 groups, over the current screen. Each shows its tier, or "No tier yet", and its bar, its effective sets with any direct and indirect split, how many more reach the next tier (or that it's at the top tier), and which exercises give it sets, marking the indirect ones. The groups that are missing or low come first, with a count of those that have no sets.
+When a bar previews sets the user hasn't saved, it SHALL show them hatched, after the solid part. If they would move the group up, the hatching fills the bar in the color of the tier it would reach.
 
-#### Scenario: Missing and low groups first
-
-- **WHEN** the program has 6 weekly sets of Bench Press (primary chest, secondary triceps) and 2 of Squat (primary quads)
-- **THEN** it says nine groups have no sets and lists them first, then quads (tier 1), triceps (tier 2) and chest (tier 3)
-
-#### Scenario: Where a group's sets come from
-
-- **WHEN** chest gets 3 direct sets from Bench Press and 4 indirect sets from Dip
-- **THEN** chest shows tier 3, 6 effective sets, 3 direct and 4 indirect, 2 more to reach tier 4, and both exercises with their sets, Dip marked as indirect
-
-#### Scenario: Going back
-
-- **WHEN** the user closes the details, with Done or by swiping down
-- **THEN** the screen underneath is as they left it, including anything typed
-
-### Requirement: Previewing a change
-
-Sets that aren't confirmed yet SHALL show on the bars as a hatched part after the solid fill. If the group would stay in its tier, the hatching covers the added sets in that tier's color, up to the end of the bar. If it would move up, the hatching fills the rest of the bar in the color of the tier it would reach. Groups the change doesn't add to show no hatching.
-
-#### Scenario: Staying in the tier
+#### Scenario: Sets that don't reach the next tier show how far they'd get
 
 - **WHEN** a group with no sets would get 1 direct set
-- **THEN** half its bar is hatched in gray, the no-tier color
+- **THEN** half its bar is hatched, in gray
 
-#### Scenario: Moving up a tier
+#### Scenario: Sets that reach a new tier show which one
 
-- **WHEN** a group with 1 effective set would get 2 direct sets
+- **WHEN** a group with 1 direct set would get 2 more
 - **THEN** the empty half of its bar is hatched in the tier 1 color
+
+### Requirement: Bars without names can be explained
+
+Where the bars are shown without names, the user SHALL be able to open details for all 12 groups. Each shows its tier, its direct, indirect and effective sets, how many more effective sets reach the next tier, and which exercises they come from.
+
+#### Scenario: Groups that are missing or low come first
+
+- **WHEN** a week has 6 sets of Bench Press (primary chest, secondary triceps) and 2 of Squat (primary quads)
+- **THEN** it says nine groups have no sets and lists them first, then quads (tier 1), triceps (tier 2) and chest (tier 3)
+
+#### Scenario: Each group shows where its sets come from
+
+- **WHEN** chest gets 3 direct sets from Bench Press and 4 indirect sets from Pull-Up
+- **THEN** chest shows both exercises with their sets, with Pull-Up as indirect
