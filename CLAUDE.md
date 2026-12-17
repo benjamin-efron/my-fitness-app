@@ -38,7 +38,7 @@ src/
   hooks/         # Custom hooks
   constants/     # Theme, colors, etc.
 e2e/             # The screens to take pictures of, and sample data for them
-design/          # The map of the app, in D2
+design/          # Maps of the app, in D2
 prototypes/      # Throwaway HTML sketches of ideas. Git ignores them
 scripts/         # Python scripts, run through the Makefile
 .archive/        # Old files kept for reference: ignore unless pointed there
@@ -66,7 +66,7 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
 
 - `openspec/roadmap.md`: what the user wants and the app doesn't do yet. Read the skill's Roadmap section before changing it
 - `openspec/specs/`: what the app does today
-- `design/map.d2`: the app's screens and how they connect today
+- `design/map.d2`: the app's screens and how they connect today. `design/program.d2` shows inside Program
 - GitHub issues labelled `bug`: what's broken. Log bugs there, not in the roadmap
 
 ## Development Approach

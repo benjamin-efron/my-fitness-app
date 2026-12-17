@@ -1,0 +1,23 @@
+# Inside Program: its screens and how they connect. map.d2 shows the ways in from
+# the rest of the app. Its notes on how to read and change a map apply here too.
+
+# One page with three tabs. It opens on Muscle groups, unless the way in says Days.
+program: Program {
+  groups: "Muscle groups\nSee which groups need sets"
+  exercises: "Exercises\nSee everything in the program"
+  days: "Days\nSplit the week's sets into days"
+}
+
+group: "A muscle group\nSee and add what works it"
+picker: "Pick an exercise\nFind one to add"
+target: "Weekly target\nSet sets, reps, weight and rest"
+warmups: "Warmup\nTurn each one on or off"
+
+program.groups -> group: A muscle group
+program.exercises -> picker: Add exercise
+program.exercises -> target: An exercise
+program.exercises -> warmups: Warmup
+
+group -> picker: Add an exercise
+group -> target: An exercise
+picker -> target: "An exercise. Adding it closes both"
