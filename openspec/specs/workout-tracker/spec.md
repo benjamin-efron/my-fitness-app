@@ -6,11 +6,11 @@ Logs a workout while it's being done. It should take almost no effort mid-workou
 
 ## Requirements
 
-### Requirement: The user picks which day to do
+### Requirement: Any day with exercises can be started
 
 The user SHALL be able to start a workout from the home screen by picking any day with exercises on it, after seeing each day's exercises and sets. The days are the program's, or this week's when a light or big week is in use (see `flexible-weeks`).
 
-#### Scenario: An empty day can't be started
+#### Scenario: A day with no exercises can't be started
 
 - **WHEN** the program has exercises on Day 1 and none on Day 2
 - **THEN** Day 1 can be started and Day 2 can't
@@ -29,12 +29,12 @@ The user SHALL be able to start a workout from the home screen by picking any da
 
 Starting a day SHALL prepare every planned set of each exercise with the program's reps and weight. The workout keeps its own copy of the plan, so later changes to the program don't affect it, and nothing logged changes the program.
 
-#### Scenario: Planned sets are ready to log
+#### Scenario: Planned sets start filled in
 
 - **WHEN** the user starts a day with Bench Press planned at 3 sets of 10 at 135 lbs
 - **THEN** three sets are ready to do, each at 10 reps and 135 lbs
 
-#### Scenario: Reps missing from the plan have to be picked
+#### Scenario: A set can't be completed without reps
 
 - **WHEN** an exercise has no planned reps or weight
 - **THEN** its sets start with no weight, and reps have to be picked before a set can be completed
@@ -48,7 +48,7 @@ Starting a day SHALL prepare every planned set of each exercise with the program
 
 The workout SHALL show how many sets are logged out of those planned, for each exercise and overall, and which exercises are done. An exercise is done once its planned number of sets is logged.
 
-#### Scenario: One exercise done and one to go
+#### Scenario: Logging every planned set makes an exercise done
 
 - **WHEN** Bench Press has 2 of 2 sets logged and Squat has 0 of 3
 - **THEN** Bench Press shows as done, Squat as not done, and the workout as 2 of 5 sets
@@ -66,7 +66,7 @@ A set SHALL be logged only when the user completes it, and its reps and weight c
 
 The user SHALL be able to take back any logged set, not only the last one. It becomes a set still to do, with the reps and weight it was logged at.
 
-#### Scenario: Taking back an earlier set leaves the later one
+#### Scenario: Taking back a set leaves the others logged
 
 - **WHEN** two sets are logged and the user takes back the first
 - **THEN** only the second is still logged, and the first is ready to do again with its reps and weight
@@ -75,7 +75,7 @@ The user SHALL be able to take back any logged set, not only the last one. It be
 
 Reps close to the plan SHALL be one tap away, and weight SHALL go up or down 5 lbs at a time. Other values can be typed, and a weight can be cleared. The keyboard appears only when the user asks to type.
 
-#### Scenario: One rep short of the plan
+#### Scenario: Being a rep short takes one tap to record
 
 - **WHEN** a set is planned at 10 reps and the user did 9
 - **THEN** one tap changes it to 9
@@ -98,7 +98,7 @@ A weight or reps the user has typed but not set SHALL be used as soon as they ch
 
 Changing a set's weight SHALL also change every later set of that exercise still to do. Earlier sets and logged sets keep theirs.
 
-#### Scenario: Going lighter partway through
+#### Scenario: Going lighter carries on to the later sets
 
 - **WHEN** three sets are at 135 lbs and the user lowers the second to 130
 - **THEN** the third is also at 130, and the first is still at 135
@@ -116,7 +116,7 @@ The user SHALL be able to add sets and to leave planned sets undone. An added se
 
 Every change to an unfinished workout SHALL be kept as it's made. Coming back to log a workout returns to the unfinished one, at the first exercise that isn't done, instead of offering a day to pick.
 
-#### Scenario: Closing the app between sets
+#### Scenario: A change to a set that isn't completed yet is kept
 
 - **WHEN** the user logs one set, changes the next to 8 reps, closes the app and comes back
 - **THEN** the first set is logged and the next is still at 8 reps
@@ -148,7 +148,7 @@ A finished workout SHALL keep what was planned, what was logged, and when it sta
 
 Saved data that can't be read SHALL never stop the user from logging a workout, or lose the workouts that can be read.
 
-#### Scenario: One damaged workout
+#### Scenario: One damaged workout doesn't take the others with it
 
 - **WHEN** one saved workout can't be read and another can
 - **THEN** the readable one is kept, and new workouts can still be saved

@@ -11,12 +11,12 @@
 
 The user SHALL be able to change the reps and weight of any logged set, or take it back so it's still to do. Correcting a set changes only that set.
 
-#### Scenario: Fixing the reps of an earlier set
+#### Scenario: Correcting a set leaves the others alone
 
 - **WHEN** two sets are logged at 9 reps and the user changes the first to 10
 - **THEN** the first is logged at 10 reps, and the second is still at 9
 
-#### Scenario: Taking back an earlier set leaves the later one
+#### Scenario: Taking back a set leaves the others logged
 
 - **WHEN** two sets are logged and the user takes back the first
 - **THEN** only the second is still logged, and the first is ready to do again with its reps and weight
@@ -25,7 +25,7 @@ The user SHALL be able to change the reps and weight of any logged set, or take 
 
 Changing the weight of a set still to do SHALL also change every later set of that exercise still to do. Earlier sets and logged sets keep theirs.
 
-#### Scenario: Going lighter partway through
+#### Scenario: Going lighter carries on to the later sets
 
 - **WHEN** three sets are at 135 lbs and the user lowers the second to 130
 - **THEN** the third is also at 130, and the first is still at 135
@@ -36,7 +36,7 @@ Changing the weight of a set still to do SHALL also change every later set of th
 
 An exercise's sets SHALL keep their number and order, whatever order they're completed, corrected or taken back in. A finished workout keeps the same order.
 
-#### Scenario: Doing the last set first
+#### Scenario: Doing sets out of order doesn't renumber them
 
 - **WHEN** the user completes set 3 at 8 reps and then set 1 at 10
 - **THEN** set 3 still shows 8 reps and set 1 shows 10, with set 2 still to do
@@ -50,7 +50,7 @@ Completing the last set to do in an exercise SHALL lead straight to the next exe
 - **WHEN** Squat was skipped, and the user completes the last set of the day's last exercise
 - **THEN** Squat is the exercise they're led to
 
-#### Scenario: An added set is waited for
+#### Scenario: An added set is done before moving on
 
 - **WHEN** the user adds a fourth set to Bench Press and completes the third
 - **THEN** they stay on Bench Press, with the fourth set ready
