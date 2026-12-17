@@ -1,9 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { WorkoutExerciseLogger } from '@/components/WorkoutExerciseLogger';
-import type { TypedValue } from '@/components/WorkoutExerciseLogger';
+import { WorkoutLog } from '@/components/WorkoutLog';
 import { colors, typography } from '@/constants/theme';
 import { currentTime } from '@/data/clock';
 import { loadExercises } from '@/data/exercises';
@@ -12,19 +11,7 @@ import { weekLine } from '@/data/flexibleWeek';
 import type { WeekAdjustment } from '@/data/flexibleWeek';
 import { getProgram } from '@/data/programStorage';
 import type { Program, ProgramDay } from '@/data/programStorage';
-import {
-  countSets,
-  firstUnfinishedExerciseId,
-  formatSets,
-  isExerciseDone,
-  startWorkout,
-  withCardAdded,
-  withCardCompleted,
-  withCardReps,
-  withCardWeight,
-  withSetUndone,
-  workoutProgress,
-} from '@/data/workout';
+import { countSets, formatSets, startWorkout } from '@/data/workout';
 import type { FinishedWorkout, Workout } from '@/data/workout';
 import { getWeek } from '@/data/weekStorage';
 import { discardCurrentWorkout, finishWorkout, getCurrentWorkout, saveCurrentWorkout } from '@/data/workoutStorage';
@@ -48,12 +35,9 @@ async function readProgram(): Promise<Program | null> {
  *   to pick.
  * - Starting a day copies its plan into a new unfinished workout, saved at
  *   once and after every tap, so closing the app loses nothing. Opening the
- *   screen with one saved goes straight back to it.
+ *   screen with one saved goes straight back to it. `WorkoutLog` logs it.
  * - Finishing saves it to the list of finished workouts and shows what was
  *   saved.
- *
- * Everything is a tap; the keyboard opens only when the user asks to type
- * a weight or reps (see `WorkoutExerciseLogger`).
  */
 export default function WorkoutScreen() {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
@@ -62,8 +46,6 @@ export default function WorkoutScreen() {
   const [week, setWeek] = useState<WeekAdjustment | null>(null);
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [saved, setSaved] = useState<FinishedWorkout | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [question, setQuestion] = useState<'finish' | 'discard' | null>(null);
   // A second tap on Save or Discard while the first is still being stored
   // would save the workout twice.
   const busy = useRef(false);
@@ -83,7 +65,6 @@ export default function WorkoutScreen() {
         setProgram(stored);
         setWeek(thisWeek);
         setWorkout(current);
-        setOpenId(current ? firstUnfinishedExerciseId(current) : null);
         setLoaded(true);
       }
 
@@ -142,13 +123,7 @@ export default function WorkoutScreen() {
       return;
     }
     setSaved(null);
-    setQuestion(null);
-    setOpenId(next.exercises[0].exerciseId);
     apply(next);
-  }
-
-  function toggle(exerciseId: string) {
-    setOpenId((previous) => (previous === exerciseId ? null : exerciseId));
   }
 
   async function save() {
@@ -160,7 +135,6 @@ export default function WorkoutScreen() {
       const record = await finishWorkout(workout);
       setSaved(record);
       setWorkout(null);
-      setQuestion(null);
     } finally {
       busy.current = false;
     }
@@ -174,8 +148,6 @@ export default function WorkoutScreen() {
     try {
       await discardCurrentWorkout();
       setWorkout(null);
-      setOpenId(null);
-      setQuestion(null);
     } finally {
       busy.current = false;
     }
@@ -190,14 +162,18 @@ export default function WorkoutScreen() {
   }
 
   if (!loaded) {
-    return <View style={styles.screen} />;
+    return (
+      <View style={styles.screen}>
+        <Stack.Screen options={{ title: '' }} />
+      </View>
+    );
   }
 
   if (saved) {
-    const loggedSets = workoutProgress(saved).loggedSets;
+    const loggedSets = saved.exercises.reduce((total, exercise) => total + exercise.sets.length, 0);
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Workout saved</Text>
+        <Stack.Screen options={{ title: 'Workout saved' }} />
         <Text style={styles.body}>{`Day ${saved.dayNumber} · ${countSets(loggedSets)} logged`}</Text>
         <View style={styles.card}>
           {saved.exercises.map((exercise) => (
@@ -214,152 +190,18 @@ export default function WorkoutScreen() {
   }
 
   if (workout) {
-    const progress = workoutProgress(workout);
     return (
-      // Buttons take a tap even while a typed value has the keyboard open,
-      // dragging closes the keyboard, and the keyboard's height is added to
-      // the scroll area so the field can be scrolled above it.
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
-      >
-        <Text style={styles.progress} testID="workout-progress">
-          {`Day ${workout.dayNumber} · ${progress.loggedSets} of ${countSets(progress.plannedSets)} · ${progress.exercisesDone} of ${progress.exerciseCount} exercises done`}
-        </Text>
-
-        {workout.exercises.map((exercise) => {
-          const { exerciseId } = exercise;
-          const isOpen = exerciseId === openId;
-          const done = isExerciseDone(exercise);
-          const status = `${done ? 'Done · ' : ''}${exercise.sets.length} of ${countSets(exercise.plannedSets)}`;
-          return (
-            <View key={exerciseId} style={[styles.card, done && !isOpen && styles.cardDone]} testID={`workout-exercise-${exerciseId}`}>
-              <Pressable
-                onPress={() => toggle(exerciseId)}
-                accessibilityRole="button"
-                accessibilityLabel={`${exercise.name}, ${status}`}
-                accessibilityState={{ expanded: isOpen }}
-                style={styles.cardHeader}
-              >
-                <Text style={styles.exerciseName}>{exercise.name}</Text>
-                <Text style={done ? styles.statusDone : styles.status} testID={`workout-status-${exerciseId}`}>
-                  {status}
-                </Text>
-              </Pressable>
-              {isOpen && (
-                <WorkoutExerciseLogger
-                  key={exerciseId}
-                  exercise={exercise}
-                  onCardReps={(cardIndex, reps, typed) =>
-                    apply(withCardReps(withTyped(workout, exerciseId, typed), exerciseId, cardIndex, reps))
-                  }
-                  onCardWeight={(cardIndex, weight, typed) =>
-                    apply(withCardWeight(withTyped(workout, exerciseId, typed), exerciseId, cardIndex, weight))
-                  }
-                  onComplete={(cardIndex, typed) =>
-                    apply(withCardCompleted(withTyped(workout, exerciseId, typed), exerciseId, cardIndex))
-                  }
-                  onUndo={(setIndex, typed) => apply(withSetUndone(withTyped(workout, exerciseId, typed), exerciseId, setIndex))}
-                  onAddSet={(typed) => apply(withCardAdded(withTyped(workout, exerciseId, typed), exerciseId))}
-                />
-              )}
-            </View>
-          );
-        })}
-
-        {question === null && (
-          <View style={styles.actions}>
-            <Pressable
-              onPress={() => setQuestion('finish')}
-              accessibilityRole="button"
-              accessibilityLabel="Finish workout"
-              style={styles.primaryButton}
-            >
-              <Text style={styles.primaryButtonText}>Finish workout</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setQuestion('discard')}
-              accessibilityRole="button"
-              accessibilityLabel="Discard workout"
-              style={styles.secondaryButton}
-            >
-              <Text style={styles.secondaryButtonText}>Discard workout</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {question === 'finish' && (
-          <View style={styles.card}>
-            <Text style={styles.body}>
-              {progress.loggedSets > 0
-                ? `Save this workout? ${progress.loggedSets} of ${progress.plannedSets} planned sets logged.`
-                : "No sets logged yet, so there's nothing to save."}
-            </Text>
-            <View style={styles.questionButtons}>
-              <Pressable
-                onPress={() => setQuestion(null)}
-                accessibilityRole="button"
-                accessibilityLabel="Keep going"
-                style={[styles.secondaryButton, styles.questionButton]}
-              >
-                <Text style={styles.secondaryButtonText}>Keep going</Text>
-              </Pressable>
-              {progress.loggedSets > 0 ? (
-                <Pressable
-                  onPress={save}
-                  accessibilityRole="button"
-                  accessibilityLabel="Save workout"
-                  style={[styles.primaryButton, styles.questionButton]}
-                >
-                  <Text style={styles.primaryButtonText}>Save workout</Text>
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={discard}
-                  accessibilityRole="button"
-                  accessibilityLabel="Discard workout"
-                  style={[styles.primaryButton, styles.questionButton]}
-                >
-                  <Text style={styles.primaryButtonText}>Discard workout</Text>
-                </Pressable>
-              )}
-            </View>
-          </View>
-        )}
-
-        {question === 'discard' && (
-          <View style={styles.card}>
-            <Text style={styles.body}>{"Discard this workout? Its logged sets won't be saved."}</Text>
-            <View style={styles.questionButtons}>
-              <Pressable
-                onPress={() => setQuestion(null)}
-                accessibilityRole="button"
-                accessibilityLabel="Keep going"
-                style={[styles.secondaryButton, styles.questionButton]}
-              >
-                <Text style={styles.secondaryButtonText}>Keep going</Text>
-              </Pressable>
-              <Pressable
-                onPress={discard}
-                accessibilityRole="button"
-                accessibilityLabel="Discard"
-                style={[styles.primaryButton, styles.questionButton]}
-              >
-                <Text style={styles.primaryButtonText}>Discard</Text>
-              </Pressable>
-            </View>
-          </View>
-        )}
-      </ScrollView>
+      <>
+        <Stack.Screen options={{ title: `Day ${workout.dayNumber}` }} />
+        <WorkoutLog workout={workout} onChange={apply} onSave={save} onDiscard={discard} />
+      </>
     );
   }
 
   if (!hasKnownExercise) {
     return (
       <View style={[styles.screen, styles.content]}>
+        <Stack.Screen options={{ title: 'Workout' }} />
         <Text style={styles.body}>No program yet — build one to start a workout.</Text>
         <Pressable
           onPress={() => router.push('/program')}
@@ -376,6 +218,7 @@ export default function WorkoutScreen() {
   if (!isSplit) {
     return (
       <View style={[styles.screen, styles.content]}>
+        <Stack.Screen options={{ title: 'Workout' }} />
         <Text style={styles.body}>{"Your program isn't split into days yet. Split it into days to start a workout."}</Text>
         <Pressable
           onPress={() => router.push('/program?tab=days')}
@@ -391,7 +234,7 @@ export default function WorkoutScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Pick a day</Text>
+      <Stack.Screen options={{ title: 'Pick a day' }} />
       {usesWeek && week && (
         <Text style={styles.weekLine} testID="pick-day-week">
           {weekLine(week)}
@@ -444,18 +287,9 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
-  title: {
-    ...typography.cardTitle,
-    color: colors.text,
-  },
   weekLine: {
     ...typography.label,
     color: colors.text,
-    fontWeight: '600',
-  },
-  progress: {
-    ...typography.label,
-    color: colors.textMuted,
     fontWeight: '600',
   },
   body: {
@@ -471,9 +305,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     gap: 6,
-  },
-  cardDone: {
-    opacity: 0.6,
   },
   cardEmpty: {
     opacity: 0.5,
@@ -493,23 +324,6 @@ const styles = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
   },
-  statusDone: {
-    ...typography.label,
-    color: colors.calibratedBadge.text,
-    fontWeight: '600',
-  },
-  actions: {
-    gap: 10,
-    marginTop: 4,
-  },
-  questionButtons: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
-  },
-  questionButton: {
-    flex: 1,
-  },
   primaryButton: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -522,26 +336,4 @@ const styles = StyleSheet.create({
     color: colors.cardBackground,
     fontWeight: '600',
   },
-  secondaryButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.filterChip.background,
-    borderRadius: 10,
-    paddingVertical: 12,
-  },
-  secondaryButtonText: {
-    ...typography.label,
-    color: colors.text,
-    fontWeight: '600',
-  },
 });
-
-/** Uses a value typed but not yet Set, as Set would, before the tap it came with. */
-function withTyped(workout: Workout, exerciseId: string, typed: TypedValue | null): Workout {
-  if (!typed) {
-    return workout;
-  }
-  return 'weight' in typed
-    ? withCardWeight(workout, exerciseId, typed.cardIndex, typed.weight)
-    : withCardReps(workout, exerciseId, typed.cardIndex, typed.reps);
-}

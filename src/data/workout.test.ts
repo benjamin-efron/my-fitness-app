@@ -3,25 +3,28 @@ import type { Program } from './programStorage';
 import {
   firstUnfinishedExerciseId,
   formatPlan,
+  formatSet,
   formatSets,
   formatWeight,
-  isExerciseDone,
+  loggedSets,
+  nextExerciseId,
+  nextSetIndex,
   parseTypedReps,
   parseTypedWeight,
   repOptions,
+  setRepOptions,
   startWorkout,
   steppedWeight,
-  cardRepOptions,
-  formatSet,
   toFinishedWorkout,
-  withCardAdded,
-  withCardCompleted,
-  withCardReps,
-  withCardWeight,
-  withSetUndone,
+  withExercise,
+  withReps,
+  withSetAdded,
+  withSetCompleted,
+  withSetTakenBack,
+  withWeight,
   workoutProgress,
 } from './workout';
-import type { Workout, WorkoutExercise } from './workout';
+import type { Workout, WorkoutExercise, WorkoutSet } from './workout';
 
 function exercise(id: string, name: string): Exercise {
   return { id, name, primaryMuscles: ['chest'], secondaryMuscles: [], equipment: ['barbell'] };
@@ -61,7 +64,6 @@ function workoutExercise(overrides: Partial<WorkoutExercise> & { exerciseId: str
     plannedReps: 10,
     plannedWeight: 135,
     sets: [],
-    cards: [],
     ...overrides,
   };
 }
@@ -71,7 +73,7 @@ function workout(exercises: WorkoutExercise[]): Workout {
 }
 
 describe('startWorkout', () => {
-  it("copies the day's plan in the day's order, with one card per planned set at the weekly target's reps and weight", () => {
+  it("copies the day's plan in the day's order, with one set to do per planned set at the weekly target's reps and weight", () => {
     const started = startWorkout(program, 0, exercisesById, '2026-02-01T09:00:00.000Z');
 
     expect(started).toEqual({
@@ -84,11 +86,7 @@ describe('startWorkout', () => {
           plannedSets: 2,
           plannedReps: 5,
           plannedWeight: 225,
-          sets: [],
-          cards: [
-            { reps: 5, weight: 225 },
-            { reps: 5, weight: 225 },
-          ],
+          sets: [set(5, 225), set(5, 225)],
         },
         {
           exerciseId: 'bench-press',
@@ -96,12 +94,7 @@ describe('startWorkout', () => {
           plannedSets: 3,
           plannedReps: 10,
           plannedWeight: 135,
-          sets: [],
-          cards: [
-            { reps: 10, weight: 135 },
-            { reps: 10, weight: 135 },
-            { reps: 10, weight: 135 },
-          ],
+          sets: [set(10, 135), set(10, 135), set(10, 135)],
         },
       ],
     });
@@ -113,12 +106,12 @@ describe('startWorkout', () => {
     expect(started.exercises.map((entry) => entry.exerciseId)).not.toContain('retired-lift');
   });
 
-  it('leaves the cards with no reps picked and no weight when the weekly target has none', () => {
+  it('leaves the sets with no reps picked and no weight when the weekly target has none', () => {
     const started = startWorkout(program, 1, exercisesById, '2026-02-01T09:00:00.000Z');
 
     expect(started.dayNumber).toBe(2);
     expect(started.exercises[0]).toMatchObject({ plannedReps: null, plannedWeight: null });
-    expect(started.exercises[0].cards).toEqual(Array.from({ length: 4 }, () => ({ reps: null, weight: null })));
+    expect(started.exercises[0].sets).toEqual([set(null, null), set(null, null), set(null, null), set(null, null)]);
   });
 
   it('leaves the reps unpicked when the planned reps are not a whole number of 1 or more', () => {
@@ -126,7 +119,7 @@ describe('startWorkout', () => {
 
     const started = startWorkout(odd, 0, exercisesById, '2026-02-01T09:00:00.000Z');
 
-    expect(started.exercises[0].cards[0]).toEqual({ reps: null, weight: 225 });
+    expect(started.exercises[0].sets[0]).toEqual(set(null, 225));
   });
 
   it('is a copy: changing the program afterwards does not change the workout', () => {
@@ -137,8 +130,8 @@ describe('startWorkout', () => {
     changing.days[0].exercises[2].sets = 5;
 
     expect(started.exercises[1]).toMatchObject({ plannedSets: 3, plannedWeight: 135 });
-    expect(started.exercises[1].cards).toHaveLength(3);
-    expect(started.exercises[1].cards[0]).toEqual({ reps: 10, weight: 135 });
+    expect(started.exercises[1].sets).toHaveLength(3);
+    expect(started.exercises[1].sets[0]).toEqual(set(10, 135));
   });
 });
 
@@ -156,152 +149,94 @@ describe('repOptions', () => {
     expect(repOptions(null)).toEqual([8, 9, 10, 11, 12]);
   });
 
-  it("adds a card's reps after the five when they are not among them", () => {
-    expect(cardRepOptions(10, 15)).toEqual([8, 9, 10, 11, 12, 15]);
-    expect(cardRepOptions(10, 3)).toEqual([8, 9, 10, 11, 12, 3]);
+  it("adds a set's reps after the five when they are not among them", () => {
+    expect(setRepOptions(10, 15)).toEqual([8, 9, 10, 11, 12, 15]);
+    expect(setRepOptions(10, 3)).toEqual([8, 9, 10, 11, 12, 3]);
   });
 
-  it("adds nothing when the card's reps are among the five or not picked", () => {
-    expect(cardRepOptions(10, 9)).toEqual([8, 9, 10, 11, 12]);
-    expect(cardRepOptions(10, null)).toEqual([8, 9, 10, 11, 12]);
+  it("adds nothing when the set's reps are among the five or not picked", () => {
+    expect(setRepOptions(10, 9)).toEqual([8, 9, 10, 11, 12]);
+    expect(setRepOptions(10, null)).toEqual([8, 9, 10, 11, 12]);
   });
 });
 
-/** Bench Press with three cards at 10 reps and 135 lbs, and nothing logged. */
-function benchWithCards(overrides: Partial<WorkoutExercise> = {}): WorkoutExercise {
-  return workoutExercise({
-    exerciseId: 'bench-press',
-    cards: [
-      { reps: 10, weight: 135 },
-      { reps: 10, weight: 135 },
-      { reps: 10, weight: 135 },
-    ],
-    ...overrides,
-  });
+function set(reps: number | null, weight: number | null, done = false): WorkoutSet {
+  return { reps, weight, done };
 }
 
-describe('set cards', () => {
-  it('picking reps changes only that card and logs nothing', () => {
-    const picked = withCardReps(workout([benchWithCards()]), 'bench-press', 1, 8);
+/** Bench Press planned at 3 sets of 10 at 135 lbs, with nothing logged unless `sets` says so. */
+function bench(sets: WorkoutSet[] = [set(10, 135), set(10, 135), set(10, 135)]): WorkoutExercise {
+  return workoutExercise({ exerciseId: 'bench-press', sets });
+}
 
-    expect(picked.exercises[0].cards).toEqual([
-      { reps: 10, weight: 135 },
-      { reps: 8, weight: 135 },
-      { reps: 10, weight: 135 },
-    ]);
-    expect(picked.exercises[0].sets).toEqual([]);
+describe("an exercise's sets", () => {
+  it('changing reps changes only that set and logs nothing', () => {
+    expect(withReps(bench(), 1, 8).sets).toEqual([set(10, 135), set(8, 135), set(10, 135)]);
   });
 
-  it("a weight change applies to that card and every card after it, not the ones before", () => {
-    const changed = withCardWeight(workout([benchWithCards()]), 'bench-press', 1, 130);
+  it('a new weight applies to that set and the later ones still to do, not to earlier or logged ones', () => {
+    const start = bench([set(10, 135), set(10, 135), set(10, 135, true), set(10, 135)]);
 
-    expect(changed.exercises[0].cards.map((card) => card.weight)).toEqual([135, 130, 130]);
+    expect(withWeight(start, 1, 130).sets).toEqual([set(10, 135), set(10, 130), set(10, 135, true), set(10, 130)]);
   });
 
-  it('a weight change leaves logged sets alone', () => {
-    const start = workout([benchWithCards({ sets: [{ reps: 10, weight: 135 }] })]);
+  it('completing a set logs it where it is, at its reps and weight', () => {
+    const completed = withSetCompleted(withReps(bench(), 2, 8), 2);
 
-    const changed = withCardWeight(start, 'bench-press', 0, null);
-
-    expect(changed.exercises[0].sets).toEqual([{ reps: 10, weight: 135 }]);
-    expect(changed.exercises[0].cards.map((card) => card.weight)).toEqual([null, null, null]);
+    expect(completed.sets).toEqual([set(10, 135), set(10, 135), set(8, 135, true)]);
+    expect(loggedSets(completed)).toEqual([{ reps: 8, weight: 135 }]);
   });
 
-  it("completing a card logs its reps and weight at the end of the sets and removes the card", () => {
-    const start = workout([benchWithCards({ sets: [{ reps: 10, weight: 135 }] })]);
+  it('does not complete a set with no reps', () => {
+    const start = bench([set(null, null)]);
 
-    const completed = withCardCompleted(withCardWeight(withCardReps(start, 'bench-press', 0, 9), 'bench-press', 0, 140), 'bench-press', 0);
-
-    expect(completed.exercises[0].sets).toEqual([
-      { reps: 10, weight: 135 },
-      { reps: 9, weight: 140 },
-    ]);
-    expect(completed.exercises[0].cards).toEqual([
-      { reps: 10, weight: 140 },
-      { reps: 10, weight: 140 },
-    ]);
+    expect(withSetCompleted(start, 0)).toEqual(start);
   });
 
-  it('completes cards in any order', () => {
-    const completed = withCardCompleted(withCardReps(workout([benchWithCards()]), 'bench-press', 1, 8), 'bench-press', 1);
+  it('correcting a logged set changes only that set', () => {
+    const start = bench([set(9, 135, true), set(9, 135, true), set(9, 135)]);
 
-    expect(completed.exercises[0].sets).toEqual([{ reps: 8, weight: 135 }]);
-    expect(completed.exercises[0].cards).toEqual([
-      { reps: 10, weight: 135 },
-      { reps: 10, weight: 135 },
-    ]);
+    expect(withReps(start, 0, 10).sets).toEqual([set(10, 135, true), set(9, 135, true), set(9, 135)]);
+    expect(withWeight(start, 0, 125).sets).toEqual([set(9, 125, true), set(9, 135, true), set(9, 135)]);
   });
 
-  it('does not complete a card with no reps picked', () => {
-    const start = workout([benchWithCards({ cards: [{ reps: null, weight: null }] })]);
+  it('taking back a set keeps its place, reps and weight, and leaves the others logged', () => {
+    const start = bench([set(10, 135, true), set(8, 140, true), set(10, 140)]);
 
-    expect(withCardCompleted(start, 'bench-press', 0)).toEqual(start);
+    expect(withSetTakenBack(start, 0).sets).toEqual([set(10, 135), set(8, 140, true), set(10, 140)]);
   });
 
-  it('undo takes back any set, not only the last, and puts it back as the first card', () => {
-    const start = workout([
-      benchWithCards({
-        sets: [
-          { reps: 10, weight: 135 },
-          { reps: 8, weight: 140 },
-        ],
-        cards: [{ reps: 10, weight: 140 }],
-      }),
-    ]);
-
-    const undone = withSetUndone(start, 'bench-press', 0);
-
-    expect(undone.exercises[0].sets).toEqual([{ reps: 8, weight: 140 }]);
-    expect(undone.exercises[0].cards).toEqual([
-      { reps: 10, weight: 135 },
-      { reps: 10, weight: 140 },
-    ]);
+  it('an added set copies the last one still to do, or the last one logged when none are left', () => {
+    expect(withSetAdded(bench([set(10, 135), set(7, 150), set(8, 140, true)])).sets[3]).toEqual(set(7, 150));
+    expect(withSetAdded(bench([set(10, 135, true), set(8, 140, true)])).sets[2]).toEqual(set(8, 140));
   });
 
-  it('Add set copies the last card, then the last logged set, then the plan', () => {
-    const withCards = withCardAdded(workout([benchWithCards({ cards: [{ reps: 10, weight: 135 }, { reps: 7, weight: 150 }] })]), 'bench-press');
-    expect(withCards.exercises[0].cards[2]).toEqual({ reps: 7, weight: 150 });
-
-    const withSetsOnly = withCardAdded(
-      workout([benchWithCards({ cards: [], sets: [{ reps: 8, weight: 140 }] })]),
-      'bench-press'
-    );
-    expect(withSetsOnly.exercises[0].cards).toEqual([{ reps: 8, weight: 140 }]);
-
-    const withNothing = withCardAdded(workout([benchWithCards({ cards: [] })]), 'bench-press');
-    expect(withNothing.exercises[0].cards).toEqual([{ reps: 10, weight: 135 }]);
+  it('the next set is the first still to do, or none', () => {
+    expect(nextSetIndex(bench([set(10, 135, true), set(10, 135), set(10, 135, true)]))).toBe(1);
+    expect(nextSetIndex(bench([set(10, 135, true)]))).toBeNull();
   });
 
-  it('logs past the planned sets', () => {
-    let current = workout([benchWithCards({ plannedSets: 1, cards: [{ reps: 10, weight: 135 }] })]);
-    current = withCardCompleted(current, 'bench-press', 0);
-    current = withCardCompleted(withCardAdded(current, 'bench-press'), 'bench-press', 0);
+  it('does not change the exercise it was given', () => {
+    const start = bench();
 
-    expect(current.exercises[0].sets).toHaveLength(2);
-    expect(isExerciseDone(current.exercises[0])).toBe(true);
+    withSetAdded(withSetCompleted(withWeight(withReps(start, 0, 9), 0, 100), 0));
+
+    expect(start).toEqual(bench());
   });
+});
 
-  it('leaves other exercises alone', () => {
-    const start = workout([benchWithCards(), benchWithCards({ exerciseId: 'squat' })]);
+describe('withExercise', () => {
+  it('replaces that exercise and leaves the others alone', () => {
+    const squat = workoutExercise({ exerciseId: 'squat' });
+    const changed = withSetCompleted(bench(), 0);
 
-    const completed = withCardCompleted(start, 'squat', 0);
-
-    expect(completed.exercises[0]).toEqual(start.exercises[0]);
-    expect(completed.exercises[1].sets).toEqual([{ reps: 10, weight: 135 }]);
-  });
-
-  it('does not change the workout it was given', () => {
-    const start = workout([benchWithCards()]);
-
-    withCardCompleted(withCardWeight(withCardReps(start, 'bench-press', 0, 9), 'bench-press', 0, 100), 'bench-press', 0);
-
-    expect(start.exercises[0]).toEqual(benchWithCards());
+    expect(withExercise(workout([bench(), squat]), changed).exercises).toEqual([changed, squat]);
   });
 });
 
 describe('toFinishedWorkout', () => {
-  it('stamps the finish time and keeps the logged sets, dropping the cards', () => {
-    const start = workout([benchWithCards({ sets: [{ reps: 10, weight: 135 }] })]);
+  it('stamps the finish time and keeps only the logged sets, in their order', () => {
+    const start = workout([bench([set(10, 135, true), set(10, 135), set(8, 130, true)])]);
 
     expect(toFinishedWorkout(start, '2026-01-01T11:00:00.000Z')).toEqual({
       dayNumber: 1,
@@ -314,7 +249,10 @@ describe('toFinishedWorkout', () => {
           plannedSets: 3,
           plannedReps: 10,
           plannedWeight: 135,
-          sets: [{ reps: 10, weight: 135 }],
+          sets: [
+            { reps: 10, weight: 135 },
+            { reps: 8, weight: 130 },
+          ],
         },
       ],
     });
@@ -364,27 +302,33 @@ describe('typed values', () => {
 });
 
 describe('progress', () => {
-  it('counts logged and planned sets, and exercises whose sets reach the plan', () => {
+  const done = (exerciseId: string) => workoutExercise({ exerciseId, plannedSets: 1, sets: [set(10, 135, true)] });
+  const toDo = (exerciseId: string) => workoutExercise({ exerciseId, plannedSets: 1, sets: [set(10, 135)] });
+
+  it('counts logged and planned sets, and exercises whose logged sets reach the plan', () => {
     const current = workout([
-      workoutExercise({
-        exerciseId: 'bench-press',
-        plannedSets: 2,
-        sets: [
-          { reps: 10, weight: 135 },
-          { reps: 10, weight: 135 },
-        ],
-      }),
-      workoutExercise({ exerciseId: 'squat', plannedSets: 3, sets: [{ reps: 5, weight: 225 }] }),
+      workoutExercise({ exerciseId: 'bench-press', plannedSets: 2, sets: [set(10, 135, true), set(10, 135, true), set(10, 135)] }),
+      workoutExercise({ exerciseId: 'squat', plannedSets: 3, sets: [set(5, 225, true), set(5, 225), set(5, 225)] }),
     ]);
 
     expect(workoutProgress(current)).toEqual({ loggedSets: 3, plannedSets: 5, exercisesDone: 1, exerciseCount: 2 });
   });
 
   it('opens on the first exercise that is not done, or the first when all are done', () => {
-    const doneBench = workoutExercise({ exerciseId: 'bench-press', plannedSets: 1, sets: [{ reps: 10, weight: 135 }] });
+    expect(firstUnfinishedExerciseId(workout([done('bench-press'), toDo('squat')]))).toBe('squat');
+    expect(firstUnfinishedExerciseId(workout([done('bench-press')]))).toBe('bench-press');
+  });
 
-    expect(firstUnfinishedExerciseId(workout([doneBench, workoutExercise({ exerciseId: 'squat' })]))).toBe('squat');
-    expect(firstUnfinishedExerciseId(workout([doneBench]))).toBe('bench-press');
+  it('leads to the next exercise that is not done, in order', () => {
+    expect(nextExerciseId(workout([done('a'), done('b'), toDo('c'), toDo('d')]), 'a')).toBe('c');
+  });
+
+  it('comes back round to exercises that were skipped', () => {
+    expect(nextExerciseId(workout([done('a'), toDo('b'), done('c')]), 'c')).toBe('b');
+  });
+
+  it('leads nowhere once every exercise is done', () => {
+    expect(nextExerciseId(workout([done('a'), done('b')]), 'b')).toBeNull();
   });
 });
 
@@ -408,6 +352,8 @@ describe('formatting', () => {
   it('writes one set with its weight, or reps only with no weight', () => {
     expect(formatSet({ reps: 10, weight: 135 })).toBe('10 × 135 lbs');
     expect(formatSet({ reps: 8, weight: null })).toBe('8 reps');
+    expect(formatSet({ reps: null, weight: null })).toBe('— reps');
+    expect(formatSet({ reps: null, weight: 20 })).toBe('— × 20 lbs');
   });
 
   it('writes the current weight, or No weight', () => {

@@ -8,5 +8,11 @@ context: |
 rules:
   specs:
     - Follow .claude/skills/spec-writing/SKILL.md.
+  tasks:
+    - >-
+      Always include one task, after the code is written, to compare the app with the maps in
+      design/. It ends in one of two ways: the maps are updated, or they're confirmed to still
+      match. Don't decide which while planning. Follow "The maps" in
+      .claude/skills/development/SKILL.md.
 
 skillsScope: project

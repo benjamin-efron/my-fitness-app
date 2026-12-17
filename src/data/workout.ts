@@ -14,26 +14,27 @@ export type LoggedSet = {
   weight: number | null; // lbs; null for no weight
 };
 
-/** A set still to be done. Its reps and weight can change freely until it's completed. */
-export type SetCard = {
-  reps: number | null; // a whole number, 1 or more; null when not picked yet
+/** One set of an unfinished workout, logged or still to do. Its number is its place in the exercise's list. */
+export type WorkoutSet = {
+  reps: number | null; // a whole number, 1 or more; null when not picked yet, which a logged set never is
   weight: number | null; // lbs; null for no weight
+  done: boolean;
 };
 
-/** One exercise as it was done: a copy of its plan for the day, and the sets logged. */
-export type LoggedExercise = {
+/** One exercise's plan for the day, copied when the workout started. */
+type ExercisePlan = {
   exerciseId: string;
   name: string; // as it was when the workout started
   plannedSets: number;
   plannedReps: number | null;
   plannedWeight: number | null; // lbs
-  sets: LoggedSet[]; // in the order logged
 };
 
-/** One exercise of an unfinished workout: what's logged, and the set cards still to be done. */
-export type WorkoutExercise = LoggedExercise & {
-  cards: SetCard[]; // in order
-};
+/** One exercise of a finished workout: its plan, and the sets logged, in order. */
+export type LoggedExercise = ExercisePlan & { sets: LoggedSet[] };
+
+/** One exercise of an unfinished workout. Sets are never removed, so there are at least as many as planned. */
+export type WorkoutExercise = ExercisePlan & { sets: WorkoutSet[] };
 
 /**
  * A workout of one program day. It holds its own copy of the day's plan,
@@ -45,7 +46,7 @@ export type Workout = {
   exercises: WorkoutExercise[];
 };
 
-/** A finished workout keeps only what was done: no set cards. */
+/** A finished workout keeps only what was done. */
 export type FinishedWorkout = {
   dayNumber: number;
   startedAt: string; // ISO 8601
@@ -53,21 +54,15 @@ export type FinishedWorkout = {
   exercises: LoggedExercise[];
 };
 
-/** Reps a card can start at: a whole number of 1 or more, or not picked. */
-export function cardReps(reps: number | null): number | null {
+/** Reps a set can start at: a whole number of 1 or more, or not picked. */
+function startingReps(reps: number | null): number | null {
   return reps !== null && Number.isInteger(reps) && reps >= 1 ? reps : null;
-}
-
-/** One card per planned set not yet logged, at the planned reps and `weight`. */
-export function plannedCards(exercise: LoggedExercise, weight: number | null): SetCard[] {
-  const count = Math.max(0, exercise.plannedSets - exercise.sets.length);
-  return Array.from({ length: count }, () => ({ reps: cardReps(exercise.plannedReps), weight }));
 }
 
 /**
  * A new workout for one day of the program (`dayIndex` 0 is Day 1): each
  * exercise on the day, in the day's order, with the day's sets and the
- * weekly target's reps and weight copied in, and a set card for each
+ * weekly target's reps and weight copied in, and a set to do for each
  * planned set. Exercises missing from the exercise database, or from the
  * weekly targets, are left out.
  */
@@ -85,15 +80,17 @@ export function startWorkout(
     if (!exercise || !target) {
       return [];
     }
-    const logged: LoggedExercise = {
-      exerciseId: entry.exerciseId,
-      name: exercise.name,
-      plannedSets: entry.sets,
-      plannedReps: target.reps,
-      plannedWeight: target.weight,
-      sets: [],
-    };
-    return [{ ...logged, cards: plannedCards(logged, target.weight) }];
+    const set: WorkoutSet = { reps: startingReps(target.reps), weight: target.weight, done: false };
+    return [
+      {
+        exerciseId: entry.exerciseId,
+        name: exercise.name,
+        plannedSets: entry.sets,
+        plannedReps: target.reps,
+        plannedWeight: target.weight,
+        sets: Array.from({ length: entry.sets }, () => ({ ...set })),
+      },
+    ];
   });
   return { dayNumber: dayIndex + 1, startedAt, exercises };
 }
@@ -106,104 +103,86 @@ export function repOptions(plannedReps: number | null): number[] {
 }
 
 /**
- * A card's rep buttons: the five around the plan, then the card's own reps
+ * A set's rep buttons: the five around the plan, then the set's own reps
  * when they aren't among them (typed with Other), so the picked number is
  * always visible.
  */
-export function cardRepOptions(plannedReps: number | null, reps: number | null): number[] {
+export function setRepOptions(plannedReps: number | null, reps: number | null): number[] {
   const options = repOptions(plannedReps);
   return reps === null || options.includes(reps) ? options : [...options, reps];
 }
 
-function withExercise(workout: Workout, exerciseId: string, change: (exercise: WorkoutExercise) => WorkoutExercise): Workout {
+/** The workout with one of its exercises replaced by a changed copy. */
+export function withExercise(workout: Workout, changed: WorkoutExercise): Workout {
   return {
     ...workout,
-    exercises: workout.exercises.map((exercise) => (exercise.exerciseId === exerciseId ? change(exercise) : exercise)),
+    exercises: workout.exercises.map((exercise) => (exercise.exerciseId === changed.exerciseId ? changed : exercise)),
   };
 }
 
-/** Picks the reps of one set card. Logs nothing. */
-export function withCardReps(workout: Workout, exerciseId: string, cardIndex: number, reps: number): Workout {
-  return withExercise(workout, exerciseId, (exercise) => ({
-    ...exercise,
-    cards: exercise.cards.map((card, index) => (index === cardIndex ? { ...card, reps } : card)),
-  }));
+function withSet(exercise: WorkoutExercise, index: number, change: Partial<WorkoutSet>): WorkoutExercise {
+  return { ...exercise, sets: exercise.sets.map((set, at) => (at === index ? { ...set, ...change } : set)) };
+}
+
+/** Changes the reps of one set, logged or not. */
+export function withReps(exercise: WorkoutExercise, index: number, reps: number): WorkoutExercise {
+  return withSet(exercise, index, { reps });
 }
 
 /**
- * Sets the weight of one set card and every card after it, since the rest
- * of an exercise is usually done at the new weight. Earlier cards and
- * logged sets keep theirs.
+ * Changes the weight of one set. When it's still to do, so do the later
+ * sets still to do, since the rest of an exercise is usually done at the
+ * new weight. Correcting a logged set changes only that set.
  */
-export function withCardWeight(workout: Workout, exerciseId: string, cardIndex: number, weight: number | null): Workout {
-  return withExercise(workout, exerciseId, (exercise) => ({
-    ...exercise,
-    cards: exercise.cards.map((card, index) => (index >= cardIndex ? { ...card, weight } : card)),
-  }));
-}
-
-/**
- * Logs one set card at its reps and weight, at the end of the logged sets,
- * and removes the card. A card with no reps picked can't be completed.
- */
-export function withCardCompleted(workout: Workout, exerciseId: string, cardIndex: number): Workout {
-  const exercise = workout.exercises.find((entry) => entry.exerciseId === exerciseId);
-  const card = exercise?.cards[cardIndex];
-  if (!card || card.reps === null) {
-    return workout;
+export function withWeight(exercise: WorkoutExercise, index: number, weight: number | null): WorkoutExercise {
+  if (exercise.sets[index]?.done) {
+    return withSet(exercise, index, { weight });
   }
-  const set: LoggedSet = { reps: card.reps, weight: card.weight };
-  return withExercise(workout, exerciseId, (current) => ({
-    ...current,
-    sets: [...current.sets, set],
-    cards: current.cards.filter((_, index) => index !== cardIndex),
-  }));
+  return { ...exercise, sets: exercise.sets.map((set, at) => (at >= index && !set.done ? { ...set, weight } : set)) };
 }
 
-/** Takes back any logged set, putting it back as the first set card with its reps and weight. */
-export function withSetUndone(workout: Workout, exerciseId: string, setIndex: number): Workout {
-  return withExercise(workout, exerciseId, (exercise) => {
-    const set = exercise.sets[setIndex];
-    if (!set) {
-      return exercise;
-    }
-    return {
-      ...exercise,
-      sets: exercise.sets.filter((_, index) => index !== setIndex),
-      cards: [{ reps: set.reps, weight: set.weight }, ...exercise.cards],
-    };
-  });
+/** Logs a set at its reps and weight. One with no reps picked can't be completed. */
+export function withSetCompleted(exercise: WorkoutExercise, index: number): WorkoutExercise {
+  return exercise.sets[index]?.reps == null ? exercise : withSet(exercise, index, { done: true });
+}
+
+/** Makes a logged set one still to do, with the reps and weight it was logged at. */
+export function withSetTakenBack(exercise: WorkoutExercise, index: number): WorkoutExercise {
+  return withSet(exercise, index, { done: false });
 }
 
 /**
- * Adds a set card at the end, copying the last card, or the last logged
- * set when no cards are left, or the plan when there's neither: the
- * likeliest next set when going past the plan.
+ * Adds a set to do at the end, copying the last one still to do, or the
+ * last one logged when none are left: the likeliest next set when going
+ * past the plan.
  */
-export function withCardAdded(workout: Workout, exerciseId: string): Workout {
-  return withExercise(workout, exerciseId, (exercise) => {
-    const last = exercise.cards[exercise.cards.length - 1] ?? exercise.sets[exercise.sets.length - 1];
-    const card: SetCard = last
-      ? { reps: last.reps, weight: last.weight }
-      : { reps: cardReps(exercise.plannedReps), weight: exercise.plannedWeight };
-    return { ...exercise, cards: [...exercise.cards, card] };
-  });
+export function withSetAdded(exercise: WorkoutExercise): WorkoutExercise {
+  const { sets } = exercise;
+  const last = sets.filter((set) => !set.done).at(-1) ?? sets.at(-1);
+  const added: WorkoutSet = last
+    ? { ...last, done: false }
+    : { reps: startingReps(exercise.plannedReps), weight: exercise.plannedWeight, done: false };
+  return { ...exercise, sets: [...sets, added] };
 }
 
-/** The workout as it's kept once finished: stamped with when it finished, with the set cards dropped. */
+/** The first set still to do, or `null` when every set is logged. */
+export function nextSetIndex(exercise: WorkoutExercise): number | null {
+  const index = exercise.sets.findIndex((set) => !set.done);
+  return index === -1 ? null : index;
+}
+
+/** The sets logged, in order. */
+export function loggedSets(exercise: WorkoutExercise): LoggedSet[] {
+  return exercise.sets.flatMap(({ reps, weight, done }) => (done && reps !== null ? [{ reps, weight }] : []));
+}
+
+/** The workout as it's kept once finished: stamped with when it finished, with only its logged sets. */
 export function toFinishedWorkout(workout: Workout, finishedAt: string): FinishedWorkout {
   return {
     dayNumber: workout.dayNumber,
     startedAt: workout.startedAt,
     finishedAt,
-    exercises: workout.exercises.map(({ exerciseId, name, plannedSets, plannedReps, plannedWeight, sets }) => ({
-      exerciseId,
-      name,
-      plannedSets,
-      plannedReps,
-      plannedWeight,
-      sets,
-    })),
+    exercises: workout.exercises.map((exercise) => ({ ...exercise, sets: loggedSets(exercise) })),
   };
 }
 
@@ -243,8 +222,8 @@ export function parseTypedReps(text: string): number | null {
 }
 
 /** Whether an exercise's logged sets have reached its planned sets. */
-export function isExerciseDone(exercise: LoggedExercise): boolean {
-  return exercise.sets.length >= exercise.plannedSets;
+export function isExerciseDone(exercise: WorkoutExercise): boolean {
+  return loggedSets(exercise).length >= exercise.plannedSets;
 }
 
 export type WorkoutProgress = {
@@ -254,9 +233,9 @@ export type WorkoutProgress = {
   exerciseCount: number;
 };
 
-export function workoutProgress(workout: { exercises: LoggedExercise[] }): WorkoutProgress {
+export function workoutProgress(workout: Workout): WorkoutProgress {
   return {
-    loggedSets: workout.exercises.reduce((total, exercise) => total + exercise.sets.length, 0),
+    loggedSets: workout.exercises.reduce((total, exercise) => total + loggedSets(exercise).length, 0),
     plannedSets: workout.exercises.reduce((total, exercise) => total + exercise.plannedSets, 0),
     exercisesDone: workout.exercises.filter(isExerciseDone).length,
     exerciseCount: workout.exercises.length,
@@ -269,13 +248,24 @@ export function firstUnfinishedExerciseId(workout: Workout): string | null {
   return next?.exerciseId ?? null;
 }
 
+/**
+ * The exercise to do after this one: the next that isn't done, in the
+ * day's order, coming back round to skipped ones. `null` when all are done.
+ */
+export function nextExerciseId(workout: Workout, afterId: string): string | null {
+  const { exercises } = workout;
+  const after = exercises.findIndex((exercise) => exercise.exerciseId === afterId);
+  const inOrder = [...exercises.slice(after + 1), ...exercises.slice(0, after + 1)];
+  return inOrder.find((exercise) => !isExerciseDone(exercise))?.exerciseId ?? null;
+}
+
 /** "1 set", "3 sets". */
 export function countSets(count: number): string {
   return `${count} ${count === 1 ? 'set' : 'sets'}`;
 }
 
 /** "Plan: 3 sets · 10 reps · 135 lbs", with — for missing reps or weight. */
-export function formatPlan(exercise: LoggedExercise): string {
+export function formatPlan(exercise: ExercisePlan): string {
   const reps = exercise.plannedReps ?? '—';
   const weight = exercise.plannedWeight ?? '—';
   return `Plan: ${countSets(exercise.plannedSets)} · ${reps} reps · ${weight} lbs`;
@@ -286,9 +276,9 @@ export function formatWeight(weight: number | null): string {
   return weight === null ? 'No weight' : `${weight} lbs`;
 }
 
-/** "10 × 135 lbs", or "8 reps" for a set with no weight. */
-export function formatSet(set: LoggedSet): string {
-  return set.weight === null ? `${set.reps} reps` : `${set.reps} × ${set.weight} lbs`;
+/** "10 × 135 lbs", or "8 reps" for a set with no weight, with — for reps not picked yet. */
+export function formatSet({ reps, weight }: { reps: number | null; weight: number | null }): string {
+  return weight === null ? `${reps ?? '—'} reps` : `${reps ?? '—'} × ${weight} lbs`;
 }
 
 /** "10 × 135 lbs, 8 reps": each set as `formatSet` writes it. */

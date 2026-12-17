@@ -100,7 +100,7 @@ describe('Index', () => {
 
     it('says a workout is in progress', async () => {
       await AsyncStorage.setItem('program', JSON.stringify(program));
-      const exercise = { exerciseId: 'squat', name: 'Squat', plannedSets: 3, plannedReps: 5, plannedWeight: 225, sets: [], cards: [] };
+      const exercise = { exerciseId: 'squat', name: 'Squat', plannedSets: 1, plannedReps: 5, plannedWeight: 225, sets: [{ reps: 5, weight: 225, done: false }] };
       await AsyncStorage.setItem('currentWorkout', JSON.stringify({ dayNumber: 2, startedAt: '2026-12-10T10:00:00.000Z', exercises: [exercise] }));
       await render(<Index />);
 

@@ -46,10 +46,10 @@ const workout: Workout = {
       plannedReps: 10,
       plannedWeight: 135,
       sets: [
-        { reps: 10, weight: 135 },
-        { reps: 9, weight: 135 },
+        { reps: 10, weight: 135, done: true },
+        { reps: 8, weight: 140, done: false },
+        { reps: 9, weight: 135, done: true },
       ],
-      cards: [{ reps: 8, weight: 140 }],
     },
     {
       exerciseId: 'pull-up',
@@ -57,11 +57,11 @@ const workout: Workout = {
       plannedSets: 4,
       plannedReps: null,
       plannedWeight: null,
-      sets: [{ reps: 8, weight: null }],
-      cards: [
-        { reps: null, weight: null },
-        { reps: 6, weight: null },
-        { reps: 6, weight: 10 },
+      sets: [
+        { reps: 8, weight: null, done: true },
+        { reps: null, weight: null, done: false },
+        { reps: 6, weight: null, done: false },
+        { reps: 6, weight: 10, done: false },
       ],
     },
   ],
@@ -107,63 +107,25 @@ describe('unfinished workout', () => {
     expect(await getCurrentWorkout()).toBeNull();
   });
 
-  it('reads as none when a logged set has reps that are not a whole number above 0', async () => {
-    await AsyncStorage.setItem(
-      'currentWorkout',
-      JSON.stringify({ ...workout, exercises: [{ ...workout.exercises[0], sets: [{ reps: 0, weight: 135 }] }] })
-    );
+  it.each([
+    ['reps that are not a whole number above 0', { reps: 0, weight: 135, done: false }],
+    ['a weight that is not a number', { reps: 10, weight: 'heavy', done: false }],
+    ['no reps though it is logged', { reps: null, weight: 135, done: true }],
+  ])('reads as none when a set has %s', async (_what, broken) => {
+    const sets = [broken, ...workout.exercises[0].sets.slice(1)];
+    await AsyncStorage.setItem('currentWorkout', JSON.stringify({ ...workout, exercises: [{ ...workout.exercises[0], sets }] }));
 
     expect(await getCurrentWorkout()).toBeNull();
   });
 
-  it("reads as none when an exercise's set cards are not a list", async () => {
-    await AsyncStorage.setItem(
-      'currentWorkout',
-      JSON.stringify({ ...workout, exercises: [{ ...workout.exercises[0], cards: 'two' }] })
-    );
+  it.each([
+    ['some sets logged', [{ reps: 10, weight: 135 }], [{ reps: 10, weight: 135 }, { reps: 10, weight: 135 }]],
+    ['no sets logged', [], [{ reps: 10, weight: 135 }, { reps: 10, weight: 135 }, { reps: 10, weight: 135 }]],
+  ])('reads one saved with its sets still to do in a separate list as none, with %s', async (_what, sets, cards) => {
+    const old = { ...workout, exercises: [{ ...workout.exercises[0], sets, cards }] };
+    await AsyncStorage.setItem('currentWorkout', JSON.stringify(old));
 
     expect(await getCurrentWorkout()).toBeNull();
-  });
-
-  it('reads as none when a set card has reps that are not a whole number above 0 or null', async () => {
-    await AsyncStorage.setItem(
-      'currentWorkout',
-      JSON.stringify({ ...workout, exercises: [{ ...workout.exercises[0], cards: [{ reps: 2.5, weight: 135 }] }] })
-    );
-
-    expect(await getCurrentWorkout()).toBeNull();
-  });
-
-  it('rebuilds set cards for a workout saved before they existed, at the planned reps and its saved weight', async () => {
-    const { cards: _cards, ...bench } = workout.exercises[0];
-    const { cards: _pullUpCards, ...pullUp } = workout.exercises[1];
-    await AsyncStorage.setItem(
-      'currentWorkout',
-      JSON.stringify({ ...workout, exercises: [{ ...bench, weight: 140 }, { ...pullUp, weight: null }] })
-    );
-
-    const read = await getCurrentWorkout();
-
-    expect(read?.exercises[0].sets).toEqual(bench.sets);
-    expect(read?.exercises[0].cards).toEqual([{ reps: 10, weight: 140 }]);
-    expect(read?.exercises[1].cards).toEqual(Array.from({ length: 3 }, () => ({ reps: null, weight: null })));
-    expect(read?.exercises[0]).not.toHaveProperty('weight');
-  });
-
-  it('rebuilds set cards at the planned weight when an old save has no weight field, and none once the plan is met', async () => {
-    const { cards: _cards, ...bench } = workout.exercises[0];
-    await AsyncStorage.setItem(
-      'currentWorkout',
-      JSON.stringify({
-        ...workout,
-        exercises: [bench, { ...bench, exerciseId: 'squat', plannedSets: 1 }],
-      })
-    );
-
-    const read = await getCurrentWorkout();
-
-    expect(read?.exercises[0].cards).toEqual([{ reps: 10, weight: 135 }]);
-    expect(read?.exercises[1].cards).toEqual([]);
   });
 
   it('reads as none when the workout has no exercises', async () => {
@@ -225,11 +187,13 @@ describe('finished workouts', () => {
     expect(await getCurrentWorkout()).toBeNull();
   });
 
-  it('drops the set cards, keeping only what was logged', async () => {
+  it('keeps only the logged sets, in their order', async () => {
     const finished = await finishWorkout(workout);
 
-    expect(finished.exercises[0]).not.toHaveProperty('cards');
-    expect(finished.exercises[0].sets).toEqual(workout.exercises[0].sets);
+    expect(finished.exercises[0].sets).toEqual([
+      { reps: 10, weight: 135 },
+      { reps: 9, weight: 135 },
+    ]);
     expect((await getFinishedWorkouts())[0].exercises[1]).toEqual({
       exerciseId: 'pull-up',
       name: 'Pull-Up',
@@ -241,7 +205,7 @@ describe('finished workouts', () => {
   });
 
   it('reads finished workouts saved by the old version, ignoring their weight field', async () => {
-    const { cards: _cards, ...bench } = workout.exercises[0];
+    const [bench] = toFinishedWorkout(workout, '2026-01-20T10:00:00.000Z').exercises;
     const old = { dayNumber: 1, startedAt: workout.startedAt, finishedAt: '2026-01-20T10:00:00.000Z', exercises: [{ ...bench, weight: 135 }] };
     await AsyncStorage.setItem('workouts', JSON.stringify([old]));
 
