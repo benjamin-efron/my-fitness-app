@@ -6,105 +6,95 @@ Logs a workout while it's being done. It should take almost no effort mid-workou
 
 ## Requirements
 
-### Requirement: Choosing a day
+### Requirement: The user picks which day to do
 
-The workout tracker SHALL be reachable from the home screen and let the user pick which day to do, showing each day's exercises and sets. The days are the program's, or this week's when a light or big week is in use (see `flexible-weeks`). A day with nothing on it can't be started.
+The user SHALL be able to start a workout from the home screen by picking any day with exercises on it, after seeing each day's exercises and sets. The days are the program's, or this week's when a light or big week is in use (see `flexible-weeks`).
 
-#### Scenario: Picking from the program
+#### Scenario: An empty day can't be started
 
 - **WHEN** the program has exercises on Day 1 and none on Day 2
 - **THEN** Day 1 can be started and Day 2 can't
 
-#### Scenario: Picking from a light or big week
+#### Scenario: A light or big week replaces the program's days
 
 - **WHEN** a light or big week is in use, with at least one exercise that's still in the program
-- **THEN** that week's days are offered instead of the program's, and the screen says which kind of week it is
+- **THEN** that week's days are offered instead of the program's, and the user is told which kind of week it is
 
-#### Scenario: Nothing to pick from
+#### Scenario: With no days to pick, the way to fix it is offered
 
 - **WHEN** there is no program, or it isn't split into days yet
-- **THEN** the screen says what's missing and leads to where it can be fixed
+- **THEN** the user is told what's missing and led to where they can fix it
 
-### Requirement: Starting from the plan
+### Requirement: A workout starts from a copy of the plan
 
-Starting a day SHALL prepare every planned set of each exercise with the program's reps and weight. The workout keeps its own copy of the plan, so changes to the program don't affect it, and nothing logged changes the program.
+Starting a day SHALL prepare every planned set of each exercise with the program's reps and weight. The workout keeps its own copy of the plan, so later changes to the program don't affect it, and nothing logged changes the program.
 
-#### Scenario: A planned exercise
+#### Scenario: Planned sets are ready to log
 
 - **WHEN** the user starts a day with Bench Press planned at 3 sets of 10 at 135 lbs
 - **THEN** three sets are ready to do, each at 10 reps and 135 lbs
 
-#### Scenario: No reps or weight in the plan
+#### Scenario: Reps missing from the plan have to be picked
 
 - **WHEN** an exercise has no planned reps or weight
 - **THEN** its sets start with no weight, and reps have to be picked before a set can be completed
 
-#### Scenario: The program changes during a workout
+#### Scenario: Changing the program leaves the workout alone
 
-- **WHEN** the program is changed while a workout is unfinished
-- **THEN** the workout keeps the plan it started with
+- **WHEN** Bench Press is changed from 135 to 145 lbs in the program while a workout is unfinished
+- **THEN** the workout still has it at 135
 
-### Requirement: Seeing progress
+### Requirement: Progress counts sets against the plan
 
-The workout SHALL show which exercises are done and which are left, and how many sets are logged out of those planned, for each exercise and overall. An exercise is done once its planned number of sets is logged.
+The workout SHALL show how many sets are logged out of those planned, for each exercise and overall, and which exercises are done. An exercise is done once its planned number of sets is logged.
 
-#### Scenario: Partway through
+#### Scenario: One exercise done and one to go
 
 - **WHEN** Bench Press has 2 of 2 sets logged and Squat has 0 of 3
 - **THEN** Bench Press shows as done, Squat as not done, and the workout as 2 of 5 sets
 
-### Requirement: Logging a set
+### Requirement: Nothing is logged until the user completes it
 
-A set SHALL be logged only when the user completes it, and its reps and weight can be changed freely until then. A logged set looks different from one still to do and shows its reps and weight. Sets can be completed in any order.
+A set SHALL be logged only when the user completes it, and its reps and weight can be changed freely until then. Sets can be completed in any order. A logged set looks different from one still to do.
 
-#### Scenario: Changing a set before completing it
+#### Scenario: Changing a set doesn't log it
 
-- **WHEN** the user changes a set's reps or weight without completing it
-- **THEN** nothing is logged
+- **WHEN** the user changes a set to 9 reps without completing it
+- **THEN** nothing is logged until they complete it, and then it's logged at 9 reps
 
-#### Scenario: Completing a set
-
-- **WHEN** the user completes a set at 9 reps and 135 lbs
-- **THEN** it shows as logged, with 9 reps and 135 lbs
-
-### Requirement: Taking back a set
+### Requirement: Any logged set can be taken back
 
 The user SHALL be able to take back any logged set, not only the last one. It becomes a set still to do, with the reps and weight it was logged at.
 
-#### Scenario: Taking back an earlier set
+#### Scenario: Taking back an earlier set leaves the later one
 
 - **WHEN** two sets are logged and the user takes back the first
 - **THEN** only the second is still logged, and the first is ready to do again with its reps and weight
 
-### Requirement: Adjusting reps and weight
+### Requirement: Small changes take one tap
 
 Reps close to the plan SHALL be one tap away, and weight SHALL go up or down 5 lbs at a time. Other values can be typed, and a weight can be cleared. The keyboard appears only when the user asks to type.
 
-#### Scenario: A rep off the plan
+#### Scenario: One rep short of the plan
 
 - **WHEN** a set is planned at 10 reps and the user did 9
 - **THEN** one tap changes it to 9
 
-#### Scenario: Typing a value that isn't valid
+### Requirement: A typed value counts without being set
 
-- **WHEN** the user enters 0 reps, or a weight below 0
-- **THEN** the set keeps the value it had, and the user is told what to type
+A weight or reps the user has typed but not set SHALL be used as soon as they change anything else in that exercise, such as completing the set. If it isn't valid, such as 0 reps or a weight below 0, nothing changes and the user is told what to type.
 
-### Requirement: Typed values aren't dropped
-
-A weight or reps the user has typed but not set SHALL be used as soon as they change anything else in that exercise, such as completing the set. If it isn't valid, that change doesn't happen and the user is told what to type.
-
-#### Scenario: Completing without setting a typed weight
+#### Scenario: Completing a set uses the typed weight
 
 - **WHEN** a set is at 135 lbs, and the user types 145 and completes it without setting it
-- **THEN** the set is logged at 145 lbs, and the later sets are at 145 lbs
+- **THEN** the set is logged at 145 lbs
 
-#### Scenario: Completing with a typed value that isn't valid
+#### Scenario: A typed value that isn't valid logs nothing
 
 - **WHEN** the user types a weight that isn't a number and completes the set
 - **THEN** nothing is logged, the typed text stays, and the user is told what to type
 
-### Requirement: Weight carries forward
+### Requirement: A new weight applies to the sets still to come
 
 Changing a set's weight SHALL also change every later set of that exercise still to do. Earlier sets and logged sets keep theirs.
 
@@ -113,51 +103,50 @@ Changing a set's weight SHALL also change every later set of that exercise still
 - **WHEN** three sets are at 135 lbs and the user lowers the second to 130
 - **THEN** the third is also at 130, and the first is still at 135
 
-### Requirement: Going over or under the plan
+### Requirement: The plan isn't a limit
 
-The plan SHALL NOT limit what can be logged: sets can be added, and planned sets can be left undone. An added set starts with the reps and weight of the last set still to do, or of the last one logged when none are left.
+The user SHALL be able to add sets and to leave planned sets undone. An added set starts with the reps and weight of the last set still to do, or of the last one logged when none are left.
 
-#### Scenario: An extra set
+#### Scenario: An extra set copies the one before it
 
 - **WHEN** all three planned sets are logged, the last at 8 reps and 135 lbs, and the user adds a set
 - **THEN** a fourth set is ready at 8 reps and 135 lbs, and completing it logs 4 of 3 sets
 
-### Requirement: Picking up an unfinished workout
+### Requirement: Closing the app loses nothing
 
-Every change to an unfinished workout SHALL be saved as it's made. Opening the workout tracker with one saved returns to it, at the first exercise that isn't done, instead of offering a day to pick.
+Every change to an unfinished workout SHALL be kept as it's made. Coming back to log a workout returns to the unfinished one, at the first exercise that isn't done, instead of offering a day to pick.
 
-#### Scenario: Closing the app mid-workout
+#### Scenario: Closing the app between sets
 
-- **WHEN** the user changes one set, logs another, closes the app, and opens the workout tracker again
-- **THEN** the workout is as they left it, including the change to the set not yet completed
+- **WHEN** the user logs one set, changes the next to 8 reps, closes the app and comes back
+- **THEN** the first set is logged and the next is still at 8 reps
 
-### Requirement: Finishing or discarding
+### Requirement: Finishing and discarding ask first
 
 Finishing or discarding a workout SHALL ask for confirmation first. Finishing saves the workout once, with only its logged sets, and shows what was saved. Discarding saves nothing.
 
-#### Scenario: Finishing early
+#### Scenario: Finishing early saves what was done
 
 - **WHEN** the user finishes with 2 of 5 planned sets logged and confirms
 - **THEN** the workout is saved with those 2 sets, and no workout is left unfinished
 
-#### Scenario: Finishing with nothing logged
+#### Scenario: With nothing logged, there's nothing to save
 
 - **WHEN** the user finishes with no sets logged
-- **THEN** they're told there's nothing to save and can discard it or keep going
+- **THEN** they're told there's nothing to save, and can discard the workout or keep going
 
-#### Scenario: Changing their mind
+### Requirement: Finished workouts don't change
 
-- **WHEN** the user is asked to confirm and chooses to keep going
-- **THEN** the workout carries on unchanged
+A finished workout SHALL keep what was planned, what was logged, and when it started and finished, whatever later happens to the program.
 
-### Requirement: Finished workouts are a record
-
-A finished workout SHALL keep what was planned, what was logged, and when it started and finished, whatever later happens to the program. Saved data that can't be read never stops the workout tracker from opening or loses the workouts that can be read.
-
-#### Scenario: The program changes afterwards
+#### Scenario: Changing the program leaves history alone
 
 - **WHEN** a workout is finished with Bench Press planned at 135 lbs, and the program is then changed to 185
 - **THEN** the finished workout still says 135
+
+### Requirement: Damaged data costs only itself
+
+Saved data that can't be read SHALL never stop the user from logging a workout, or lose the workouts that can be read.
 
 #### Scenario: One damaged workout
 
