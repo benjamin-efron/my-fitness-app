@@ -62,15 +62,6 @@ A set SHALL be logged only when the user completes it, and its reps and weight c
 - **WHEN** the user changes a set to 9 reps without completing it
 - **THEN** nothing is logged until they complete it, and then it's logged at 9 reps
 
-### Requirement: Any logged set can be taken back
-
-The user SHALL be able to take back any logged set, not only the last one. It becomes a set still to do, with the reps and weight it was logged at.
-
-#### Scenario: Taking back a set leaves the others logged
-
-- **WHEN** two sets are logged and the user takes back the first
-- **THEN** only the second is still logged, and the first is ready to do again with its reps and weight
-
 ### Requirement: Small changes take one tap
 
 Reps close to the plan SHALL be one tap away, and weight SHALL go up or down 5 lbs at a time. Other values can be typed, and a weight can be cleared. The keyboard appears only when the user asks to type.
@@ -96,12 +87,35 @@ A weight or reps the user has typed but not set SHALL be used as soon as they ch
 
 ### Requirement: A new weight applies to the sets still to come
 
-Changing a set's weight SHALL also change every later set of that exercise still to do. Earlier sets and logged sets keep theirs.
+Changing the weight of a set still to do SHALL also change every later set of that exercise still to do. Earlier sets and logged sets keep theirs.
 
 #### Scenario: Going lighter carries on to the later sets
 
 - **WHEN** three sets are at 135 lbs and the user lowers the second to 130
 - **THEN** the third is also at 130, and the first is still at 135
+
+### Requirement: Any logged set can be corrected
+
+The user SHALL be able to change the reps and weight of any logged set, or take it back so it's still to do. Correcting a set changes only that set.
+
+#### Scenario: Correcting a set leaves the others alone
+
+- **WHEN** two sets are logged at 9 reps and the user changes the first to 10
+- **THEN** the first is logged at 10 reps, and the second is still at 9
+
+#### Scenario: Taking back a set leaves the others logged
+
+- **WHEN** two sets are logged and the user takes back the first
+- **THEN** only the second is still logged, and the first is ready to do again with its reps and weight
+
+### Requirement: Sets keep their place
+
+An exercise's sets SHALL keep their number and order, whatever order they're completed, corrected or taken back in. A finished workout keeps the same order.
+
+#### Scenario: Doing sets out of order doesn't renumber them
+
+- **WHEN** the user completes set 3 at 8 reps and then set 1 at 10
+- **THEN** set 3 still shows 8 reps and set 1 shows 10, with set 2 still to do
 
 ### Requirement: The plan isn't a limit
 
@@ -112,6 +126,20 @@ The user SHALL be able to add sets and to leave planned sets undone. An added se
 - **WHEN** all three planned sets are logged, the last at 8 reps and 135 lbs, and the user adds a set
 - **THEN** a fourth set is ready at 8 reps and 135 lbs, and completing it logs 4 of 3 sets
 
+### Requirement: Finishing an exercise leads to the next one
+
+Completing the last set to do in an exercise SHALL lead straight to the next exercise that isn't done, in the day's order, coming back round to any that were skipped. Once every exercise is done, finishing the workout is the next step offered.
+
+#### Scenario: A skipped exercise comes back round
+
+- **WHEN** Squat was skipped, and the user completes the last set of the day's last exercise
+- **THEN** Squat is the exercise they're led to
+
+#### Scenario: An added set is done before moving on
+
+- **WHEN** the user adds a fourth set to Bench Press and completes the third
+- **THEN** they stay on Bench Press, with the fourth set ready
+
 ### Requirement: Closing the app loses nothing
 
 Every change to an unfinished workout SHALL be kept as it's made. Coming back to log a workout returns to the unfinished one, at the first exercise that isn't done, instead of offering a day to pick.
@@ -121,19 +149,28 @@ Every change to an unfinished workout SHALL be kept as it's made. Coming back to
 - **WHEN** the user logs one set, changes the next to 8 reps, closes the app and comes back
 - **THEN** the first set is logged and the next is still at 8 reps
 
-### Requirement: Finishing and discarding ask first
+### Requirement: Finishing saves straight away
 
-Finishing or discarding a workout SHALL ask for confirmation first. Finishing saves the workout once, with only its logged sets, and shows what was saved. Discarding saves nothing.
+Finishing a workout SHALL save it without asking, whether or not the plan is complete. It's saved once, with only its logged sets, and the user sees what was saved.
 
 #### Scenario: Finishing early saves what was done
 
-- **WHEN** the user finishes with 2 of 5 planned sets logged and confirms
+- **WHEN** the user finishes with 2 of 5 planned sets logged
 - **THEN** the workout is saved with those 2 sets, and no workout is left unfinished
 
 #### Scenario: With nothing logged, there's nothing to save
 
 - **WHEN** the user finishes with no sets logged
 - **THEN** they're told there's nothing to save, and can discard the workout or keep going
+
+### Requirement: Discarding asks first
+
+Discarding a workout SHALL ask for confirmation first, because its logged sets aren't saved.
+
+#### Scenario: Deciding not to discard loses nothing
+
+- **WHEN** the user has 2 sets logged, starts to discard the workout and then keeps going
+- **THEN** the workout carries on with both sets still logged
 
 ### Requirement: Finished workouts don't change
 

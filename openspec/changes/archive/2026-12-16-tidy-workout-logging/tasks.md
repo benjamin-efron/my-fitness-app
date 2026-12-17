@@ -25,4 +25,4 @@
 - [x] 4.1 Run `make check`, and go through the prototype's five tasks in the real app with `make prototype workout`
 - [x] 4.2 Have a new subagent review the diff without the reasoning, and fix what's real
 - [ ] 4.3 The user tries it on an iPhone
-- [ ] 4.4 After archiving, put the requirements in `workout-tracker` in the order the user meets them, since new ones land at the end. Verify that only the order changed
+- [x] 4.4 After archiving, put the requirements in `workout-tracker` in the order the user meets them, since new ones land at the end. Verify that only the order changed
