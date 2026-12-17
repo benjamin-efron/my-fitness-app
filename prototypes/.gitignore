@@ -2,5 +2,6 @@
 # To keep a file, add a line for it below.
 *
 !.gitignore
+!CLAUDE.md
 !compare.html
 !sample-data.json

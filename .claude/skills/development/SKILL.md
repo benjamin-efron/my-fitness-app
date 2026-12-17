@@ -26,11 +26,18 @@ Requirements are thin on purpose, because the user often learns what they want b
 
 **Reviewing with the user.** Go through "Ready for review" one item at a time. Point out the decisions they'd most want to check, especially ones that don't show on screen. Put what they settle into the specs, add any new work to the roadmap, and delete the item.
 
-If the user wants to build something together in the session, skip the roadmap and go straight to an OpenSpec change.
+## Working side by side
+
+Sometimes the user works through something with you in the session. Skip the roadmap then. They lead, and which of these they want, and when, is up to them:
+
+- **Talking it through.** They think out loud and change their mind. Say what you'd do and why, and explain design choices with concrete examples, since they don't think of themselves as a designer.
+- **Prototypes.** Rough HTML pages to compare ideas beside the real app. Read `prototypes/CLAUDE.md` before making any.
+- **Reviewing the plan.** They may read the map and specs closely before you build.
+- **Trying it themselves.** They may want to use it on their iPhone before it merges. Ask if they haven't said.
 
 ## Building
 
-Being asked to build something covers everything through merging. The OpenSpec skills stop between steps to ask or confirm. Keep going instead, unless the user is working through it with you.
+Being asked to build something covers everything through merging, unless the user is working through it with you. The OpenSpec skills stop between steps to ask or confirm. Keep going instead.
 
 - Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Work that doesn't change behavior doesn't need one. If `openspec` isn't installed, use `npx -y @fission-ai/openspec@2.4.1`.
 - Squash-merge into `main` yourself once the checks below are done. Unfinished features on `main` are fine for now.
@@ -39,23 +46,29 @@ Being asked to build something covers everything through merging. The OpenSpec s
 
 Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and don't fix, and keep what you confirmed apart from what you're guessing.
 
-## The map
+## The maps
 
-`design/map.d2` shows every screen in the app, what each one is for, and how the user gets between them. The user approves how the app is organized by looking at this map, because specs describe screens one at a time and don't show whether they make sense together. The app became confusing as features each added their own screens and links, and no one saw the whole.
+The maps in `design/` show the app's screens, what each one is for, and how the user gets between them. They're how the user sees and approves the way the app is organized. Specs describe screens one at a time, so they don't show whether the screens make sense together, and the app became confusing as features each added their own screens and links without anyone seeing the whole.
 
-**Before changing a screen or adding one,** read the map. Find the area it belongs to, what already leads there, and where the user goes next. Use an existing screen if one has that purpose. A new screen needs a purpose you can say in one short sentence, and one obvious place to live. If it needs links from several places, or you can't write the sentence, rethink it.
+**How they're organized.** `map.d2` is the whole app. An area with many screens of its own is a single box there, and has its own map: `program.d2` is inside Program. Each screen is on one map only. The app map still has an arrow for every way into an area, saying where it lands if that isn't the area's first screen. The notes at the top of `map.d2` say how to read the boxes and arrows.
 
-**When the app changes,** change the map in the same pull request, so it always shows the app as it is. Run `make d2-render` and look at `design/map.png`: crossing lines and screens with many ways in usually mean the app got harder to follow, not just the drawing. GitHub posts the map before and after on the pull request. Nothing checks that it matches the app, so compare it with the code yourself.
+**Every change starts from them,** even one that seems to have nothing to do with them. Adding a link, moving a button to another screen or changing where Back goes all change the map, and that should never be a side effect. Know where your change sits, what leads there and where the user goes next. If the map has to change, decide that first, then build it.
 
-- Keep it to screens and the taps between them. What happens on a screen belongs in its spec.
+**Fit the change to the map.** Use an existing screen if one has that purpose. A new screen needs a purpose you can say in one short sentence, and one obvious place to live. If it needs links from several places, or you can't write the sentence, rethink it.
+
+**Changing them is your job,** with or without the user there. Change the map in the same pull request as the app, so it always shows the app as it is, and say in the PR what changed and why. The exception is reorganizing: move an area, or change what the home screen leads to, only when the roadmap or the user asks. Linking a finished feature from home, as the roadmap says to, is fine.
+
+- Keep them to screens and the taps between them. What happens on a screen belongs in its spec.
 - Name screens and label arrows in the words the user sees.
 - Back, Save and Done should return to the screen that opened this one, and then they need no arrow. Where they don't, draw it with the `surprise` class. Don't add new ones.
-- Small additions that fit the map are yours to make. Moving an area, or changing what the home screen leads to, changes how the app is organized. Do it only when the roadmap or the user asks, and say so at the top of the PR. Linking a finished feature from home, as the roadmap says to, is fine.
+- Give an area its own map when its screens start to crowd the app map.
+- After a change, run `make d2-render` and look at the pictures. Crossing lines and screens with many ways in usually mean the app got harder to follow, not just the drawing.
+- Nothing checks that the maps match the app, so compare them with the code yourself.
 
 ## Before merging
 
 1. Run `make check` yourself, then wait for GitHub's checks to pass. It installs the project's packages, which is always fine.
-2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. If a screen was added or removed, or leads somewhere new, update the map.
+2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. Check that the maps still match the app, even if you didn't mean to change how screens connect.
 3. Have a new subagent review the diff without your reasoning. Fix what's real.
 
 Never weaken a test or a spec to get past a check.
