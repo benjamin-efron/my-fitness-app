@@ -10,26 +10,64 @@ Calibration (see `exercise-calibration`) saves typing but is never required.
 
 ### Requirement: The whole program is in one place
 
-The program SHALL be reachable from the home screen and show its muscle group bars, exact numbers for chosen muscle groups, its days, each exercise's weekly target, and its warmup with instructions. Changes are made from there: exercises and warmups in the weekly plan, days in the Day Plan. There is only one program.
+The user SHALL see and change the whole program in one place, reachable from the home screen: its exercises, warmup, muscle groups and days. It starts with the exercises, or with the days when that's what the user came to fix. There is only one program.
 
 #### Scenario: With no program, there is a way to start one
 
-- **WHEN** nothing has been saved
-- **THEN** the screen says so and leads to building one
+- **WHEN** nothing has been added to the program
+- **THEN** every muscle group shows as needing sets, and the user can add an exercise to any of them
+
+#### Scenario: Coming to split the week starts with the days
+
+- **WHEN** the user comes from another screen because the program isn't split into days
+- **THEN** the days are what they see first
 
 #### Scenario: Going back shows the change
 
-- **WHEN** the user changes the program and saves
-- **THEN** they're back on the overview, showing the saved program
+- **WHEN** the user changes part of the program and goes back
+- **THEN** they're back where they were, with the change showing
+
+### Requirement: Changes are kept as they're made
+
+Every change to the program SHALL be kept as soon as it's made. A weekly target is one change, made when the user saves it.
+
+#### Scenario: Closing the app loses nothing
+
+- **WHEN** the user adds Bench Press, puts 2 sets on Day 1 and closes the app
+- **THEN** Bench Press and its 2 sets on Day 1 are still there
+
+#### Scenario: Backing out of adding changes nothing
+
+- **WHEN** the user has added Bench Press, starts adding Squat and goes back
+- **THEN** Bench Press is still in the program and Squat isn't
+
+### Requirement: Removing something can be undone
+
+Removing an exercise or a day SHALL happen without asking. The user can undo it until they change the program again or move on. Undoing puts everything back as it was, including sets on days.
+
+#### Scenario: A removed exercise comes back whole
+
+- **WHEN** Bench Press is on two days, and the user removes it and then undoes that
+- **THEN** it's back in its place with its target, and on both days
+
+#### Scenario: Undo only covers the last change
+
+- **WHEN** the user removes an exercise and then changes something else
+- **THEN** undo is no longer offered
 
 ### Requirement: Any exercise can be added
 
-Any exercise SHALL be available to add, calibrated or not, with the same search and filters as the calibration list. The list can also be narrowed to calibrated exercises, which is off to begin with. Filters start fresh each time.
+The user SHALL be able to add any exercise, calibrated or not, with the same search and filters as the calibration list. They can also narrow it to calibrated exercises, which is off to begin with. Filters start fresh each time, and adding returns to where the user started.
 
 #### Scenario: Calibrating first isn't needed
 
 - **WHEN** the user picks an exercise that isn't calibrated
 - **THEN** they can set its weekly target and add it
+
+#### Scenario: Adding from a muscle group offers what works it
+
+- **WHEN** the user adds an exercise from calves
+- **THEN** the list starts with only exercises that work calves, the ones that work it directly first, and adding one returns to calves
 
 ### Requirement: An exercise is in the program only once
 
@@ -42,50 +80,45 @@ The program SHALL hold an exercise at most once. Exercises already in it are mar
 
 ### Requirement: A weekly target needs only a number of sets
 
-Each exercise SHALL have a number of sets per week, which must be above 0, and reps, weight in pounds and rest in seconds for each set. Reps and weight can be left blank. Rest left blank is 90 seconds.
+Each exercise SHALL have a number of sets per week, above 0, and the reps, weight in pounds and rest in seconds for each set. Reps and weight can be left blank. Rest left blank is 90 seconds.
 
 #### Scenario: 0 sets can't be saved
 
-- **WHEN** the user confirms an exercise without entering weekly sets
-- **THEN** it isn't added, and the form stays open
+- **WHEN** weekly sets are at 0
+- **THEN** the target can't be saved
 
 #### Scenario: Blank isn't the same as 0
 
-- **WHEN** the user confirms 4 weekly sets with no reps or weight
+- **WHEN** the user saves 4 weekly sets with no reps or weight
 - **THEN** the exercise is added with both shown as not set, rather than 0
 
 ### Requirement: Calibration fills in a new exercise's target
 
-When adding a calibrated exercise, reps SHALL start at the calibration's reps × 0.725, rounded to a whole number, and weight at the calibration's weight. That's the middle of the 70 to 75% of max reps that a working set should reach (source: `research/02-primitive-candidates.md`, beside this repo). Without a calibration both start blank. Weekly sets always start blank, and rest at 90 seconds.
+A new exercise SHALL start at 3 weekly sets and 90 seconds of rest. If it's calibrated, weight starts at the calibration's, and reps at the calibration's × 0.725, rounded to a whole number. That's the middle of the 70 to 75% of max reps that a working set should reach (source: `research/02-primitive-candidates.md`, beside this repo). Otherwise both start blank.
 
 #### Scenario: Reps and weight come from the calibration
 
 - **WHEN** the user adds an exercise calibrated at 12 reps and 135 lbs
-- **THEN** it starts at 9 reps, 135 lbs and 90 seconds of rest, with weekly sets to fill in
+- **THEN** it starts at 9 reps, 135 lbs, 90 seconds of rest and 3 weekly sets
 
 #### Scenario: Calibrating again doesn't change the program
 
 - **WHEN** an exercise in the program is calibrated again
 - **THEN** its target keeps the reps and weight it had
 
-### Requirement: Seeing the effect while typing
+### Requirement: Setting a target shows what it does
 
-While the user enters an exercise's weekly sets, the muscle group bars SHALL stay in view and preview the result with every change. For an exercise already in the program, the new number is previewed in place of the old one. Tapping the bars shows details for the program without the unconfirmed number.
+While the user sets an exercise's weekly sets, each muscle group it works SHALL be shown by name, with its bar previewing the result and the tier it would move from and to.
 
-#### Scenario: Adding an exercise
+#### Scenario: Only the groups it works are shown
 
-- **WHEN** the user types 4 weekly sets for an exercise that works chest and triceps
-- **THEN** the chest and triceps bars preview the added sets, and no other bar does
+- **WHEN** calves have no sets, and the user sets 4 weekly sets for an exercise that works only calves
+- **THEN** only calves are shown, going from no tier to tier 2
 
-#### Scenario: Cancelling
+#### Scenario: A new number replaces the old one
 
-- **WHEN** the user cancels
-- **THEN** the preview is gone and the bars are as they were
-
-#### Scenario: Checking details partway
-
-- **WHEN** Bench Press is at 6 weekly sets, and the user types 2 and opens the details
-- **THEN** the details still show 6, and closing them returns to the form with 2 typed in
+- **WHEN** Bench Press is at 6 weekly sets and the user lowers it to 4
+- **THEN** chest previews 4 sets from Bench Press, not 10
 
 ### Requirement: The keyboard never traps the user
 
@@ -107,67 +140,67 @@ The user SHALL be able to change any part of an exercise's weekly target. The ex
 
 ### Requirement: Removing an exercise takes it off every day
 
-The user SHALL be able to remove an exercise from the program. Saving then also takes it off every day.
+The user SHALL be able to remove an exercise from the program, which also takes it off every day.
 
 #### Scenario: Only that exercise goes
 
-- **WHEN** Bench Press is on Day 1 and Day 2 with Squat also on Day 1, and the user removes Bench Press and saves
+- **WHEN** Bench Press is on Day 1 and Day 2 with Squat also on Day 1, and the user removes Bench Press
 - **THEN** Day 1 has only Squat, and Day 2 is still there with nothing on it
 
-### Requirement: Choosing warmups
+### Requirement: The program has one warmup
 
-The program SHALL have one warmup, made of any number of these: bodyweight squats, band pull-aparts, arm circles, hip circles or leg swings, cat-cow, and shoulder pass-throughs (source: `research/14-warmup.md`, beside this repo). Each comes with fixed instructions. They're chosen on a page of their own, and the weekly plan lists only the chosen ones, so it's plain which are in the program. Warmups have no weekly sets and don't count toward muscle groups.
+The program SHALL have one warmup, made of any number of these: bodyweight squats, band pull-aparts, arm circles, hip circles or leg swings, cat-cow, and shoulder pass-throughs (source: `research/14-warmup.md`, beside this repo). Each comes with fixed instructions. Warmups have no weekly sets and don't count toward muscle groups.
 
-#### Scenario: Choosing while other changes are unsaved
+#### Scenario: Only chosen warmups show
 
-- **WHEN** the user adds Bench Press, then chooses cat-cow as a warmup before saving
-- **THEN** Bench Press is still there, and saving keeps both
+- **WHEN** the user chooses cat-cow and nothing else
+- **THEN** the program's warmup shows only cat-cow
 
-### Requirement: Nothing is kept until saved
+### Requirement: Muscle groups that need sets come first
 
-Changes to the weekly plan and the Day Plan SHALL be kept only when the user saves. Leaving without saving drops them without asking. Saving is always allowed, even with no exercises.
+The program SHALL list all 12 muscle groups with their tier, bar, and direct and indirect sets, starting with the groups that have no tier yet. For each group, the user can see how many more sets reach the next tier and which exercises work it, and can add another.
 
-#### Scenario: Leaving without saving
+#### Scenario: A group with no sets is near the top
 
-- **WHEN** the user adds an exercise and goes back without saving
-- **THEN** the program is as it was before
+- **WHEN** chest is at tier 3 and nothing in the program works calves
+- **THEN** calves are listed before chest, as having no sets
 
-#### Scenario: An empty program
+#### Scenario: Each group shows where its sets come from
 
-- **WHEN** the user removes every exercise and saves
-- **THEN** the program is saved with no exercises
+- **WHEN** chest gets 6 direct sets from Bench Press and 4 indirect sets from Pull-Up
+- **THEN** chest shows both exercises with their sets, with Pull-Up as indirect, and the user can change either one's target
 
-### Requirement: Splitting the week into days
+### Requirement: Sets are placed on days by hand
 
-The user SHALL place each exercise's sets on days by hand, one set at a time. Days are numbered, not days of the week, and uneven splits are fine. A program with no sets on any day starts with 3 empty days. A day keeps its exercises in the order they were placed. Only a program with exercises can be split.
+The user SHALL place each exercise's sets on days, one set at a time, once the program has exercises. Days are numbered, not days of the week, and there are 3 empty ones to start with. A day keeps its exercises in the order they were placed.
 
-#### Scenario: Placing sets
+#### Scenario: Uneven splits are fine
 
-- **WHEN** the user puts 2 sets of Bench Press on Day 1 and 1 on Day 2, and saves
+- **WHEN** the user puts 2 sets of Bench Press on Day 1 and 1 on Day 2
 - **THEN** the program has those sets on those days
 
-#### Scenario: Saving without placing anything
+#### Scenario: Looking at the days doesn't split the week
 
-- **WHEN** the user opens the Day Plan of a program never split and saves
+- **WHEN** the user looks at the days of a program never split and places nothing
 - **THEN** the program still counts as not split into days
 
 ### Requirement: A program has 1 to 7 days
 
-A program SHALL have from 1 to 7 days. Removing a day takes its sets with it, and later days move up a number. Removing a day with sets asks first.
+The user SHALL be able to add and remove days, keeping from 1 to 7. Removing a day takes its sets with it.
 
 #### Scenario: Later days move up a number
 
-- **WHEN** Squat has 2 sets on each of three days, and the user removes Day 2 and confirms
+- **WHEN** Squat has 2 sets on each of three days, and the user removes Day 2
 - **THEN** Day 3 becomes Day 2, and Squat has 4 sets placed
 
 ### Requirement: Days don't have to add up to the target
 
-The Day Plan SHALL show how many of each exercise's weekly sets are placed, and how many are left or over. One tap changes the weekly target to match the sets placed, once there are any. A mismatch never blocks saving. The overview lists the exercises that don't add up once the program is split.
+The program SHALL show how many of each exercise's weekly sets are on days, and how many are left or over, without ever blocking a mismatch. Once the program is split, the exercises that don't add up stand out among the others.
 
 #### Scenario: Sets still to place are counted
 
 - **WHEN** Bench Press has 6 weekly sets and 3 are placed
-- **THEN** it shows 3 of 6 placed and 3 left, and can still be saved
+- **THEN** it shows 3 of 6 placed and 3 left
 
 #### Scenario: The target can follow the days
 
@@ -176,7 +209,7 @@ The Day Plan SHALL show how many of each exercise's weekly sets are placed, and 
 
 ### Requirement: Each day shows how much work it is
 
-Each day SHALL show its total sets and estimated time, on the overview and in the Day Plan. The Day Plan also shows the day's direct and indirect sets for each muscle group, and how mentally demanding it is: how many of its exercises have each calibration effort rating, and how many aren't calibrated.
+Each day SHALL show its total sets, its estimated time, and its direct and indirect sets for each muscle group. It also shows how mentally demanding it is: how many of its exercises have each calibration effort rating, and how many aren't calibrated.
 
 #### Scenario: Direct, indirect and uncalibrated are told apart
 
@@ -185,7 +218,7 @@ Each day SHALL show its total sets and estimated time, on the overview and in th
 
 ### Requirement: A day's time covers lifting and rest
 
-A day's time SHALL be every set's lifting time plus its rest, without the warmup, to the nearest 5 minutes and at least 5. Lifting time is the planned reps at the pace of the exercise's calibration set. Without an exact calibration time, the pace comes from its rough time or is a typical one. Without planned reps, 10 are assumed. Either way, the Day Plan names the exercise as a rough guess.
+A day's estimated time SHALL add up the lifting and rest of every set, without the warmup, to the nearest 5 minutes and at least 5. Lifting time is the planned reps, or 10 if there are none, at the pace of the exercise's calibration. If the calibration has only a rough time, that sets the pace, and with no calibration a typical pace is used. The user is told which exercises make the time a rough guess: any without an exact calibration time or planned reps.
 
 #### Scenario: An exact calibration sets the pace
 
@@ -195,4 +228,4 @@ A day's time SHALL be every set's lifting time plus its rest, without the warmup
 #### Scenario: Without a calibration, it's a rough guess
 
 - **WHEN** Squat isn't calibrated
-- **THEN** its sets still count toward the day's time, and the Day Plan says that time is a rough guess for Squat
+- **THEN** its sets still count toward the day's time, and the user is told that time is a rough guess for Squat
