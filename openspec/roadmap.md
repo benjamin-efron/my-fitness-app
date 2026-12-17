@@ -83,13 +83,12 @@ The user wants to be there for these. Don't start one unless they ask.
 
 ### Tidy each area
 
-Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program and Workout are done. Next, in order:
+Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym and Debug tools are done. Next, in order:
 
-1. My Gym, along with the Debug tools spec
-2. History
-3. Calibration
-4. This week
-5. Home, last
+1. History
+2. Calibration
+3. This week
+4. Home, last
 
 ### Styling and ergonomics
 

@@ -6,67 +6,72 @@ Records what equipment the user has, so that exercise lists offer only what can 
 
 ## Requirements
 
-### Requirement: Choosing equipment
+### Requirement: A gym can have any equipment the exercises use
 
-My Gym SHALL be reachable from the home screen and list every kind of equipment the app's exercises use, to tick one by one or all at once. Bodyweight and no equipment aren't in the list to tick, because every gym has them, and the screen says they're included.
+The user SHALL be able to tick any kind of equipment the app's exercises use, one by one or all at once.
 
-#### Scenario: Coming back to a saved gym
+#### Scenario: Every gym has bodyweight and no equipment
 
-- **WHEN** a gym with dumbbell and machine is saved and the user opens My Gym
-- **THEN** only dumbbell and machine are ticked
+- **WHEN** the user sets up a gym
+- **THEN** bodyweight and no equipment aren't there to tick, and the app says they're always included
 
-### Requirement: Saving the gym
+### Requirement: The gym changes only when it's saved
 
-Ticks SHALL count only once the user saves. There is one gym, and saving replaces it. A gym with nothing ticked can be saved, and means only exercises that need no equipment.
+Ticks SHALL count only once the user saves. There is one gym, and saving replaces it.
 
-#### Scenario: Leaving without saving
+#### Scenario: Leaving without saving changes nothing
 
 - **WHEN** the user ticks dumbbell and leaves without saving
 - **THEN** the gym is as it was before
 
-#### Scenario: Nothing ticked
+#### Scenario: A saved gym is kept for next time
+
+- **WHEN** a gym with dumbbell and machine is saved and the user opens My Gym
+- **THEN** only dumbbell and machine are ticked
+
+#### Scenario: A gym with nothing ticked allows only exercises that need no equipment
 
 - **WHEN** the user saves with nothing ticked
 - **THEN** exercise lists offer only bodyweight and no-equipment exercises
 
-### Requirement: What each piece of equipment is
+### Requirement: Every kind of equipment is explained
 
-Every kind of equipment SHALL have a short description of what it is, opened and closed with a "?" beside it or a long press. Opening one never ticks anything, and several can be open at once.
+Every kind of equipment SHALL have a short description of what it is.
 
-#### Scenario: Looking up a name
+#### Scenario: Reading about equipment doesn't tick it
 
-- **WHEN** the user long presses smith machine
-- **THEN** its description shows, and it isn't ticked
+- **WHEN** the user opens the description of smith machine
+- **THEN** it says what a smith machine is, and smith machine isn't ticked
 
-### Requirement: My gym only
+### Requirement: Exercise lists can show only what the gym can do
 
-With a gym saved, the calibration list (see `exercise-calibration`) and the list for adding to the program (see `program-builder`) SHALL offer "My gym only", on each time the list is opened. It leaves out exercises that need anything the gym doesn't have, and works together with the other filters. With no gym saved, it isn't offered and nothing is left out.
+With a gym saved, the calibration list (see `exercise-calibration`) and the list for adding to the program (see `program-builder`) SHALL offer "My gym only", on each time the list is opened. With no gym saved, it isn't offered and nothing is left out.
 
-#### Scenario: A gym with some equipment
+#### Scenario: An exercise is left out if the gym lacks anything it needs
 
 - **WHEN** the gym has a kettlebell and a cable machine, and the user opens the calibration list
-- **THEN** kettlebell, cable and bodyweight exercises are listed, and barbell ones aren't
+- **THEN** kettlebell, cable and bodyweight exercises are listed, and any that need a barbell aren't
 
-#### Scenario: Seeing everything
+#### Scenario: Showing every exercise lasts until the list is closed
 
 - **WHEN** the user turns "My gym only" off, leaves the list, and opens it again
 - **THEN** every exercise was listed while it was off, and it's on again
 
-#### Scenario: Filtering by equipment the gym lacks
+#### Scenario: Other filters still apply
 
 - **WHEN** the gym has no barbell and the user filters the list by barbell
 - **THEN** no exercises are listed until "My gym only" is turned off
 
-### Requirement: The gym only narrows lists
+### Requirement: The gym never changes plans or records
 
 The gym SHALL NOT change the program, its days, workouts or calibrations, even where they use equipment it doesn't have.
 
-#### Scenario: A program exercise the gym can't do
+#### Scenario: The program keeps exercises the gym can't do
 
 - **WHEN** Bench Press is in the program and a gym with no barbell is saved
 - **THEN** Bench Press stays in the program
 
-#### Scenario: A calibration the gym can't do
+#### Scenario: Calibrations the gym can't do still count
 
 - **WHEN** a calibrated barbell exercise is left out of the calibration list by "My gym only"
 - **THEN** it still counts toward muscle group coverage
