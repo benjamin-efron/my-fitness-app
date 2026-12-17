@@ -43,15 +43,14 @@ function computeProposedExtension(tier: MuscleGroupTier, proposedDelta: Proposed
 
 type Props = {
   tier: MuscleGroupTier;
-  /** Distinguishes call sites' testIDs (e.g. `tier` vs `detail`) — see `MuscleGroupTierSummary`/`MuscleGroupTierDetail`. */
+  /** Distinguishes call sites' testIDs (e.g. `tier` vs `effect`). */
   testIDPrefix: string;
   /** Additional hypothetical sets not yet confirmed (`spec.md` section 3, "Proposal overlay") — renders as a dashed/hatched extension on top of the solid fill. */
   proposedDelta?: ProposedDelta;
 };
 
 /**
- * The track/fill bar shared by `MuscleGroupTierSummary` and
- * `MuscleGroupTierDetail` (`spec.md` section 3) — fill width is
+ * The track/fill bar every muscle group view draws — fill width is
  * `tier.fillFraction`, fill color marks `tier.currentTier` via
  * `tierColors`. Track uses `flexDirection: 'row'` so an optional
  * `proposedDelta` renders as a second, hatched segment immediately

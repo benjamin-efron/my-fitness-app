@@ -78,3 +78,41 @@ export function drillInRows(pool: WeeklySets[], exerciseDb: Exercise[]): DrillIn
     }))
     .sort(missingAndLowFirst);
 }
+
+/**
+ * Rounds to two decimals. Part sets come from discounted indirect sets and
+ * from decimal weekly sets, whose sums can pick up floating-point tails.
+ */
+export function roundSets(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** "1 effective set", "2.5 effective sets": the word follows the number as shown. */
+function countOf(value: number, noun: string): string {
+  const shown = roundSets(value);
+  return `${shown} ${noun}${shown === 1 ? '' : 's'}`;
+}
+
+/** "8 effective sets · 6 direct + 4 indirect", or just the effective sets when none are indirect. */
+export function effectiveLine(row: DrillInRow): string {
+  const effective = countOf(row.effectiveSets, 'effective set');
+  return row.indirect > 0 ? `${effective} · ${roundSets(row.direct)} direct + ${roundSets(row.indirect)} indirect` : effective;
+}
+
+/** "4 more effective sets to reach tier 5", or that it's at the top tier. */
+export function nextTierLine(row: DrillInRow): string {
+  if (row.setsToNextTier !== null) {
+    return `${countOf(row.setsToNextTier, 'more effective set')} to reach tier ${row.currentTier + 1}`;
+  }
+  return 'Top tier';
+}
+
+/** "6 direct + 4 indirect sets", leaving out whichever there are none of, or "No sets yet". */
+export function setsLine({ direct, indirect }: Pick<MuscleGroupTier, 'direct' | 'indirect'>): string {
+  if (direct === 0 && indirect === 0) {
+    return 'No sets yet';
+  }
+  const parts = [direct > 0 && `${roundSets(direct)} direct`, indirect > 0 && `${roundSets(indirect)} indirect`].filter(Boolean);
+  const last = roundSets(indirect > 0 ? indirect : direct);
+  return `${parts.join(' + ')} ${last === 1 ? 'set' : 'sets'}`;
+}

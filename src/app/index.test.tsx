@@ -117,7 +117,7 @@ describe('Index', () => {
       expect(await screen.findByText("This week's days are done")).toBeOnTheScreen();
     });
 
-    it('leads to the Program Builder when there is no program', async () => {
+    it('leads to Program when there is no program', async () => {
       await render(<Index />);
 
       expect(await screen.findByText('No program yet')).toBeOnTheScreen();
@@ -125,13 +125,13 @@ describe('Index', () => {
       expect(mockPush).toHaveBeenCalledWith('/program');
     });
 
-    it("leads to the Day Plan when the program isn't split into days", async () => {
+    it("leads to the program's days when the program isn't split into days", async () => {
       await AsyncStorage.setItem('program', JSON.stringify({ ...program, days: [] }));
       await render(<Index />);
 
       expect(await screen.findByText("Your program isn't split into days yet")).toBeOnTheScreen();
       await fireEvent.press(screen.getByRole('button', { name: /split into days/ }));
-      expect(mockPush).toHaveBeenCalledWith('/program/days');
+      expect(mockPush).toHaveBeenCalledWith('/program?tab=days');
     });
 
     it('shows the light week in use', async () => {
@@ -210,7 +210,7 @@ describe('Index', () => {
     expect(mockPush).toHaveBeenCalledWith('/workout');
   });
 
-  it('lists History right below Start workout, then This week, above calibration, the program builder and My Gym, with Debug tools last', async () => {
+  it('lists History right below Start workout, then This week, above calibration, the program and My Gym, with Debug tools last', async () => {
     await render(<Index />);
 
     expect(screen.getAllByRole('link').map((link) => link.props.children)).toEqual([
@@ -218,7 +218,7 @@ describe('Index', () => {
       'History',
       'This week',
       'Start Exercise Calibration',
-      'Program Builder',
+      'Program',
       'My Gym',
       'Debug tools',
     ]);
@@ -262,10 +262,10 @@ describe('Index', () => {
     expect(screen.getByText('Start Exercise Calibration')).toBeOnTheScreen();
   });
 
-  it('renders a link to the program builder', async () => {
+  it('renders a link to the program', async () => {
     await render(<Index />);
 
-    expect(screen.getByText('Program Builder')).toBeOnTheScreen();
+    expect(screen.getByText('Program')).toBeOnTheScreen();
   });
 
   it('navigates to /calibrate when the calibration link is pressed', async () => {
@@ -276,10 +276,10 @@ describe('Index', () => {
     expect(mockPush).toHaveBeenCalledWith('/calibrate');
   });
 
-  it('navigates to /program when the program builder link is pressed', async () => {
+  it('navigates to /program when the program link is pressed', async () => {
     await render(<Index />);
 
-    await fireEvent.press(screen.getByText('Program Builder'));
+    await fireEvent.press(screen.getByText('Program'));
 
     expect(mockPush).toHaveBeenCalledWith('/program');
   });

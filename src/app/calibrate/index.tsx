@@ -20,7 +20,7 @@ import type { MuscleGroup } from '@/muscleGroupTiers';
  * Owns "what to render": loading the exercise data, the default
  * sort, resolving calibration status, and narrowing/re-sorting the
  * list via the shared search and filters (`ExerciseFilterControls`,
- * also used by the Program Builder picker) plus this screen's own
+ * also used by the program's exercise picker) plus this screen's own
  * hide-calibrated toggle. Above the controls, `CalibrationCoverage`
  * summarizes which muscle groups the calibrated exercises cover, and a
  * group picked in its sheet becomes the list's only muscle group filter.

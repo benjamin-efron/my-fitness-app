@@ -79,6 +79,15 @@ export function reconcile(days: ProgramDay[], target: ProgramExerciseTarget): Re
   return { placed, weekly: target.weeklySets, difference: placed - target.weeklySets };
 }
 
+/** "3 of 6 weekly sets placed · 3 left to place", with the last part only when they don't add up. */
+export function placementLine({ placed, weekly, difference }: Reconciliation): string {
+  const line = `${placed} of ${weekly} weekly sets placed`;
+  if (difference === 0) {
+    return line;
+  }
+  return difference < 0 ? `${line} · ${-difference} left to place` : `${line} · ${difference} over`;
+}
+
 /** Weekly targets whose sets across days don't add up to the target. */
 export function mismatchedTargets(days: ProgramDay[], targets: ProgramExerciseTarget[]): ProgramExerciseTarget[] {
   return targets.filter((target) => reconcile(days, target).difference !== 0);
@@ -136,7 +145,7 @@ export function secondsPerSet(
 }
 
 /**
- * Everything the Day Plan shows about one day: total sets, sets per
+ * Everything the Days tab shows about one day: total sets, sets per
  * muscle group, estimated time, and how many of its exercises sit at
  * each calibration effort. Entries whose exercise or target can't be
  * found are skipped, as the tier calculation does.

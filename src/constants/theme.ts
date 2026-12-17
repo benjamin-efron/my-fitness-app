@@ -10,8 +10,8 @@
  * colors in `StyleSheet.create`.
  *
  * It covers only what Exercise Calibration's list screen
- * (`openspec/specs/exercise-calibration/spec.md`) and Program
- * Builder's muscle-group tier visualization
+ * (`openspec/specs/exercise-calibration/spec.md`) and
+ * Program's muscle group tiers
  * (`openspec/specs/muscle-group-tiers/spec.md`)
  * need: the primary/secondary muscle highlight distinction, equipment
  * text, the calibrated badge, filter chip selection state, card/page
@@ -25,7 +25,7 @@ export const colors = {
   cardBackground: '#FFFFFF',
   text: '#1C1C1E',
   textMuted: '#6B6B70',
-  /** Text that needs attention but isn't an error, such as Day Plan sets that don't add up. */
+  /** Text that needs attention but isn't an error, such as sets on days that don't add up. */
   warning: '#B54708',
   primaryMuscle: {
     background: '#FFE1D6',

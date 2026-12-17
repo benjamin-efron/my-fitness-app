@@ -2,7 +2,7 @@ import type { Exercise } from './exercises';
 
 /**
  * The search and filter state shared by the `/calibrate` list and the
- * Program Builder exercise picker. It lives in screen state only and is
+ * program's exercise picker. It lives in screen state only and is
  * never saved.
  */
 export type ExerciseFilters = {

@@ -43,7 +43,7 @@ export type MuscleGroupTier = {
   fillFraction: number;
 };
 
-/** Additional weekly sets a muscle group would gain if an in-progress, not-yet-confirmed Weekly Plan edit were saved — same units as `MuscleGroupTier.direct`/`.indirect` (`spec.md` section 3, "Proposal overlay"). */
+/** Additional weekly sets a muscle group would gain if a target being set were saved — same units as `MuscleGroupTier.direct`/`.indirect` (`spec.md` section 3, "Proposal overlay"). */
 export type ProposedDelta = {
   direct: number;
   indirect: number;
@@ -141,7 +141,7 @@ function isMuscleGroup(value: string): value is MuscleGroup {
 
 /**
  * Per-group direct/indirect delta one exercise at a hypothetical
- * `weeklySets` would add — the live preview while a Weekly Plan target
+ * `weeklySets` would add — the live preview while a weekly target
  * is being entered/adjusted, before Confirm (`spec.md` section 2a
  * steps 2-3). Deliberately narrower than `computeMuscleGroupTiers`:
  * it's this one exercise's own primary/secondary contribution, not a

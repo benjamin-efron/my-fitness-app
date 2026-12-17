@@ -6,7 +6,7 @@ const PROGRAM_KEY = 'program';
 
 export type ProgramExerciseTarget = {
   exerciseId: string;
-  weeklySets: number; // total target sets/week, set in Weekly Plan
+  weeklySets: number; // total target sets/week, the weekly target
   reps: number | null; // pre-filled from calibration if calibrated, else null until filled in
   weight: number | null; // lbs, pre-filled from calibration if calibrated, else null
   restSeconds: number; // pre-filled to 90, user-editable
@@ -18,14 +18,14 @@ export type ProgramDayExercise = {
   sets: number; // more than 0; an exercise not on a day has no entry
 };
 
-/** One day of the Day Plan: "Day 1", "Day 2" and so on, by position. Not a day of the week. */
+/** One of the program's days: "Day 1", "Day 2" and so on, by position. Not a day of the week. */
 export type ProgramDay = {
   exercises: ProgramDayExercise[]; // in the order placed, one entry per exercise
 };
 
 export type Program = {
-  exercises: ProgramExerciseTarget[]; // Weekly Plan's pool, one entry per exercise in the program
-  days: ProgramDay[]; // Day Plan, in order; empty until the program is first split into days
+  exercises: ProgramExerciseTarget[]; // one entry per exercise in the program
+  days: ProgramDay[]; // in order; empty until the program is first split into days
   warmupExerciseIds: string[]; // ids into the warmup exercise list
   updatedAt: string; // ISO 8601, set on every save
 };
@@ -54,7 +54,7 @@ export async function saveProgram(program: Program): Promise<void> {
  * save the same exercise twice, so any repeat of an `exerciseId` is
  * dropped here, keeping the first, before anything renders it.
  *
- * Programs saved before the Day Plan have no `days`, so they read as
+ * Programs saved before there were days have no `days`, so they read as
  * not yet split. Days past the seventh are dropped, and so are day
  * entries that don't fit (not a whole number of sets above 0, an exercise that isn't in the weekly targets, or the same
  * exercise twice on one day) are dropped rather than crashing a screen.

@@ -37,6 +37,7 @@ src/
   components/    # Shared UI components
   hooks/         # Custom hooks
   constants/     # Theme, colors, etc.
+  testing/       # Helpers for tests that go through several screens
 e2e/             # The screens to take pictures of, and sample data for them
 design/          # Maps of the app, in D2
 prototypes/      # Throwaway HTML sketches of ideas. Git ignores them

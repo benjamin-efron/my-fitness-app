@@ -13,14 +13,9 @@ type Props = {
 };
 
 /**
- * The warmup menu from the program builder spec's "Warmup routine
- * selection": the fixed six-exercise menu (`data/warmupExercises.json`),
- * rendered as on/off toggles with each exercise's name and its static
- * `instructions` copy. There's no sets/reps/weight/rest entry, since a
- * warmup exercise's prescription never varies. Shown on the editor's
- * warmups page. The selection is controlled by the parent, which folds it
- * into the saved program's `warmupExerciseIds`; this component never
- * persists anything.
+ * The fixed warmup menu (`data/warmupExercises.json`), each with its
+ * instructions and a switch. There are no sets or reps to fill in, since a
+ * warmup is always done the same way. The parent keeps the selection.
  */
 export function WarmupSelector({ selectedIds, onSelectionChange }: Props) {
   const [warmupExercises] = useState<WarmupExercise[]>(() => loadWarmupExercises());

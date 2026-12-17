@@ -26,7 +26,7 @@ type Props = {
  * the sheet's open state kept here so a screen only has to drop this in.
  *
  * The bars and the drill-in take separate inputs because a screen may draw
- * more on the bars than the program holds: the Weekly Plan editor previews
+ * more on the bars than the drill-in describes: This week previews
  * an unconfirmed weekly target on the bars, while its drill-in shows only
  * what's confirmed.
  */

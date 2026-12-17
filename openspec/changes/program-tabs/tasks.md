@@ -23,7 +23,7 @@
 ## 4. Checking it together
 
 - [ ] 4.1 Compare every link in the code with `design/map.d2` and `design/program.d2`, and add each screen's file to the Program map
-- [ ] 4.2 Run `make check`, and go through the prototype's four tasks in the real app with `make prototype`
+- [x] 4.2 Run `make check`, and go through the prototype's four tasks in the real app with `make prototype`
 - [ ] 4.3 Have a new subagent review the diff without the reasoning, and fix what's real
 - [ ] 4.4 The user tries it in the browser and on an iPhone
 - [ ] 4.5 After archiving, put the requirements in `program-builder` in the order the user meets them, since new ones land at the end. Verify that only the order changed

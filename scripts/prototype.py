@@ -72,7 +72,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return super().translate_path(path[len(prefix) - 1:])
         self.directory = str(ROOT / "dist")
         file = Path(super().translate_path(path))
-        # The app's pages are files like program/days.html, opened as /program/days.
+        # The app's pages are files like program/pick.html, opened as /program/pick.
         for page in (file, file.with_name(f"{file.name}.html"), file / "index.html"):
             if page.is_file():
                 return str(page)

@@ -20,7 +20,7 @@ export type WeekAdjustment = {
   /** This week's Monday as a local calendar date, `YYYY-MM-DD` (see `weekStartOf`). */
   weekStart: string;
   kind: WeekKind;
-  /** The days to pick from this week, in the Day Plan's shape. */
+  /** The days to pick from this week, in the shape of the program's days. */
   days: ProgramDay[];
   /** A light week's chosen number of sessions. */
   sessions?: number;

@@ -23,7 +23,7 @@ export const DATA_KINDS: readonly DataKindInfo[] = [
   { kind: 'workouts', label: 'Workout history', what: 'every finished workout' },
   { kind: 'week', label: 'This week', what: "this week's light or big week" },
   { kind: 'calibration', label: 'Calibration', what: 'every calibration' },
-  { kind: 'program', label: 'Program', what: 'the program, with its Day Plan and warmups' },
+  { kind: 'program', label: 'Program', what: 'the program, with its days and warmups' },
   { kind: 'gym', label: 'My Gym', what: 'the saved gym' },
 ];
 

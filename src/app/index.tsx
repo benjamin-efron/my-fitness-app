@@ -22,7 +22,7 @@ async function orElse<T>(load: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-type Card = { title: string; lines: string[]; total?: string; href: '/workout' | '/program' | '/program/days' };
+type Card = { title: string; lines: string[]; total?: string; href: '/workout' | '/program' | '/program?tab=days' };
 
 function cardFor(next: WhatsNext): Card {
   switch (next.kind) {
@@ -45,9 +45,9 @@ function cardFor(next: WhatsNext): Card {
         href: '/workout',
       };
     case 'no-program':
-      return { title: 'No program yet', lines: ['Build one in the Program Builder.'], href: '/program' };
+      return { title: 'No program yet', lines: ['Build one in Program.'], href: '/program' };
     case 'not-split':
-      return { title: "Your program isn't split into days yet", lines: ['Split it into days to start a workout.'], href: '/program/days' };
+      return { title: "Your program isn't split into days yet", lines: ['Split it into days to start a workout.'], href: '/program?tab=days' };
   }
 }
 
@@ -59,7 +59,7 @@ function cardFor(next: WhatsNext): Card {
  * week moves it on.
  *
  * Below it are links into the Workout Tracker, History, This week, Exercise
- * Calibration, Program Builder, My Gym and the debug tools.
+ * Calibration, Program, My Gym and the debug tools.
  * "Start workout" comes first because it's the one used most; it also
  * resumes an unfinished workout, since `/workout` opens straight into one
  * when it's saved. History comes next, for checking how the week is going,
@@ -140,7 +140,7 @@ export default function Index() {
           Start Exercise Calibration
         </Link>
         <Link href="/program" style={styles.link}>
-          Program Builder
+          Program
         </Link>
         <Link href="/gym" style={styles.link}>
           My Gym

@@ -1,345 +1,400 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
-import ProgramOverview from './index';
-import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
+import { address, goBack, openProgram, program, savedProgram, target } from '@/testing/program';
 
-const mockGetProgram = jest.fn<Promise<Program | null>, []>();
-const mockPush = jest.fn();
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+jest.mock('@/data/exercises', () => ({
+  loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
+}));
 
-// Captures the overview's latest `useFocusEffect` callback so a test can
-// simulate coming back to the still-mounted overview (for example after
-// Save in the editor) without remounting it. Same approach as
-// `src/app/calibrate/index.test.tsx`.
-let mockRunFocusEffect: () => void = () => {};
+async function press(name: string | RegExp, times = 1) {
+  for (let i = 0; i < times; i += 1) {
+    await fireEvent.press(screen.getByRole('button', { name }));
+  }
+}
 
-jest.mock('expo-router', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- inline require keeps this factory self-contained per Jest's module-mocking convention
-  const ReactActual = require('react');
-  return {
-    router: { push: (...args: unknown[]) => mockPush(...args) },
-    useFocusEffect: (effect: () => void | (() => void)) => {
-      mockRunFocusEffect = () => {
-        effect();
-      };
-      // Fires once for the initial focus on mount, like the real hook.
-      ReactActual.useEffect(() => {
-        effect();
-      }, []);
-    },
-  };
+function onDays(...days: Record<string, number>[]) {
+  return days.map((day) => ({ exercises: Object.entries(day).map(([exerciseId, sets]) => ({ exerciseId, sets })) }));
+}
+
+const bench6 = target('bench-press', { weeklySets: 6 });
+const squat4 = target('squat', { weeklySets: 4 });
+
+beforeEach(() => AsyncStorage.clear());
+
+describe('Program (/program)', () => {
+  it('opens on the muscle groups', async () => {
+    await openProgram(['/program']);
+
+    expect(screen.getByRole('button', { name: 'Muscle groups' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Days' })).not.toBeSelected();
+  });
+
+  it('opens on the days when the link says so', async () => {
+    await openProgram(['/program?tab=days'], { program: program([squat4]) });
+
+    expect(screen.getByRole('button', { name: 'Days' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Day 1' })).toBeOnTheScreen();
+  });
+
+  it('returns to the tab it was on, showing the change', async () => {
+    await openProgram(['/program'], { program: program([bench6]) });
+    await press('Exercises');
+
+    await press(/^Bench Press/);
+    await press('One more set a week');
+    await press('Save');
+
+    expect(address()).toBe('/program');
+    expect(screen.getByRole('button', { name: 'Exercises' })).toBeSelected();
+    expect(screen.getByRole('button', { name: /^Bench Press.*7 sets a week/ })).toBeOnTheScreen();
+  });
+
+  it("changes nothing until the program has been read, so a slow read can't be replaced", async () => {
+    await openProgram(['/program?tab=days'], { program: program([squat4]) });
+    await act(async () => router.push('/program/warmups'));
+
+    let finishReading = (_stored: string) => {};
+    jest.mocked(AsyncStorage.getItem).mockImplementationOnce(() => new Promise((resolve) => (finishReading = resolve)));
+    const setItem = jest.mocked(AsyncStorage.setItem).mockClear();
+    await goBack();
+    await press('One more set of Squat on Day 1');
+    expect(setItem).not.toHaveBeenCalled();
+
+    await act(async () => finishReading(JSON.stringify(program([bench6, squat4]))));
+    expect(screen.getByTestId('day-row-bench-press')).toBeOnTheScreen();
+  });
+
+  it("starts empty when the saved program can't be read", async () => {
+    await AsyncStorage.setItem('program', '{not json');
+    await openProgram(['/program']);
+
+    expect(screen.getAllByTestId(/^group-row-/)).toHaveLength(12);
+  });
 });
 
-jest.mock('@/data/exercises', () => ({
-  loadExercises: () => [
-    {
-      id: 'bench-press',
-      name: 'Bench Press',
-      primaryMuscles: ['chest'],
-      secondaryMuscles: ['triceps'],
-      equipment: ['barbell'],
-    },
-  ],
-}));
+describe('Muscle groups tab', () => {
+  function groups() {
+    return screen.getAllByTestId(/^group-row-/).map((row) => row.props.testID.replace('group-row-', ''));
+  }
 
-jest.mock('@/data/programStorage', () => ({
-  getProgram: () => mockGetProgram(),
-}));
+  it('lists every group, starting with the ones that need sets', async () => {
+    await openProgram(['/program'], { program: program([bench6]) });
 
-const mockGetCalibrations = jest.fn<Promise<Map<string, unknown>>, [string[]]>(async () => new Map());
-
-jest.mock('@/data/calibrationStorage', () => ({
-  getCalibrations: (ids: string[]) => mockGetCalibrations(ids),
-}));
-
-function seededTarget(overrides: Partial<ProgramExerciseTarget> & { exerciseId: string }): ProgramExerciseTarget {
-  return {
-    weeklySets: 4,
-    reps: 10,
-    weight: 100,
-    restSeconds: 90,
-    ...overrides,
-  };
-}
-
-function seededProgram(
-  exercises: ProgramExerciseTarget[],
-  warmupExerciseIds: string[] = [],
-  days: Program['days'] = []
-): Program {
-  return {
-    exercises,
-    days,
-    warmupExerciseIds,
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  };
-}
-
-describe('ProgramOverview (/program)', () => {
-  afterEach(() => {
-    mockGetProgram.mockReset();
-    mockPush.mockClear();
+    const listed = groups();
+    expect(listed).toHaveLength(12);
+    expect(listed.indexOf('calves')).toBeLessThan(listed.indexOf('chest'));
+    // Triceps has 6 indirect sets, which is tier 2, and chest 6 direct, which is tier 3.
+    expect(listed.slice(-2)).toEqual(['triceps', 'chest']);
+    expect(within(screen.getByTestId('needs-sets')).getAllByTestId(/^group-row-/)).toHaveLength(10);
   });
 
-  it('renders an empty state with a "Build your program" action when no program is saved', async () => {
-    mockGetProgram.mockResolvedValue(null);
+  it('shows each tier with its direct and indirect sets', async () => {
+    await openProgram(['/program'], { program: program([bench6, target('pull-up', { weeklySets: 4 })]) });
 
-    await render(<ProgramOverview />);
-
-    await waitFor(() => {
-      expect(mockGetProgram).toHaveBeenCalled();
-    });
-
-    expect(screen.getByLabelText('Build your program')).toBeOnTheScreen();
-    expect(screen.queryAllByTestId(/^program-exercise-row-/)).toHaveLength(0);
+    const chest = within(screen.getByTestId('group-row-chest'));
+    expect(chest.getByText('Tier 4')).toBeOnTheScreen();
+    expect(chest.getByText('6 direct + 4 indirect sets')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('group-row-calves')).getByText('No sets yet')).toBeOnTheScreen();
   });
 
-  it('navigates to /program/edit with an empty starting pool when "Build your program" is pressed', async () => {
-    mockGetProgram.mockResolvedValue(null);
+  it('needs sets everywhere with no program, and can start one from any group', async () => {
+    await openProgram(['/program']);
 
-    await render(<ProgramOverview />);
+    expect(within(screen.getByTestId('needs-sets')).getAllByTestId(/^group-row-/)).toHaveLength(12);
 
-    await waitFor(() => {
-      expect(screen.getByLabelText('Build your program')).toBeOnTheScreen();
-    });
+    await press(/^Calves/);
+    expect(address()).toBe('/program/group/calves');
+  });
+});
 
-    await fireEvent.press(screen.getByLabelText('Build your program'));
+describe('Exercises tab', () => {
+  it('lists each exercise with its target, showing blank reps and weight as not set', async () => {
+    const saved = program([
+      target('bench-press', { weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 }),
+      target('squat', { weeklySets: 1, reps: null, weight: null }),
+    ]);
+    await openProgram(['/program'], { program: saved });
+    await press('Exercises');
 
-    expect(mockPush).toHaveBeenCalledWith('/program/edit');
+    expect(screen.getByText('6 sets a week · 8 reps · 135 lbs · 120s rest')).toBeOnTheScreen();
+    expect(screen.getByText('1 set a week · — reps · — lbs · 90s rest')).toBeOnTheScreen();
   });
 
-  it('renders the tier visualization, exercise rows, and warmup selection for a saved program', async () => {
-    mockGetProgram.mockResolvedValue(
-      seededProgram(
-        [seededTarget({ exerciseId: 'bench-press', weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 })],
-        ['cat_cow']
-      )
-    );
+  it("marks only the exercises whose days don't add up, once the week is split", async () => {
+    await openProgram(['/program'], { program: program([bench6, squat4], { days: onDays({ 'bench-press': 3, squat: 4 }) }) });
+    await press('Exercises');
 
-    await render(<ProgramOverview />);
+    expect(screen.getByRole('button', { name: /^Bench Press.*3 of 6 weekly sets placed · 3 left to place/ })).toBeOnTheScreen();
+    expect(screen.getAllByText(/weekly sets placed/)).toHaveLength(1);
+  });
 
-    await waitFor(() => {
-      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
+  it('marks nothing while the week is not split', async () => {
+    await openProgram(['/program'], { program: program([bench6, squat4], { days: onDays({}, {}) }) });
+    await press('Exercises');
+
+    expect(screen.queryByText(/weekly sets placed/)).not.toBeOnTheScreen();
+  });
+
+  it("leaves out exercises that aren't in the app, and doesn't count them as splitting the week", async () => {
+    await openProgram(['/program'], {
+      program: program([bench6, target('gone')], { days: onDays({ gone: 4 }) }),
     });
+    await press('Exercises');
 
-    expect(screen.getByText(/6 sets\/wk/)).toBeOnTheScreen();
-    expect(screen.getByText(/8 reps/)).toBeOnTheScreen();
-    expect(screen.getByText(/135 lbs/)).toBeOnTheScreen();
-    expect(screen.getByText(/120s rest/)).toBeOnTheScreen();
+    expect(screen.getAllByTestId(/^program-exercise-row-/)).toHaveLength(1);
+    expect(screen.queryByText(/weekly sets placed/)).not.toBeOnTheScreen();
+  });
 
-    // 6 direct sets on chest: effective(3) = 6 clears tier 3's own threshold,
-    // advancing to tier 4, settling at fillFraction 6/8 = 0.75 — same worked
-    // example as edit.test.tsx's equivalent case.
-    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-chest').props.style);
-    expect(fill.width).toBe('75%');
+  it('leads to adding an exercise and to the warmup', async () => {
+    await openProgram(['/program']);
+    await press('Exercises');
+    expect(screen.getByText('No exercises yet.')).toBeOnTheScreen();
+    expect(screen.getByText('None chosen')).toBeOnTheScreen();
 
-    // Only the saved warmup selection renders — not the full six-exercise menu.
+    await press('Add exercise');
+    expect(address()).toBe('/program/pick');
+    await goBack();
+    await press(/^Warmup/);
+    expect(address()).toBe('/program/warmups');
+  });
+
+  it('shows only the chosen warmups', async () => {
+    await openProgram(['/program'], { program: program([], { warmupExerciseIds: ['cat_cow'] }) });
+    await press('Exercises');
+
     expect(screen.getByText('Cat-Cow')).toBeOnTheScreen();
-    expect(screen.getByText('8-10 reps, ~30 seconds')).toBeOnTheScreen();
-    expect(screen.queryByText('Arm Circles')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Arm Circles/)).not.toBeOnTheScreen();
+  });
+});
+
+describe('Days tab', () => {
+  async function openDays(days: Record<string, number>[] = [], data: Record<string, unknown> = {}) {
+    await openProgram(['/program?tab=days'], {
+      program: program([bench6, squat4], { days: onDays(...days), warmupExerciseIds: ['arm_circles'] }),
+      ...data,
+    });
+  }
+
+  function calibration(exerciseId: string) {
+    return {
+      exerciseId,
+      repsCompleted: 12,
+      weightUsed: 100,
+      time: { kind: 'precise', seconds: 40 },
+      effort: 4,
+      notes: '',
+      calibratedAt: '2026-01-01T00:00:00.000Z',
+    };
+  }
+
+  it('starts a program that was never split with three empty days, and saves nothing for looking', async () => {
+    await openDays();
+
+    expect(screen.getByRole('button', { name: 'Day 3' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Day 4' })).not.toBeOnTheScreen();
+    expect(screen.getByTestId('day-summary-headline')).toHaveTextContent('0 sets · 0 min');
+    expect(screen.getByTestId('day-status-bench-press')).toHaveTextContent('0 of 6 weekly sets placed · 6 left to place');
+    expect((await savedProgram())?.days).toEqual([]);
   });
 
-  it('navigates to /program/edit when "Edit program" is pressed', async () => {
-    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+  it('shows the days as they were left', async () => {
+    await openDays([{ 'bench-press': 3 }, { 'bench-press': 3 }]);
 
-    await render(<ProgramOverview />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
-    });
-
-    await fireEvent.press(screen.getByLabelText('Edit program'));
-
-    expect(mockPush).toHaveBeenCalledWith('/program/edit');
+    expect(screen.queryByRole('button', { name: 'Day 3' })).not.toBeOnTheScreen();
+    expect(screen.getByTestId('day-sets-bench-press')).toHaveTextContent('3');
+    expect(screen.getByTestId('day-status-bench-press')).toHaveTextContent(/^6 of 6 weekly sets placed$/);
+    expect(screen.queryByText(/Make weekly target/)).not.toBeOnTheScreen();
   });
 
-  it('shows the newly saved program when the overview comes back into view', async () => {
-    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+  it('saves each set as it is placed, on the day chosen, leaving the rest of the program alone', async () => {
+    await openDays();
 
-    await render(<ProgramOverview />);
+    await press('One more set of Bench Press on Day 1', 2);
+    expect((await savedProgram())?.days).toEqual(onDays({ 'bench-press': 2 }, {}, {}));
 
-    await waitFor(() => {
-      expect(screen.getByText(/6 sets\/wk/)).toBeOnTheScreen();
+    await press('Day 2');
+    expect(screen.getByTestId('day-sets-bench-press')).toHaveTextContent('0');
+    expect(screen.getByRole('button', { name: 'One less set of Bench Press on Day 2' })).toBeDisabled();
+    await press('One more set of Bench Press on Day 2');
+
+    expect(screen.getByTestId('day-status-bench-press')).toHaveTextContent('3 of 6 weekly sets placed · 3 left to place');
+    expect(await savedProgram()).toMatchObject({
+      exercises: [bench6, squat4],
+      days: onDays({ 'bench-press': 2 }, { 'bench-press': 1 }, {}),
+      warmupExerciseIds: ['arm_circles'],
     });
 
-    // The editor saved a new version while the overview stayed mounted underneath.
-    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 2 })]));
-
-    await act(async () => {
-      mockRunFocusEffect();
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText(/2 sets\/wk/)).toBeOnTheScreen();
-    });
-    expect(screen.queryByText(/6 sets\/wk/)).not.toBeOnTheScreen();
+    await press('One less set of Bench Press on Day 2');
+    await press('Day 1');
+    expect(screen.getByTestId('day-sets-bench-press')).toHaveTextContent('2');
+    expect((await savedProgram())?.days).toEqual(onDays({ 'bench-press': 2 }, {}, {}));
   });
 
-  it('shows exact set counts for a muscle group picked in the Set counts section', async () => {
-    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+  it('keeps the chosen day while looking at another tab', async () => {
+    await openDays([{ squat: 2 }, { squat: 2 }]);
+    await press('Day 2');
 
-    await render(<ProgramOverview />);
+    await press('Exercises');
+    await press('Days');
 
-    await waitFor(() => {
-      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
-    });
-
-    expect(screen.getByText('Set counts')).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Select Chest' }));
-
-    // 6 direct chest sets: tier 4 with 6 effective sets, 2 short of tier 4's threshold of 8.
-    expect(screen.getByTestId('detail-bar-chest')).toBeOnTheScreen();
-    expect(screen.getByText('6 effective sets')).toBeOnTheScreen();
-    expect(screen.getByText('2 to next tier')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Day 2' })).toBeSelected();
   });
 
-  it('opens the muscle group drill-in for the stored program when the tier summary is tapped, and closes it with Done', async () => {
-    mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+  it('shows how much work the day is', async () => {
+    await openDays([{ 'bench-press': 4 }], { 'calibration:bench-press': calibration('bench-press') });
 
-    await render(<ProgramOverview />);
+    await waitFor(() => expect(screen.getByTestId('day-effort')).toHaveTextContent('👍 ×1'));
+    // 40 s for 12 reps to failure, scaled to 10 reps: 4 × (33 s + 90 s rest) = 493 s.
+    expect(screen.getByTestId('day-summary-headline')).toHaveTextContent('4 sets · about 10 min');
+    expect(screen.getByTestId('day-muscle-chest')).toHaveTextContent('Chest 4');
+    expect(screen.getByTestId('day-muscle-triceps')).toHaveTextContent('Triceps 4 indirect');
+    expect(screen.queryByText(/rough guess/)).not.toBeOnTheScreen();
 
-    await waitFor(() => {
-      expect(screen.getByText('Bench Press')).toBeOnTheScreen();
-    });
-    expect(screen.queryAllByTestId(/^drill-in-row-/)).toHaveLength(0);
+    await press('One more set of Squat on Day 1');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Show muscle group details' }));
-
-    expect(screen.getAllByTestId(/^drill-in-row-/)).toHaveLength(12);
-    expect(within(screen.getByTestId('drill-in-row-chest')).getByText('Bench Press · 6 sets/wk')).toBeOnTheScreen();
-
-    await fireEvent.press(within(screen.getByTestId('muscle-group-drill-in')).getByRole('button', { name: 'Done' }));
-
-    expect(screen.queryAllByTestId(/^drill-in-row-/)).toHaveLength(0);
-    // The Set counts section is still there alongside it.
-    expect(screen.getByText('Set counts')).toBeOnTheScreen();
+    expect(screen.getByTestId('day-summary-headline')).toHaveTextContent(/^5 sets/);
+    expect(screen.getByTestId('day-effort')).toHaveTextContent('👍 ×1 · not calibrated ×1');
+    expect(screen.getByTestId('day-effort')).toHaveProp('accessibilityLabel', 'thumbs up: 1, not calibrated: 1');
+    expect(screen.getByText('Time is a rough guess for Squat.')).toBeOnTheScreen();
   });
 
-  describe('days', () => {
-    it('says the program is not split yet when no day has sets, and offers Plan days', async () => {
-      mockGetProgram.mockResolvedValue(seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })]));
+  it('can make the weekly target match the days', async () => {
+    await openDays([{ squat: 4 }]);
 
-      await render(<ProgramOverview />);
+    await press('One more set of Squat on Day 1');
+    expect(screen.getByTestId('day-status-squat')).toHaveTextContent('5 of 4 weekly sets placed · 1 over');
+    await press("Make Squat's weekly target 5");
 
-      await waitFor(() => {
-        expect(screen.getByText('Bench Press')).toBeOnTheScreen();
-      });
+    expect(screen.getByTestId('day-status-squat')).toHaveTextContent(/^5 of 5 weekly sets placed$/);
+    expect((await savedProgram())?.exercises).toEqual([bench6, { ...squat4, weeklySets: 5 }]);
+  });
 
-      expect(screen.getByText('Not split into days yet.')).toBeOnTheScreen();
-      expect(screen.queryByTestId('overview-day-1')).not.toBeOnTheScreen();
+  it('offers no way to match a target of nothing', async () => {
+    await openDays();
 
-      await fireEvent.press(screen.getByLabelText('Plan days'));
-      expect(mockPush).toHaveBeenCalledWith('/program/days');
-    });
+    expect(screen.queryByText(/Make weekly target/)).not.toBeOnTheScreen();
+  });
 
-    it('lists each day with its sets, time and exercises', async () => {
-      mockGetProgram.mockResolvedValue(
-        seededProgram(
-          [seededTarget({ exerciseId: 'bench-press', weeklySets: 6, reps: 10, restSeconds: 90 })],
-          [],
-          [{ exercises: [{ exerciseId: 'bench-press', sets: 4 }] }, { exercises: [{ exerciseId: 'bench-press', sets: 2 }] }]
-        )
-      );
+  it('adds a day and moves to it, up to seven', async () => {
+    await openDays([{ squat: 4 }]);
 
-      await render(<ProgramOverview />);
+    await press('Add day');
+    expect(screen.getByRole('button', { name: 'Day 2' })).toBeSelected();
+    expect(screen.getByText('Sets on Day 2')).toBeOnTheScreen();
+    expect((await savedProgram())?.days).toEqual(onDays({ squat: 4 }, {}));
 
-      await waitFor(() => {
-        expect(screen.getByTestId('overview-day-2')).toBeOnTheScreen();
-      });
+    await press('Add day', 5);
+    expect(screen.getByRole('button', { name: 'Day 7' })).toBeSelected();
+    expect(screen.queryByRole('button', { name: 'Add day' })).not.toBeOnTheScreen();
+  });
 
-      const dayOne = within(screen.getByTestId('overview-day-1'));
-      expect(dayOne.getByText('Day 1')).toBeOnTheScreen();
-      // Uncalibrated, 10 reps: 4 sets × (4 s/rep × 10 reps + 90 s rest) = 520 s, about 10 min.
-      expect(dayOne.getByText('4 sets · about 10 min')).toBeOnTheScreen();
-      expect(dayOne.getByText('Bench Press · 4 sets')).toBeOnTheScreen();
-      expect(within(screen.getByTestId('overview-day-2')).getByText('Bench Press · 2 sets')).toBeOnTheScreen();
-      expect(screen.queryByText('Not split into days yet.')).not.toBeOnTheScreen();
-      // 4 + 2 matches the weekly target of 6.
-      expect(screen.queryByTestId('overview-mismatches')).not.toBeOnTheScreen();
-    });
+  it('keeps a day added before any sets are placed', async () => {
+    await openDays();
+    await press('Add day');
 
-    it("lists exercises whose days don't add up to the weekly target", async () => {
-      mockGetProgram.mockResolvedValue(
-        seededProgram(
-          [seededTarget({ exerciseId: 'bench-press', weeklySets: 6 })],
-          [],
-          [{ exercises: [{ exerciseId: 'bench-press', sets: 4 }] }]
-        )
-      );
+    await goBack();
+    await act(async () => router.push('/program?tab=days'));
 
-      await render(<ProgramOverview />);
+    expect(screen.getByRole('button', { name: 'Day 4' })).toBeOnTheScreen();
+  });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('overview-mismatches')).toBeOnTheScreen();
-      });
+  it('removes a day with its sets, moving later days up, and never the only one', async () => {
+    await openDays([{ squat: 1 }, { squat: 2 }, { squat: 3 }]);
 
-      expect(screen.getByText('Bench Press: 4 of 6 sets placed')).toBeOnTheScreen();
-    });
+    await press('Day 2');
+    await press('Remove Day 2');
 
-    it('says a day with nothing on it is empty', async () => {
-      mockGetProgram.mockResolvedValue(
-        seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 1 })], [], [
-          { exercises: [{ exerciseId: 'bench-press', sets: 1 }] },
-          { exercises: [] },
-        ])
-      );
+    expect((await savedProgram())?.days).toEqual(onDays({ squat: 1 }, { squat: 3 }));
+    expect(screen.getByRole('button', { name: 'Day 1' })).toBeSelected();
+    expect(screen.getByTestId('day-status-squat')).toHaveTextContent(/^4 of 4 weekly sets placed$/);
 
-      await render(<ProgramOverview />);
+    await press('Remove Day 1');
+    expect(screen.queryByRole('button', { name: /^Remove Day/ })).not.toBeOnTheScreen();
+  });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('overview-day-2')).toBeOnTheScreen();
-      });
+  it('asks for exercises first when there are none', async () => {
+    await openProgram(['/program?tab=days']);
 
-      expect(within(screen.getByTestId('overview-day-1')).getByText('Bench Press · 1 set')).toBeOnTheScreen();
-      expect(within(screen.getByTestId('overview-day-2')).getByText('Nothing on this day yet.')).toBeOnTheScreen();
-    });
+    expect(
+      screen.getByText('Add exercises to your program first, then split their weekly sets into days.')
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Day 1' })).not.toBeOnTheScreen();
+  });
+});
 
-    it('counts a program whose days only hold unknown exercises as not split', async () => {
-      mockGetProgram.mockResolvedValue(
-        seededProgram([seededTarget({ exerciseId: 'not-in-database', weeklySets: 3 })], [], [
-          { exercises: [{ exerciseId: 'not-in-database', sets: 3 }] },
-        ])
-      );
+describe('Undo', () => {
+  const split = program([bench6, squat4], {
+    days: onDays({ 'bench-press': 3, squat: 4 }, { 'bench-press': 3 }),
+    warmupExerciseIds: ['cat_cow'],
+  });
 
-      await render(<ProgramOverview />);
+  async function removeBench() {
+    await press(/^Bench Press/);
+    await press('Remove from program');
+    expect(screen.getByText('Removed Bench Press')).toBeOnTheScreen();
+  }
 
-      await waitFor(() => {
-        expect(screen.getByText('Not split into days yet.')).toBeOnTheScreen();
-      });
-      expect(screen.queryByTestId('overview-day-1')).not.toBeOnTheScreen();
-    });
+  async function expectAsBefore() {
+    expect(await savedProgram()).toEqual({ ...split, updatedAt: expect.any(String) });
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeOnTheScreen();
+  }
 
-    it('uses calibrations for the day times', async () => {
-      mockGetProgram.mockResolvedValue(
-        seededProgram([seededTarget({ exerciseId: 'bench-press', weeklySets: 4, reps: 10, restSeconds: 90 })], [], [
-          { exercises: [{ exerciseId: 'bench-press', sets: 4 }] },
-        ])
-      );
-      // 120 s for 10 reps: 4 × (120 s + 90 s rest) = 840 s, 14 min, shown as about 15.
-      mockGetCalibrations.mockResolvedValueOnce(
-        new Map([
-          [
-            'bench-press',
-            {
-              exerciseId: 'bench-press',
-              repsCompleted: 10,
-              weightUsed: 100,
-              time: { kind: 'precise', seconds: 120 },
-              effort: 3,
-              notes: '',
-              calibratedAt: '2026-01-01T00:00:00.000Z',
-            },
-          ],
-        ])
-      );
+  it('puts a removed exercise back in its place, with its target and days', async () => {
+    await openProgram(['/program'], { program: split });
+    await press('Exercises');
+    await removeBench();
+    expect(screen.queryByRole('button', { name: /^Bench Press/ })).not.toBeOnTheScreen();
 
-      await render(<ProgramOverview />);
+    await press('Undo');
 
-      await waitFor(() => {
-        expect(within(screen.getByTestId('overview-day-1')).getByText('4 sets · about 15 min')).toBeOnTheScreen();
-      });
-      expect(mockGetCalibrations).toHaveBeenCalledWith(['bench-press']);
-    });
+    expect(screen.getAllByTestId(/^program-exercise-row-/)[0]).toHaveTextContent(/^Bench Press/);
+    await expectAsBefore();
+  });
+
+  it('is offered on the muscle group the exercise was removed from', async () => {
+    await openProgram(['/program', '/program/group/chest'], { program: split });
+    await removeBench();
+    expect(address()).toBe('/program/group/chest');
+
+    await press('Undo');
+
+    expect(screen.getByRole('button', { name: /^Bench Press/ })).toBeOnTheScreen();
+    await expectAsBefore();
+  });
+
+  it('puts a removed day back with its sets', async () => {
+    await openProgram(['/program?tab=days'], { program: split });
+    await press('Remove Day 1');
+    expect(screen.getByText('Removed Day 1')).toBeOnTheScreen();
+
+    await press('Undo');
+
+    expect(screen.getByTestId('day-sets-squat')).toHaveTextContent('4');
+    await expectAsBefore();
+  });
+
+  it('is no longer offered after another change', async () => {
+    await openProgram(['/program?tab=days'], { program: split });
+    await press('Remove Day 1');
+
+    await press('One more set of Squat on Day 1');
+
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeOnTheScreen();
+  });
+
+  it('is no longer offered after leaving', async () => {
+    await openProgram(['/program'], { program: split });
+    await press('Exercises');
+    await removeBench();
+
+    await press(/^Squat/);
+    await goBack();
+
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeOnTheScreen();
   });
 });

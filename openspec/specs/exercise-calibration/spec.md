@@ -177,7 +177,7 @@ Opening a calibrated exercise SHALL fill in its last calibration, and saving rep
 
 ### Requirement: Damaged calibrations
 
-A saved calibration that can't be read SHALL count as not calibrated, everywhere calibrations are used. It never stops the calibration list or the Program Builder's exercise picker from showing every exercise. Calibrating the exercise again replaces it.
+A saved calibration that can't be read SHALL count as not calibrated, everywhere calibrations are used. It never stops the calibration list or the program's exercise picker from showing every exercise. Calibrating the exercise again replaces it.
 
 #### Scenario: One damaged calibration
 

@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+
+import type { ComponentProps } from 'react';
 
 import { WeeklyTargetForm } from './WeeklyTargetForm';
 import type { CalibrationResult } from '@/data/calibrationStorage';
@@ -12,7 +14,7 @@ jest.mock('@/data/calibrationStorage', () => ({
 }));
 
 function exercise(id: string): Exercise {
-  return { id, name: `Exercise ${id}`, primaryMuscles: ['chest'], secondaryMuscles: [], equipment: [] };
+  return { id, name: `Exercise ${id}`, primaryMuscles: ['chest'], secondaryMuscles: ['triceps'], equipment: [] };
 }
 
 function calibration(overrides: Partial<CalibrationResult> = {}): CalibrationResult {
@@ -28,194 +30,121 @@ function calibration(overrides: Partial<CalibrationResult> = {}): CalibrationRes
   };
 }
 
+const savedTarget: ProgramExerciseTarget = { exerciseId: 'bench-press', weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 };
+
+async function renderForm(props: Partial<ComponentProps<typeof WeeklyTargetForm>> = {}) {
+  const onSave = jest.fn();
+  const shown = props.exercise ?? exercise('uncalibrated-id');
+  await render(<WeeklyTargetForm exercise={shown} exercises={[shown]} programTargets={[]} onSave={onSave} {...props} />);
+  if (!props.initialTarget) {
+    await waitFor(() => expect(mockGetCalibration).toHaveBeenCalledWith(shown.id));
+  }
+  return onSave;
+}
+
+async function press(name: string, times = 1) {
+  for (let i = 0; i < times; i += 1) {
+    await fireEvent.press(screen.getByRole('button', { name }));
+  }
+}
+
 describe('WeeklyTargetForm', () => {
-  afterEach(() => {
+  beforeEach(() => {
     mockGetCalibration.mockReset();
+    mockGetCalibration.mockResolvedValue(null);
   });
 
-  it('pre-fills reps/weight from the calibration result when the exercise is calibrated, and rest to 90', async () => {
-    mockGetCalibration.mockResolvedValue(calibration());
+  it('starts a calibrated exercise at 3 sets, with reps and weight from the calibration and 90 seconds of rest', async () => {
+    mockGetCalibration.mockResolvedValue(calibration({ repsCompleted: 12 }));
 
-    await render(<WeeklyTargetForm exercise={exercise('calibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
+    await renderForm({ exercise: exercise('calibrated-id') });
 
-    // round(10 * 0.725) = round(7.25) = 7
-    await waitFor(() => {
-      expect(screen.getByLabelText('Reps').props.value).toBe('7');
-    });
+    // 12 × 0.725 = 8.7, rounded to 9.
+    await waitFor(() => expect(screen.getByLabelText('Reps').props.value).toBe('9'));
     expect(screen.getByLabelText('Weight (lbs)').props.value).toBe('135');
     expect(screen.getByLabelText('Rest (seconds)').props.value).toBe('90');
+    expect(screen.getByTestId('weekly-sets')).toHaveTextContent('3');
   });
 
-  it('leaves reps/weight blank for an uncalibrated exercise, with rest still pre-filled to 90', async () => {
-    mockGetCalibration.mockResolvedValue(null);
-
-    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
-
-    await waitFor(() => {
-      expect(mockGetCalibration).toHaveBeenCalledWith('uncalibrated-id');
-    });
+  it('leaves reps and weight blank for an exercise that is not calibrated', async () => {
+    await renderForm();
 
     expect(screen.getByLabelText('Reps').props.value).toBe('');
     expect(screen.getByLabelText('Weight (lbs)').props.value).toBe('');
     expect(screen.getByLabelText('Rest (seconds)').props.value).toBe('90');
+    expect(screen.getByTestId('weekly-sets')).toHaveTextContent('3');
   });
 
-  it('reports the in-progress weekly-sets number on every change, for the live tier-proposal overlay', async () => {
-    mockGetCalibration.mockResolvedValue(null);
-    const onWeeklySetsChange = jest.fn();
+  it('saves what was tapped and typed', async () => {
+    const onSave = await renderForm();
 
-    await render(
-      <WeeklyTargetForm
-        exercise={exercise('uncalibrated-id')}
-        onWeeklySetsChange={onWeeklySetsChange}
-        onConfirm={jest.fn()}
-        onCancel={jest.fn()}
-      />
-    );
-    await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
-
-    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
-
-    expect(onWeeklySetsChange).toHaveBeenCalledWith(4);
-  });
-
-  it('reports 0 when the weekly-sets field is cleared back to blank', async () => {
-    mockGetCalibration.mockResolvedValue(null);
-    const onWeeklySetsChange = jest.fn();
-
-    await render(
-      <WeeklyTargetForm
-        exercise={exercise('uncalibrated-id')}
-        onWeeklySetsChange={onWeeklySetsChange}
-        onConfirm={jest.fn()}
-        onCancel={jest.fn()}
-      />
-    );
-    await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
-
-    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
-    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '');
-
-    expect(onWeeklySetsChange).toHaveBeenLastCalledWith(0);
-  });
-
-  it('invokes onConfirm with a ProgramExerciseTarget built from the entered values', async () => {
-    mockGetCalibration.mockResolvedValue(null);
-    const onConfirm = jest.fn();
-
-    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={jest.fn()} />);
-    await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
-
-    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
+    await press('One more set a week', 2);
+    await press('One less set a week');
     await fireEvent.changeText(screen.getByLabelText('Reps'), '8');
     await fireEvent.changeText(screen.getByLabelText('Weight (lbs)'), '100');
     await fireEvent.changeText(screen.getByLabelText('Rest (seconds)'), '120');
+    await press('Add to program');
 
-    await fireEvent.press(screen.getByText('Confirm'));
-
-    expect(onConfirm).toHaveBeenCalledWith({
-      exerciseId: 'uncalibrated-id',
-      weeklySets: 4,
-      reps: 8,
-      weight: 100,
-      restSeconds: 120,
-    });
+    expect(onSave).toHaveBeenCalledWith({ exerciseId: 'uncalibrated-id', weeklySets: 4, reps: 8, weight: 100, restSeconds: 120 });
   });
 
-  it('does not confirm when no weekly-set target has been entered', async () => {
-    mockGetCalibration.mockResolvedValue(null);
-    const onConfirm = jest.fn();
+  it('saves blank reps and weight as not set, and blank rest as 90 seconds', async () => {
+    const onSave = await renderForm();
 
-    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={jest.fn()} />);
-    await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
+    await fireEvent.changeText(screen.getByLabelText('Rest (seconds)'), '');
+    await press('Add to program');
 
-    await fireEvent.press(screen.getByText('Confirm'));
-
-    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledWith({ exerciseId: 'uncalibrated-id', weeklySets: 3, reps: null, weight: null, restSeconds: 90 });
   });
 
-  it('pre-fills every field from initialTarget when editing an already-confirmed entry, without consulting calibration', async () => {
-    const initialTarget: ProgramExerciseTarget = {
-      exerciseId: 'bench-press',
-      weeklySets: 6,
-      reps: 8,
-      weight: 135,
-      restSeconds: 120,
-    };
+  it("can't be saved at 0 sets, or go below", async () => {
+    const onSave = await renderForm();
 
-    await render(
-      <WeeklyTargetForm
-        exercise={exercise('bench-press')}
-        initialTarget={initialTarget}
-        onConfirm={jest.fn()}
-        onCancel={jest.fn()}
-      />
-    );
+    await press('One less set a week', 3);
 
-    expect(screen.getByLabelText('Weekly sets').props.value).toBe('6');
+    expect(screen.getByTestId('weekly-sets')).toHaveTextContent('0');
+    expect(screen.getByRole('button', { name: 'One less set a week' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add to program' })).toBeDisabled();
+    await press('Add to program');
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('starts from the target an exercise already has, without looking at its calibration', async () => {
+    const onSave = await renderForm({ exercise: exercise('bench-press'), initialTarget: savedTarget, programTargets: [savedTarget] });
+
+    expect(screen.getByTestId('weekly-sets')).toHaveTextContent('6');
     expect(screen.getByLabelText('Reps').props.value).toBe('8');
     expect(screen.getByLabelText('Weight (lbs)').props.value).toBe('135');
     expect(screen.getByLabelText('Rest (seconds)').props.value).toBe('120');
     expect(mockGetCalibration).not.toHaveBeenCalled();
+
+    await press('One more set a week', 2);
+    await press('Save');
+
+    expect(onSave).toHaveBeenCalledWith({ ...savedTarget, weeklySets: 8 });
   });
 
-  it('invokes onConfirm with the updated values when confirming an edit of an initialTarget', async () => {
-    const initialTarget: ProgramExerciseTarget = {
-      exerciseId: 'bench-press',
-      weeklySets: 6,
-      reps: 8,
-      weight: 135,
-      restSeconds: 120,
-    };
-    const onConfirm = jest.fn();
+  it('offers removing only when given a way to', async () => {
+    const onRemove = jest.fn();
+    await renderForm({ exercise: exercise('bench-press'), initialTarget: savedTarget, onRemove });
 
-    await render(
-      <WeeklyTargetForm
-        exercise={exercise('bench-press')}
-        initialTarget={initialTarget}
-        onConfirm={onConfirm}
-        onCancel={jest.fn()}
-      />
-    );
+    await press('Remove from program');
 
-    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '8');
-    await fireEvent.press(screen.getByText('Confirm'));
+    expect(onRemove).toHaveBeenCalledTimes(1);
 
-    expect(onConfirm).toHaveBeenCalledWith({
-      exerciseId: 'bench-press',
-      weeklySets: 8,
-      reps: 8,
-      weight: 135,
-      restSeconds: 120,
-    });
+    await screen.unmount();
+    await renderForm();
+    expect(screen.queryByRole('button', { name: 'Remove from program' })).not.toBeOnTheScreen();
   });
 
-  it('invokes onCancel and does not confirm when Cancel is pressed', async () => {
-    mockGetCalibration.mockResolvedValue(null);
-    const onConfirm = jest.fn();
-    const onCancel = jest.fn();
-
-    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={onConfirm} onCancel={onCancel} />);
-    await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
-
-    await fireEvent.changeText(screen.getByLabelText('Weekly sets'), '4');
-    await fireEvent.press(screen.getByText('Cancel'));
-
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onConfirm).not.toHaveBeenCalled();
-  });
-
-  it('gives every field its own native Done button to close the number pad', async () => {
-    mockGetCalibration.mockResolvedValue(null);
-
-    await render(<WeeklyTargetForm exercise={exercise('uncalibrated-id')} onConfirm={jest.fn()} onCancel={jest.fn()} />);
-    await waitFor(() => expect(mockGetCalibration).toHaveBeenCalled());
+  it('gives every typed field its own native Done button to close the number pad', async () => {
+    await renderForm();
 
     // iOS number pads have no return key. returnKeyType makes React Native
     // add a Done toolbar to each field itself. A shared InputAccessoryView
     // can't be used: on the New Architecture it attaches to only one field
     // (issue #5), so make sure none is wired up.
-    for (const label of ['Weekly sets', 'Reps', 'Weight (lbs)', 'Rest (seconds)']) {
+    for (const label of ['Reps', 'Weight (lbs)', 'Rest (seconds)']) {
       const field = screen.getByLabelText(label);
       expect(field.props.returnKeyType).toBe('done');
       expect(field.props.inputAccessoryViewID).toBeUndefined();
@@ -226,5 +155,43 @@ describe('WeeklyTargetForm', () => {
       expect(field.props.blurOnSubmit).not.toBe(false);
       expect(field.props.submitBehavior ?? 'blurAndSubmit').toBe('blurAndSubmit');
     }
+  });
+
+  describe('what the target does', () => {
+    const calfRaise: Exercise = { id: 'calf-raise', name: 'Calf Raise', primaryMuscles: ['calves'], secondaryMuscles: [], equipment: [] };
+
+    it('names only the muscle groups the exercise works, and the tier each would move from and to', async () => {
+      await renderForm({ exercise: calfRaise });
+      await press('One more set a week');
+
+      expect(screen.getAllByTestId(/^effect-row-/)).toHaveLength(1);
+      const calves = within(screen.getByTestId('effect-row-calves'));
+      expect(calves.getByText('Calves')).toBeOnTheScreen();
+      expect(calves.getByText('No tier yet → Tier 2')).toBeOnTheScreen();
+      expect(calves.getByTestId('effect-proposed-calves')).toBeOnTheScreen();
+    });
+
+    it('says which groups it works indirectly', async () => {
+      await renderForm();
+
+      expect(within(screen.getByTestId('effect-row-triceps')).getByText('Triceps · indirect')).toBeOnTheScreen();
+    });
+
+    it('replaces the sets the exercise already has, rather than adding to them', async () => {
+      await renderForm({ exercise: exercise('bench-press'), initialTarget: savedTarget, programTargets: [savedTarget] });
+      await press('One less set a week', 2);
+
+      const chest = within(screen.getByTestId('effect-row-chest'));
+      // 6 sets is tier 3, and 4 sets is tier 2. 10 would be tier 4.
+      expect(chest.getByText('Tier 3 → Tier 2')).toBeOnTheScreen();
+      // Nothing else works chest, so none of the bar is solid.
+      expect(chest.getByTestId('effect-fill-chest')).toHaveStyle({ width: '0%' });
+    });
+
+    it('shows one tier when the tier stays the same', async () => {
+      await renderForm({ exercise: exercise('bench-press'), initialTarget: savedTarget, programTargets: [savedTarget] });
+
+      expect(within(screen.getByTestId('effect-row-chest')).getByText('Tier 3')).toBeOnTheScreen();
+    });
   });
 });

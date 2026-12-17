@@ -57,7 +57,7 @@ function withSelection(filters: ExerciseFilters, key: PanelKey, selection: Reado
 
 /**
  * The search field and filters shared by the `/calibrate` list and the
- * Program Builder exercise picker, so the two can't drift apart. The
+ * program's exercise picker, so the two can't drift apart. The
  * filter state is owned by the screen and passed in (see
  * `ExerciseFilters`); `applyExerciseFilters` turns it into the visible
  * list. Chips show readable names, while the selected values stay the

@@ -7,9 +7,8 @@ import { MUSCLE_GROUPS } from '@/muscleGroupTiers';
  * Every distinct muscle group appearing across all entries'
  * `primaryMuscles` and `secondaryMuscles`, deduplicated, so the filter
  * comes straight from the loaded data instead of a hand-maintained list.
- * Ordered like `MUSCLE_GROUPS`, the order the Program overview's Set
- * counts chips use, so the same names sit in the same places across the
- * app. A group the data has that isn't in that list goes last, in the
+ * Ordered like `MUSCLE_GROUPS`, so the same names sit in the same places
+ * across the app. A group the data has that isn't in that list goes last, in the
  * order it was found, so new data still shows up.
  */
 export function getMuscleGroupOptions(exercises: Exercise[]): string[] {

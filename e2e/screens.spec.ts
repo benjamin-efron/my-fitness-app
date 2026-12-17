@@ -38,7 +38,7 @@ const screens: Screen[] = [
     path: '/',
     steps: async (page) => {
       await expect(page.getByText('Start workout')).toBeVisible();
-      await expect(page.getByText('Program Builder', { exact: true })).toBeVisible();
+      await expect(page.getByText('Program', { exact: true })).toBeVisible();
       await expect(page.getByText('My Gym', { exact: true })).toBeVisible();
       await expect(page.getByText('Debug tools', { exact: true })).toBeVisible();
     },
@@ -129,122 +129,132 @@ const screens: Screen[] = [
   {
     name: 'program-empty',
     path: '/program',
-    steps: (page) => expect(page.getByText('Build your program')).toBeVisible(),
+    steps: (page) => expect(page.getByTestId('group-row-calves')).toBeVisible(),
   },
   {
-    name: 'program-overview',
+    name: 'program-groups',
     path: '/program',
     data: sampleData,
-    steps: (page) => expect(page.getByText('Barbell Back Squat')).toBeVisible(),
+    steps: (page) => expect(page.getByTestId('group-row-calves')).toContainText('No sets yet'),
   },
   {
-    name: 'program-editor',
-    path: '/program/edit',
-    data: sampleData,
-    steps: (page) => expect(page.getByText('Barbell Back Squat')).toBeVisible(),
-  },
-  {
-    name: 'program-warmups',
-    path: '/program/edit',
+    name: 'program-group',
+    path: '/program',
     data: sampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Change warmups' }).click();
-      await expect(page.getByText('Shoulder Pass-Throughs')).toBeVisible();
+      await page.getByTestId('group-row-chest').click();
+      await expect(page.getByRole('button', { name: /^Barbell Bench Press/ })).toBeVisible();
     },
   },
   {
-    name: 'program-picker',
-    path: '/program/edit',
+    name: 'program-group-empty',
+    path: '/program',
     data: sampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Add exercise' }).click();
-      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
+      await page.getByTestId('group-row-calves').click();
+      await expect(page.getByText('Nothing in your program works this yet.')).toBeVisible();
+    },
+  },
+  {
+    name: 'program-exercises',
+    path: '/program',
+    data: splitSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Exercises', exact: true }).click();
+      await expect(page.getByText('2 of 3 weekly sets placed · 1 left to place')).toBeVisible();
+    },
+  },
+  {
+    name: 'program-target',
+    path: '/program',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Exercises', exact: true }).click();
+      await page.getByRole('button', { name: /^Barbell Bench Press/ }).click();
+      await page.getByRole('button', { name: 'One more set a week' }).click();
+      await page.getByRole('button', { name: 'One more set a week' }).click();
+      await expect(page.getByTestId('weekly-sets')).toHaveText('8');
+    },
+  },
+  {
+    name: 'program-target-preview',
+    path: '/program',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByTestId('group-row-calves').click();
+      await page.getByRole('button', { name: 'Add an exercise' }).click();
+      await page.getByTestId(/^exercise-card-/).first().click();
+      await page.getByRole('button', { name: 'One more set a week' }).click();
+      await expect(page.getByTestId('effect-row-calves')).toContainText('No tier yet → Tier 2');
+    },
+  },
+  {
+    name: 'program-undo',
+    path: '/program',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Exercises', exact: true }).click();
+      await page.getByRole('button', { name: /^Pull-Up/ }).click();
+      await page.getByRole('button', { name: 'Remove from program' }).click();
+      await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    },
+  },
+  {
+    name: 'program-warmups',
+    path: '/program/warmups',
+    data: sampleData,
+    steps: (page) => expect(page.getByText('Shoulder Pass-Throughs')).toBeVisible(),
+  },
+  {
+    name: 'program-picker',
+    path: '/program/pick',
+    data: sampleData,
+    steps: (page) => expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible(),
+  },
+  {
+    name: 'program-picker-group',
+    path: '/program',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByTestId('group-row-calves').click();
+      await page.getByRole('button', { name: 'Add an exercise' }).click();
+      await expect(page.getByRole('button', { name: 'Muscles', exact: true })).toContainText('Calves');
     },
   },
   {
     name: 'program-picker-search',
-    path: '/program/edit',
+    path: '/program/pick',
     data: sampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Add exercise' }).click();
       await page.getByPlaceholder('Search exercises').fill('Barbell Back Squat');
       await expect(page.getByText('In program').first()).toBeVisible();
     },
   },
   {
     name: 'program-picker-equipment-filter',
-    path: '/program/edit',
+    path: '/program/pick',
     data: sampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Add exercise' }).click();
       await page.getByRole('button', { name: 'Equipment', exact: true }).click();
       await page.getByRole('button', { name: 'Filter by equipment: Barbell' }).click();
       await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
     },
   },
   {
-    name: 'program-overview-set-counts',
-    path: '/program',
+    name: 'program-days-new',
+    path: '/workout',
     data: sampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Select Quads' }).click();
-      await page.getByRole('button', { name: 'Select Glutes' }).click();
-      await expect(page.getByText(/effective sets/).first()).toBeVisible();
+      await page.getByRole('button', { name: 'Plan days' }).click();
+      await expect(page.getByRole('button', { name: 'Day 3', exact: true })).toBeVisible();
     },
   },
   {
-    name: 'program-target-preview',
-    path: '/program/edit',
-    data: sampleData,
-    steps: async (page) => {
-      await page.getByRole('button', { name: 'Add exercise' }).click();
-      await page.getByTestId(/^exercise-card-/).first().click();
-      await page.getByLabel('Weekly sets').fill('4');
-      await expect(page.getByTestId(/^tier-proposed-/).first()).toBeVisible();
-    },
-  },
-  {
-    name: 'muscle-drill-in-overview',
-    path: '/program',
-    data: sampleData,
-    steps: async (page) => {
-      await expect(page.getByText('Barbell Back Squat')).toBeVisible();
-      await page.getByRole('button', { name: 'Show muscle group details' }).click();
-      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
-      await expect(page.getByTestId(/^drill-in-row-/).first()).toBeVisible();
-    },
-  },
-  {
-    name: 'muscle-drill-in-editor',
-    path: '/program/edit',
-    data: sampleData,
-    steps: async (page) => {
-      await expect(page.getByText('Barbell Back Squat')).toBeVisible();
-      await page.getByRole('button', { name: 'Show muscle group details' }).click();
-      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
-      await expect(page.getByTestId('drill-in-row-chest')).toBeVisible();
-    },
-  },
-  {
-    name: 'program-overview-days',
+    name: 'program-days-placing',
     path: '/program',
     data: splitSampleData,
     steps: async (page) => {
-      await expect(page.getByTestId('overview-day-3')).toBeVisible();
-      await page.getByTestId('overview-day-1').scrollIntoViewIfNeeded();
-    },
-  },
-  {
-    name: 'day-plan-new',
-    path: '/program/days',
-    data: sampleData,
-    steps: (page) => expect(page.getByRole('button', { name: 'Day 3', exact: true })).toBeVisible(),
-  },
-  {
-    name: 'day-plan-placing',
-    path: '/program/days',
-    data: splitSampleData,
-    steps: async (page) => {
+      await page.getByRole('button', { name: 'Days', exact: true }).click();
       await page.getByRole('button', { name: 'Day 2', exact: true }).click();
       await page.getByRole('button', { name: 'One more set of Romanian Deadlift on Day 2' }).click();
       await page.getByRole('button', { name: 'One more set of Romanian Deadlift on Day 2' }).click();
@@ -254,7 +264,7 @@ const screens: Screen[] = [
   {
     name: 'workout-no-program',
     path: '/workout',
-    steps: (page) => expect(page.getByRole('button', { name: 'Program Builder' })).toBeVisible(),
+    steps: (page) => expect(page.getByRole('button', { name: 'Program', exact: true })).toBeVisible(),
   },
   {
     name: 'workout-not-split',
@@ -427,10 +437,9 @@ const screens: Screen[] = [
   },
   {
     name: 'program-picker-my-gym',
-    path: '/program/edit',
+    path: '/program/pick',
     data: gymSampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Add exercise' }).click();
       await expect(page.getByText('My gym only', { exact: true })).toBeVisible();
       await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
     },

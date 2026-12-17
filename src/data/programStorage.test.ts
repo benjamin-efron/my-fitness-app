@@ -89,7 +89,7 @@ describe('saveProgram / getProgram', () => {
     expect(stored?.exercises[0].weeklySets).toBe(6);
   });
 
-  it('reads a program saved before the Day Plan as having no days', async () => {
+  it('reads a program saved before there were days as having no days', async () => {
     await AsyncStorage.setItem(
       'program',
       JSON.stringify({

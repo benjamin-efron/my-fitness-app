@@ -45,7 +45,7 @@ Try out a new program as a draft, without touching the current one.
 
 ### Easier exercise picking
 
-In the Program Builder's exercise picker, turn "Calibrated only" on by default, and make exercises already in the program easier to spot. Their small "In program" badge is easy to miss.
+In the program's exercise picker, turn "Calibrated only" on by default, and make exercises already in the program easier to spot. Their small "In program" badge is easy to miss.
 
 ### Program follows progress
 

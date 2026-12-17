@@ -7,7 +7,7 @@ import type { Exercise } from '@/data/exercises';
 type Props = {
   exercise: Exercise;
   calibrated: boolean;
-  /** Shows an "In program" badge; set by the Program Builder picker for exercises already in the pool. */
+  /** Shows an "In program" badge; set by the program's picker for exercises already in it. */
   inProgram?: boolean;
   onPress: () => void;
 };

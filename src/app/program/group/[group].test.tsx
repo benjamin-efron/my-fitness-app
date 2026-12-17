@@ -1,0 +1,72 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fireEvent, screen, within } from '@testing-library/react-native';
+
+import { address, goBack, openProgram, program, target } from '@/testing/program';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+jest.mock('@/data/exercises', () => ({
+  loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
+}));
+
+const chestProgram = program([
+  target('pull-up', { weeklySets: 4 }),
+  target('bench-press', { weeklySets: 6 }),
+  target('squat'),
+]);
+
+async function press(name: string | RegExp) {
+  await fireEvent.press(screen.getByRole('button', { name }));
+}
+
+describe('A muscle group (/program/group/[group])', () => {
+  beforeEach(() => AsyncStorage.clear());
+
+  it('shows its tier, its sets, and how many more reach the next tier', async () => {
+    await openProgram(['/program', '/program/group/chest'], { program: chestProgram });
+
+    // 6 direct and 4 indirect is 9 effective sets at tier 4, and 8 at tier 5, which needs 12.
+    expect(screen.getByText('Tier 4')).toBeOnTheScreen();
+    expect(screen.getByText('8 effective sets · 6 direct + 4 indirect')).toBeOnTheScreen();
+    expect(screen.getByText('4 more effective sets to reach tier 5')).toBeOnTheScreen();
+  });
+
+  it('lists the exercises that work it directly and indirectly, and no others', async () => {
+    await openProgram(['/program', '/program/group/chest'], { program: chestProgram });
+
+    expect(within(screen.getByTestId('works-direct')).getByRole('button', { name: /^Bench Press.*6 sets/ })).toBeOnTheScreen();
+    expect(within(screen.getByTestId('works-indirect')).getByRole('button', { name: /^Pull-Up.*4 sets/ })).toBeOnTheScreen();
+    expect(screen.queryByText('Squat')).not.toBeOnTheScreen();
+  });
+
+  it('says when nothing works it yet', async () => {
+    await openProgram(['/program', '/program/group/calves'], { program: chestProgram });
+
+    expect(screen.getByText('No tier yet')).toBeOnTheScreen();
+    expect(screen.getByText('Nothing in your program works this yet.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('works-direct')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('works-indirect')).not.toBeOnTheScreen();
+  });
+
+  it("opens an exercise's target, and shows the change after saving it", async () => {
+    await openProgram(['/program', '/program/group/chest'], { program: chestProgram });
+
+    await press(/^Pull-Up/);
+    expect(address()).toBe('/program/exercise/pull-up');
+    await press('One less set a week');
+    await press('Save');
+
+    expect(screen.getByRole('button', { name: /^Pull-Up.*3 sets/ })).toBeOnTheScreen();
+  });
+
+  it('adds another exercise for this group', async () => {
+    await openProgram(['/program', '/program/group/calves'], { program: chestProgram });
+
+    await press('Add an exercise');
+
+    expect(address()).toBe('/program/pick?group=calves');
+    await goBack();
+    expect(address()).toBe('/program/group/calves');
+  });
+});

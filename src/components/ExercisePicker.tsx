@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ExerciseFilterControls } from '@/components/ExerciseFilterControls';
 import { ExerciseList } from '@/components/ExerciseList';
@@ -11,37 +11,30 @@ import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
 import { availableEquipment } from '@/data/gym';
 import { getGym } from '@/data/gymStorage';
+import type { MuscleGroup } from '@/muscleGroupTiers';
 
 type Props = {
   /** Exercises already in the program, marked "In program" on their cards. */
   inProgramIds?: ReadonlySet<string>;
+  /** The muscle group the list starts narrowed to. */
+  muscleGroup?: MuscleGroup;
   onSelect: (exercise: Exercise) => void;
-  onCancel: () => void;
 };
 
 /**
- * The Program Builder exercise picker: the same cards as `/calibrate`,
- * in database order, with the same search and filters
- * (`ExerciseFilterControls`) plus its own "Calibrated only" toggle (off
- * by default, so the full database is browsable). With a gym saved, "My
- * gym only" narrows it to what the gym can do, on each time the picker
- * opens. Every listed exercise stays selectable whatever the toggles
- * say. Exercises already in the
- * program carry an "In program" badge; what selecting one does is up to
- * the editor (it opens that entry's edit form rather than adding it
- * twice). Cancel returns to the editor without choosing anything.
- *
- * A plain component rather than its own route — it mounts fresh
- * wherever it's presented (unlike `/calibrate`, which stays mounted
- * under a persistent Stack and so needs `useFocusEffect` to refresh on
- * return), so a mount-time effect is enough to resolve calibration
- * status and read the gym, and its filters start cleared each time it opens.
+ * The list to pick a program exercise from: the same cards, search and
+ * filters (`ExerciseFilterControls`) as `/calibrate`, in database order,
+ * plus its own "Calibrated only" toggle, off to begin with. With a gym
+ * saved, "My gym only" narrows it to what the gym can do, starting on.
+ * Every listed exercise can be picked, whatever the toggles say.
  */
-export function ExercisePicker({ inProgramIds, onSelect, onCancel }: Props) {
+export function ExercisePicker({ inProgramIds, muscleGroup, onSelect }: Props) {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
   const [calibratedIds, setCalibratedIds] = useState<ReadonlySet<string>>(new Set());
   const [calibratedOnly, setCalibratedOnly] = useState(false);
-  const [filters, setFilters] = useState<ExerciseFilters>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<ExerciseFilters>(() =>
+    muscleGroup ? { ...EMPTY_FILTERS, muscleGroups: new Set([muscleGroup]) } : EMPTY_FILTERS
+  );
   const [gymEquipment, setGymEquipment] = useState<ReadonlySet<string> | null | undefined>(undefined);
 
   useEffect(() => {
@@ -79,12 +72,6 @@ export function ExercisePicker({ inProgramIds, onSelect, onCancel }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Pick an exercise</Text>
-        <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel="Cancel" hitSlop={8}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </Pressable>
-      </View>
       <ExerciseFilterControls
         exercises={exercises}
         filters={filters}
@@ -111,20 +98,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
     gap: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  title: {
-    ...typography.cardTitle,
-    color: colors.text,
-  },
-  cancelText: {
-    ...typography.label,
-    color: colors.text,
-    fontWeight: '600',
   },
   toggleRow: {
     flexDirection: 'row',
