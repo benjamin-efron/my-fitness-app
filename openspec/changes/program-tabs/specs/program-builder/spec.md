@@ -85,7 +85,7 @@ The user SHALL place each exercise's sets on days, one set at a time, once the p
 
 ### Requirement: The whole program is in one place
 
-The user SHALL see and change the whole program in one place, reachable from the home screen: its muscle groups, exercises, warmup and days. It starts with the muscle groups, or with the days when that's what the user came to fix. There is only one program.
+The user SHALL see and change the whole program in one place, reachable from the home screen: its exercises, warmup, muscle groups and days. It starts with the exercises, or with the days when that's what the user came to fix. There is only one program.
 
 #### Scenario: With no program, there is a way to start one
 

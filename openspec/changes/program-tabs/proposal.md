@@ -2,12 +2,12 @@
 
 ## Why
 
-Changing the program is confusing. Program and Weekly plan look almost the same but only one can be edited, four screens share one header, and Back from three of them drops every unsaved change. The user plans by weekly sets per muscle group, and no screen starts there.
+Changing the program is confusing. Program and Weekly plan look almost the same but only one can be edited, four screens share one header, and Back from three of them drops every unsaved change. The user plans by weekly sets per muscle group, and no screen is built around them.
 
 ## What Changes
 
-- Program becomes one page with three tabs: Muscle groups, Exercises and Days. There's no separate editor.
-- Muscle groups comes first. It puts the groups that need sets at the top, and each one opens a page showing what works it and offering to add more.
+- Program becomes one page with three tabs: Exercises, Muscle groups and Days. There's no separate editor.
+- Exercises comes first, to start from the ones the user likes. Muscle groups then shows what they missed: the groups that need sets are at the top, and each one opens a page showing what works it and offering to add more.
 - Picking an exercise, its weekly target, and the warmup each become a screen with its own title, and Back goes back one step.
 - Changes are kept as they're made. Removing an exercise or a day can be undone.
 - A new exercise starts at 3 sets a week, changed by tapping.

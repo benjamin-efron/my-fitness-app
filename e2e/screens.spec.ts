@@ -129,19 +129,23 @@ const screens: Screen[] = [
   {
     name: 'program-empty',
     path: '/program',
-    steps: (page) => expect(page.getByTestId('group-row-calves')).toBeVisible(),
+    steps: (page) => expect(page.getByText('No exercises yet.')).toBeVisible(),
   },
   {
     name: 'program-groups',
     path: '/program',
     data: sampleData,
-    steps: (page) => expect(page.getByTestId('group-row-calves')).toContainText('No sets yet'),
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Muscle groups', exact: true }).click();
+      await expect(page.getByTestId('group-row-calves')).toContainText('No sets yet');
+    },
   },
   {
     name: 'program-group',
     path: '/program',
     data: sampleData,
     steps: async (page) => {
+      await page.getByRole('button', { name: 'Muscle groups', exact: true }).click();
       await page.getByTestId('group-row-chest').click();
       await expect(page.getByRole('button', { name: /^Barbell Bench Press/ })).toBeVisible();
     },
@@ -151,6 +155,7 @@ const screens: Screen[] = [
     path: '/program',
     data: sampleData,
     steps: async (page) => {
+      await page.getByRole('button', { name: 'Muscle groups', exact: true }).click();
       await page.getByTestId('group-row-calves').click();
       await expect(page.getByText('Nothing in your program works this yet.')).toBeVisible();
     },
@@ -160,7 +165,6 @@ const screens: Screen[] = [
     path: '/program',
     data: splitSampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Exercises', exact: true }).click();
       await expect(page.getByText('2 of 3 weekly sets placed · 1 left to place')).toBeVisible();
     },
   },
@@ -169,7 +173,6 @@ const screens: Screen[] = [
     path: '/program',
     data: sampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Exercises', exact: true }).click();
       await page.getByRole('button', { name: /^Barbell Bench Press/ }).click();
       await page.getByRole('button', { name: 'One more set a week' }).click();
       await page.getByRole('button', { name: 'One more set a week' }).click();
@@ -181,6 +184,7 @@ const screens: Screen[] = [
     path: '/program',
     data: sampleData,
     steps: async (page) => {
+      await page.getByRole('button', { name: 'Muscle groups', exact: true }).click();
       await page.getByTestId('group-row-calves').click();
       await page.getByRole('button', { name: 'Add an exercise' }).click();
       await page.getByTestId(/^exercise-card-/).first().click();
@@ -193,7 +197,6 @@ const screens: Screen[] = [
     path: '/program',
     data: sampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Exercises', exact: true }).click();
       await page.getByRole('button', { name: /^Pull-Up/ }).click();
       await page.getByRole('button', { name: 'Remove from program' }).click();
       await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
@@ -216,6 +219,7 @@ const screens: Screen[] = [
     path: '/program',
     data: sampleData,
     steps: async (page) => {
+      await page.getByRole('button', { name: 'Muscle groups', exact: true }).click();
       await page.getByTestId('group-row-calves').click();
       await page.getByRole('button', { name: 'Add an exercise' }).click();
       await expect(page.getByRole('button', { name: 'Muscles', exact: true })).toContainText('Calves');

@@ -27,10 +27,15 @@ const squat4 = target('squat', { weeklySets: 4 });
 beforeEach(() => AsyncStorage.clear());
 
 describe('Program (/program)', () => {
-  it('opens on the muscle groups', async () => {
+  it('opens on the exercises, with the muscle groups and then the days after them', async () => {
     await openProgram(['/program']);
 
-    expect(screen.getByRole('button', { name: 'Muscle groups' })).toBeSelected();
+    expect(screen.getAllByRole('button').slice(0, 3).map((tab) => within(tab).getByText(/./).props.children)).toEqual([
+      'Exercises',
+      'Muscle groups',
+      'Days',
+    ]);
+    expect(screen.getByRole('button', { name: 'Exercises' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'Days' })).not.toBeSelected();
   });
 
@@ -73,7 +78,7 @@ describe('Program (/program)', () => {
     await AsyncStorage.setItem('program', '{not json');
     await openProgram(['/program']);
 
-    expect(screen.getAllByTestId(/^group-row-/)).toHaveLength(12);
+    expect(screen.getByText('No exercises yet.')).toBeOnTheScreen();
   });
 });
 
@@ -84,6 +89,7 @@ describe('Muscle groups tab', () => {
 
   it('lists every group, starting with the ones that need sets', async () => {
     await openProgram(['/program'], { program: program([bench6]) });
+    await press('Muscle groups');
 
     const listed = groups();
     expect(listed).toHaveLength(12);
@@ -95,6 +101,7 @@ describe('Muscle groups tab', () => {
 
   it('shows each tier with its direct and indirect sets', async () => {
     await openProgram(['/program'], { program: program([bench6, target('pull-up', { weeklySets: 4 })]) });
+    await press('Muscle groups');
 
     const chest = within(screen.getByTestId('group-row-chest'));
     expect(chest.getByText('Tier 4')).toBeOnTheScreen();
@@ -104,6 +111,7 @@ describe('Muscle groups tab', () => {
 
   it('needs sets everywhere with no program, and can start one from any group', async () => {
     await openProgram(['/program']);
+    await press('Muscle groups');
 
     expect(within(screen.getByTestId('needs-sets')).getAllByTestId(/^group-row-/)).toHaveLength(12);
 
