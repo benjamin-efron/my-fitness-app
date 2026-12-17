@@ -31,11 +31,6 @@ Any exercise SHALL be available to add, calibrated or not, with the same search 
 - **WHEN** the user picks an exercise that isn't calibrated
 - **THEN** they can set its weekly target and add it
 
-#### Scenario: Adding nothing
-
-- **WHEN** the user cancels instead of picking
-- **THEN** the program is unchanged
-
 ### Requirement: Each exercise once
 
 The program SHALL hold an exercise at most once. Exercises already in it are marked when picking, and picking one opens its target to change instead of adding it again.
@@ -155,11 +150,6 @@ A program SHALL have from 1 to 7 days. Removing a day takes its sets with it, an
 
 - **WHEN** Squat has 2 sets on each of three days, and the user removes Day 2 and confirms
 - **THEN** Day 3 becomes Day 2, and Squat has 4 sets placed
-
-#### Scenario: Removing an empty day
-
-- **WHEN** the user removes a day with nothing on it
-- **THEN** it's removed without asking
 
 ### Requirement: Days that don't add up
 
