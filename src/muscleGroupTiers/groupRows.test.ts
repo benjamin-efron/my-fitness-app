@@ -1,4 +1,4 @@
-import { effectiveLine, groupRows } from './groupRows';
+import { effectiveLine, groupRows, setsLine } from './groupRows';
 import type { Exercise } from '@/data/exercises';
 import type { ProgramExerciseTarget } from '@/data/programStorage';
 
@@ -124,9 +124,27 @@ describe('effectiveLine', () => {
     expect(effectiveLine(rowFor(groupRows([], []), 'quads'))).toBe('0 of 2 effective sets toward Health');
   });
 
+  it('rounds to two decimals', () => {
+    const rows = groupRows([target('squat', 0.1), target('squat', 0.2)], [squat]);
+
+    expect(effectiveLine(rowFor(rows, 'quads'))).toBe('0.3 of 2 effective sets toward Health');
+  });
+
   it('has nothing to count toward at tier 5', () => {
     const rows = groupRows([target('squat', 13)], [squat]);
 
     expect(effectiveLine(rowFor(rows, 'quads'))).toBe('13 effective sets, at the top tier');
+  });
+});
+
+describe('setsLine', () => {
+  it.each([
+    [0, 0, 'No sets yet'],
+    [1, 0, '1 direct set'],
+    [0, 4, '4 indirect sets'],
+    [6, 4, '6 direct + 4 indirect sets'],
+    [0.1 + 0.2, 0, '0.3 direct sets'],
+  ])('describes %d direct and %d indirect sets', (direct, indirect, line) => {
+    expect(setsLine({ direct, indirect })).toBe(line);
   });
 });

@@ -106,6 +106,7 @@ describe('Muscle groups tab', () => {
     const chest = within(screen.getByTestId('group-row-chest'));
     expect(chest.getByText('Tier 4 · Build')).toBeOnTheScreen();
     expect(chest.getByText('6 direct + 4 indirect sets')).toBeOnTheScreen();
+    expect(chest.getAllByTestId(/^group-solid-/)).toHaveLength(4);
     expect(within(screen.getByTestId('group-row-calves')).getByText('No sets yet')).toBeOnTheScreen();
   });
 
@@ -114,11 +115,17 @@ describe('Muscle groups tab', () => {
     await press('Muscle groups');
     await press('About tiers');
 
-    const names = screen.getAllByTestId(/^tier-explained-/).map((row) => within(row).getByText(/^(Health|Maintain|Baseline|Build|Grow)$/));
-    expect(names).toHaveLength(5);
-    const maintain = within(screen.getByTestId('tier-explained-2'));
-    expect(maintain.getByText('Tier 2 · 4 sets')).toBeOnTheScreen();
-    expect(maintain.getByText('Keeps the muscle and strength you have.')).toBeOnTheScreen();
+    const explained = [
+      ['Health', 'Tier 1 · 2 sets', 'Most of the long-term health benefit of strength training.'],
+      ['Maintain', 'Tier 2 · 4 sets', 'Keeps the muscle and strength you have.'],
+      ['Baseline', 'Tier 3 · 6 sets', 'Holds your fitness, with perhaps very slow growth. A good place for most groups, most weeks.'],
+      ['Build', 'Tier 4 · 8 sets', 'A better chance of slow growth.'],
+      ['Grow', 'Tier 5 · 12 sets', 'Reliable growth over 6 to 12 months or more.'],
+    ];
+    explained.forEach((texts, index) => {
+      const tier = within(screen.getByTestId(`tier-explained-${index + 1}`));
+      texts.forEach((text) => expect(tier.getByText(text)).toBeOnTheScreen());
+    });
   });
 
   it('needs sets everywhere with no program, and can start one from any group', async () => {

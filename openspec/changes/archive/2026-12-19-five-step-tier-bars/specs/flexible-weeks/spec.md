@@ -4,7 +4,7 @@
 
 ### Requirement: The whole week can be seen before using it
 
-The user SHALL see a light or big week's days, with their exercises and sets, before using it. A big week's days show once a muscle group is picked.
+The user SHALL see a light or big week's days, with their exercises and sets, before using it. A light week shows how its total compares to what's left of the usual week. A big week shows its days once a muscle group is picked, marking the added sets.
 
 #### Scenario: Looking at a week doesn't change anything
 

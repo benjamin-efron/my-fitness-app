@@ -4,7 +4,7 @@
 
 ### Requirement: Every tier says what it gives the user
 
-A group's tier SHALL show its name and benefit (source: `research/00-summary.md` §6).
+Looking at a group SHALL show its tier's name and benefit (source: `research/00-summary.md` §6).
 
 | Tier | Name | Benefit |
 |---|---|---|
@@ -44,7 +44,7 @@ A group's bar SHALL have five steps, one for each tier. The steps for tiers it h
 
 ### Requirement: An exercise's share of the week stands out
 
-While the user sets an exercise's weekly sets, the bar of each group it works SHALL show what those sets add as stripes, after a solid part for the rest of the program. The whole bar is in the color of the tier the group would be at.
+While the user sets an exercise's weekly sets, the bar of each group it works SHALL show what those sets add as stripes, after a solid part for the rest of the program. The whole bar is in the color of the tier the group would be at. Where indirect sets count for less toward the next tier, an added set may not show until there are more.
 
 #### Scenario: Stripes cover every tier the exercise adds
 

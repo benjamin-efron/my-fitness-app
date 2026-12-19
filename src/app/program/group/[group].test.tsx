@@ -31,6 +31,7 @@ describe('A muscle group (/program/group/[group])', () => {
     expect(screen.getByText('A better chance of slow growth.')).toBeOnTheScreen();
     expect(screen.getByText('8 of 12 effective sets toward Grow')).toBeOnTheScreen();
     expect(screen.getByText('6 direct + 4 indirect sets')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('group-bar-chest')).getAllByTestId(/^group-solid-/)).toHaveLength(4);
   });
 
   it('lists the exercises that work it directly and indirectly, and no others', async () => {

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Answers "am I under- or over-building a muscle group?" for a week of training. Each muscle group reaches a tier from 1 to 5 based on its sets that week, shown as a bar. Tiers are feedback: they don't recommend exercises or set a goal.
+Answers "am I under- or over-building a muscle group?" for a week of training. Each muscle group reaches a tier from 1 to 5 based on its sets that week, shown as a bar and named for what it gives the user. Tiers are feedback: they don't recommend exercises or set a goal.
 
 The program (`program-builder`) and a light or big week (`flexible-weeks`) both use these tiers.
 
@@ -16,6 +16,32 @@ Tiers SHALL be worked out separately for 12 muscle groups: chest, upper back, la
 
 - **WHEN** a week has no exercises
 - **THEN** all 12 groups have no tier yet, with 0 sets
+
+### Requirement: Every tier says what it gives the user
+
+Looking at a group SHALL show its tier's name and benefit (source: `research/00-summary.md` §6).
+
+| Tier | Name | Benefit |
+|---|---|---|
+| 1 | Health | Most of the long-term health benefit of strength training |
+| 2 | Maintain | Keeps the muscle and strength you have |
+| 3 | Baseline | Holds your fitness, with perhaps very slow growth. A good place for most groups, most weeks |
+| 4 | Build | A better chance of slow growth |
+| 5 | Grow | Reliable growth over 6 to 12 months or more |
+
+#### Scenario: A muscle group's tier comes with its benefit
+
+- **WHEN** lats have 4 direct sets, and the user looks at lats
+- **THEN** they're at tier 2, Maintain, which keeps the muscle and strength you have
+
+### Requirement: All five tiers can be looked up while planning
+
+The user SHALL be able to look up what every tier means while planning the program, without leaving what they're doing.
+
+#### Scenario: Looking up the tiers loses nothing
+
+- **WHEN** the user has typed 9 reps for Bench Press without saving, and looks up what the tiers mean
+- **THEN** the 9 reps are still there afterwards
 
 ### Requirement: A set counts toward every muscle group it works
 
@@ -48,44 +74,39 @@ A group SHALL be at the highest tier whose effective sets it has reached. Effect
 - **WHEN** chest has 7 direct sets, and triceps have 1 direct and 6 indirect
 - **THEN** chest is at tier 3, and triceps are at tier 2, with 5.5 of the 6 effective sets tier 3 takes
 
-### Requirement: A bar shows the tier and how close the next one is
+### Requirement: A longer bar always means a higher tier or more progress
 
-A group's bar SHALL show its tier by color, with gray for no tier yet, and fill up as the group's effective sets get closer to the next tier. At tier 5 it's always full.
+A group's bar SHALL have five steps, one for each tier. The steps for tiers it has reached are full, and the next one fills as its effective sets go from this tier's number to the next tier's. The bar's color shows its tier, with gray for no tier yet.
 
-#### Scenario: Reaching a tier doesn't empty the bar
+#### Scenario: Muscle groups can be compared by their bars alone
 
-- **WHEN** a group goes from 5 direct sets to 6, reaching tier 3
-- **THEN** its bar changes to the tier 3 color and is three quarters full, with 6 of the 8 sets tier 4 takes
+- **WHEN** chest has 8 direct sets and hamstrings have 3
+- **THEN** chest has four full steps, and hamstrings have one full and the second half full
 
 #### Scenario: Progress shows before the first tier
 
 - **WHEN** a group has 1 direct set
-- **THEN** its bar is gray and half full
+- **THEN** the first step of its bar is half full, in gray
 
-### Requirement: Sets being considered look different from sets already counted
+### Requirement: Exact numbers say what they count toward
 
-When a bar previews sets the user hasn't saved, it SHALL show them hatched, after the solid part. If they would move the group up, the hatching fills the bar in the color of the tier it would reach.
+The user SHALL be able to see a group's effective sets, out of the number the next tier takes, and how many of its sets are direct and indirect. At tier 5 there's no next tier to count toward.
 
-#### Scenario: Sets that don't reach the next tier show how far they'd get
+#### Scenario: Progress is counted the way the next tier counts it
 
-- **WHEN** a group with no sets would get 1 direct set
-- **THEN** half its bar is hatched, in gray
+- **WHEN** quads have 5 indirect sets, which is tier 2
+- **THEN** they show 3.75 of 6 effective sets toward Baseline, from 5 indirect sets
 
-#### Scenario: Sets that reach a new tier show which one
+### Requirement: An exercise's share of the week stands out
 
-- **WHEN** a group with 1 direct set would get 2 more
-- **THEN** the empty half of its bar is hatched in the tier 1 color
+While the user sets an exercise's weekly sets, the bar of each group it works SHALL show what those sets add as stripes, after a solid part for the rest of the program. The whole bar is in the color of the tier the group would be at. Where indirect sets count for less toward the next tier, an added set may not show until there are more.
 
-### Requirement: Bars without names can be explained
+#### Scenario: Stripes cover every tier the exercise adds
 
-Where the bars are shown without names, the user SHALL be able to open details for all 12 groups. Each shows its tier, its direct, indirect and effective sets, how many more effective sets reach the next tier, and which exercises they come from.
+- **WHEN** chest gets 2 direct sets from Dip, and the user sets Bench Press to 6, all direct
+- **THEN** the first step of chest's bar is solid and the next three are striped, in the tier 4 color
 
-#### Scenario: Groups that are missing or low come first
+#### Scenario: Sets that don't reach a tier still show
 
-- **WHEN** a week has 6 sets of Bench Press (primary chest, secondary triceps) and 2 of Squat (primary quads)
-- **THEN** it says nine groups have no sets and lists them first, then quads (tier 1), triceps (tier 2) and chest (tier 3)
-
-#### Scenario: Each group shows where its sets come from
-
-- **WHEN** chest gets 3 direct sets from Bench Press and 4 indirect sets from Pull-Up
-- **THEN** chest shows both exercises with their sets, with Pull-Up as indirect
+- **WHEN** nothing works calves yet, and the user sets 1 weekly set of Calf Raise
+- **THEN** half of the first step of calves' bar is striped, in gray

@@ -31,6 +31,6 @@ See proposal.md for why. `TierBar` in `src/muscleGroupTiers/` draws every bar, f
 
 ## Risks / Trade-offs
 
-- [For a group worked mostly indirectly, an added set may not move the bar. Going from 4 to 5 indirect sets shows no progress, since they count for less toward tier 3] → Accepted. The bar never goes backwards, and the sets listed under it still change.
+- [For a group worked mostly indirectly, an added set, direct or indirect, may not move the bar. Going from 4 to 5 indirect sets shows no progress, since they count for less toward tier 3] → Accepted. The bar never goes backwards, and the sets listed under it still change.
 - [Light and big weeks no longer show where each muscle group ends up, including groups a big week lifts without being picked] → Accepted by the user, who leans toward dropping them.
 - [Five steps may be hard to read on a small phone] → Look at the pictures at 375 points wide too, and the user tries it on their iPhone.

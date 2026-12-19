@@ -24,8 +24,8 @@
 ## 5. Checking it together
 
 - [x] 5.1 Run `make check`, and go through the prototype's four tasks in the real app with `make prototype tiers`
-- [ ] 5.2 Have a new subagent review the diff without the reasoning, and fix what's real
-- [ ] 5.3 The user tries it on an iPhone
-- [ ] 5.4 Archive the change. Add tier names to the Purpose of `muscle-group-tiers`, and put its requirements in the order the user meets them. Verify that nothing else in it changed
-- [ ] 5.5 Delete `prototypes/tiers/`
-- [ ] 5.6 Take muscle group tiers off "Tidy each area" in the roadmap and add it to the areas that are done. Verify that Calibration is first in the list
+- [x] 5.2 Have a new subagent review the diff without the reasoning, and fix what's real
+- [x] 5.3 The user approves it for merging
+- [x] 5.4 Archive the change. Add tier names to the Purpose of `muscle-group-tiers`, and put its requirements in the order the user meets them. Verify that nothing else in it changed
+- [x] 5.5 Delete `prototypes/tiers/`
+- [x] 5.6 Take muscle group tiers off "Tidy each area" in the roadmap and add it to the areas that are done. Verify that Calibration is first in the list

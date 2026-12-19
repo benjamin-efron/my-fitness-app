@@ -24,14 +24,24 @@ Light and big weeks SHALL both start from the sets placed on the program's days,
 - **WHEN** Bench Press has a weekly target of 10 but only 7 sets on the days
 - **THEN** light and big weeks both start from 7
 
-### Requirement: Seeing it before using it
+### Requirement: The whole week can be seen before using it
 
-The week's days, with their exercises and sets, and its muscle group bars SHALL be shown before anything is saved. A light week shows how its total compares to what's left of the usual week. A big week shows them once a muscle group is picked, marking the added sets and previewing them on the bars.
+The user SHALL see a light or big week's days, with their exercises and sets, before using it. A light week shows how its total compares to what's left of the usual week. A big week shows its days once a muscle group is picked, marking the added sets.
 
-#### Scenario: Looking without choosing
+#### Scenario: Looking at a week doesn't change anything
 
 - **WHEN** the user looks at a light week and leaves without using it
-- **THEN** the week is unchanged
+- **THEN** this week is still the usual one
+
+#### Scenario: A light week says how much less it is
+
+- **WHEN** 18 sets are left of the usual week, and the light week has 17
+- **THEN** it shows 17 sets, down from 18
+
+#### Scenario: A big week marks the sets it adds
+
+- **WHEN** a big week takes Pull-Up on Day 2 from 4 sets to 6
+- **THEN** Day 2 shows 6 sets of Pull-Up, 2 of them added
 
 ### Requirement: A light week's sets
 
