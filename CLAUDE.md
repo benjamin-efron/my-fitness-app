@@ -46,6 +46,10 @@ scripts/         # Python scripts, run through the Makefile
 data/            # Static JSON data (exercise database lives here)
 ```
 
+## OpenSpec
+
+OpenSpec is one of this project's packages, not installed on the computer. Its skills say to run `openspec`, so run `npx openspec` instead. If the project's packages aren't installed yet, run `npm ci` first.
+
 ## Research
 
 `spec.md` docs across this repo's features cite formulas/rationale from a `research/` directory that lives one level above this project's root (i.e. `../research/` relative to here, a sibling of `my-fitness-app/`, not inside this repo). Check citations there when a spec references a `research/NN-*.md` source.
