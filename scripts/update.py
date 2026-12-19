@@ -1,20 +1,24 @@
-"""Move the app to the newest Expo, then check that everything still works.
+"""Move to the newest Expo and OpenSpec, then check that everything still works.
 
-Run it with `make update`. Only package.json and package-lock.json change, and
-nothing is committed.
+Run it with `make update`. It changes the app's packages, OpenSpec's skills and the
+OpenSpec version this repo asks for, and commits nothing. If everything works, it
+also installs that OpenSpec on this computer, since the skills run `openspec`.
 """
 
 import json
+import re
 import shutil
 import sys
 
 from check import CHECKS, ROOT, last_lines, run, run_checks
 
 PACKAGE_JSON = ROOT / "package.json"
-PACKAGE_FILES = ["package.json", "package-lock.json"]
-
-# Only worth running when Expo itself has changed.
-UPDATE_CHECKS = {**CHECKS, "Expo setup": "npx -y expo-doctor"}
+OPENSPEC = "@fission-ai/openspec"
+# Files that name the OpenSpec version to use.
+OPENSPEC_PINS = ["scripts/check.py", ".claude/skills/development/SKILL.md"]
+# OpenSpec writes its skills to .agents, and links to them from .claude.
+SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
+CHANGED = ["package.json", "package-lock.json", *OPENSPEC_PINS, *SKILL_FOLDERS]
 
 
 def must_run(command):
@@ -30,7 +34,44 @@ def stop(message):
 
 
 def undo_help():
-    return f"To undo: git restore {' '.join(PACKAGE_FILES)}, then make start"
+    return (
+        "To undo, run these, then make start:\n"
+        f"    git restore {' '.join(CHANGED)}\n"
+        f"    git clean -fd {' '.join(SKILL_FOLDERS)}"
+    )
+
+
+def changes():
+    """What's different from the last commit, in the files this changes."""
+    return must_run(f"git status --porcelain -- {' '.join(CHANGED)}")
+
+
+def update_openspec_files(version):
+    """Ask for this version of OpenSpec everywhere, and let it rewrite its own skills."""
+    for name in OPENSPEC_PINS:
+        path = ROOT / name
+        text, count = re.subn(rf"{OPENSPEC}@[\w.-]*\w", f"{OPENSPEC}@{version}", path.read_text())
+        if count == 0:
+            stop(f"{name} doesn't say which OpenSpec to use any more. Fix OPENSPEC_PINS in scripts/update.py.")
+        path.write_text(text)
+    must_run(f"npx -y {OPENSPEC}@{version} update")
+
+
+def install_openspec(version):
+    """Install this version of OpenSpec on this computer, unless it's already there."""
+    if shutil.which("openspec") and run("openspec --version").stdout.strip() == version:
+        return False
+    result = run(f"npm install -g {OPENSPEC}@{version}")
+    if result.returncode != 0:
+        sys.exit(f"\nCouldn't install OpenSpec {version} on this computer:\n\n{last_lines(result)}")
+    print(f"Installed OpenSpec {version} on this computer.")
+    return True
+
+
+def update_checks(openspec_version):
+    """The usual checks with the new OpenSpec, and one only worth running when Expo has changed."""
+    checks = {name: re.sub(rf"{OPENSPEC}@\S+", f"{OPENSPEC}@{openspec_version}", command) for name, command in CHECKS.items()}
+    return {**checks, "Expo setup": "npx -y expo-doctor"}
 
 
 def out_of_date_packages():
@@ -66,11 +107,14 @@ def clean_install():
 
 
 def main():
-    if must_run(f"git status --porcelain -- {' '.join(PACKAGE_FILES)}"):
-        sys.exit(f"Commit or undo your changes to {' and '.join(PACKAGE_FILES)} first.")
+    if changes():
+        sys.exit(f"Commit or undo your changes to these first:\n\n{changes()}")
 
     expo_version = must_run("npm view expo version").strip()
-    print(f"Updating to Expo {expo_version}. This takes a few minutes.", flush=True)
+    openspec_version = must_run(f"npm view {OPENSPEC} version").strip()
+    print(f"Updating to Expo {expo_version} and OpenSpec {openspec_version}. This takes a few minutes.", flush=True)
+
+    update_openspec_files(openspec_version)
 
     # Peer conflicts are expected while only Expo is new. The clean install below
     # still catches any that remain.
@@ -78,14 +122,16 @@ def main():
     set_versions(expo_version, out_of_date_packages())
     clean_install()
 
-    if not must_run(f"git status --porcelain -- {' '.join(PACKAGE_FILES)}"):
-        print("Already up to date.")
+    if not changes():
+        if not install_openspec(openspec_version):
+            print("Already up to date.")
         return
 
-    print("Installed. Checking that everything still works:", flush=True)
-    failed = run_checks(UPDATE_CHECKS)
+    print("Updated. Checking that everything still works:", flush=True)
+    failed = run_checks(update_checks(openspec_version))
     if failed:
         stop(f"Updated, but these need fixing: {', '.join(failed)}.")
+    install_openspec(openspec_version)
     print(f"\nUpdated, and everything works. Try it with make start, then commit.\n{undo_help()}")
 
 
