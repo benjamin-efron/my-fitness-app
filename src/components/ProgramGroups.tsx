@@ -6,8 +6,8 @@ import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
 import type { Exercise } from '@/data/exercises';
 import type { Program } from '@/data/programStorage';
-import { drillInRows, setsLine, TierBar, tierLabel } from '@/muscleGroupTiers';
-import type { DrillInRow } from '@/muscleGroupTiers';
+import { groupRows, setsLine, TierBar, tierLabel, TiersExplained } from '@/muscleGroupTiers';
+import type { GroupRow } from '@/muscleGroupTiers';
 
 type Props = {
   program: Program;
@@ -16,15 +16,21 @@ type Props = {
 
 /** Program's Muscle groups tab: all 12, with the ones that have no tier yet at the top. Each opens its own page. */
 export function ProgramGroups({ program, exercises }: Props) {
-  const rows = useMemo(() => drillInRows(program.exercises, exercises), [program, exercises]);
+  const rows = useMemo(() => groupRows(program.exercises, exercises), [program, exercises]);
 
-  function section(title: string, testID: string, groups: DrillInRow[]) {
+  const needsSets = rows.filter((row) => row.currentTier === 0);
+  const hasSets = rows.filter((row) => row.currentTier > 0);
+
+  function section(title: string, testID: string, groups: GroupRow[], first: boolean) {
     if (groups.length === 0) {
       return null;
     }
     return (
       <View style={styles.section} testID={testID}>
-        <Text style={styles.sectionTitle}>{title}</Text>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{title}</Text>
+          {first && <TiersExplained />}
+        </View>
         {groups.map((row) => (
           <Pressable
             key={row.muscleGroup}
@@ -47,8 +53,8 @@ export function ProgramGroups({ program, exercises }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      {section('Needs sets', 'needs-sets', rows.filter((row) => row.currentTier === 0))}
-      {section('Has sets', 'has-sets', rows.filter((row) => row.currentTier > 0))}
+      {section('Needs sets', 'needs-sets', needsSets, true)}
+      {section('Has sets', 'has-sets', hasSets, needsSets.length === 0)}
     </ScrollView>
   );
 }
@@ -60,6 +66,11 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 8,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   sectionTitle: {
     ...typography.cardTitle,

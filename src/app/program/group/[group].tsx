@@ -8,10 +8,10 @@ import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
 import { loadExercises } from '@/data/exercises';
 import { useProgram } from '@/hooks/useProgram';
-import { drillInRows, effectiveLine, nextTierLine, TierBar, tierLabel } from '@/muscleGroupTiers';
+import { effectiveLine, groupRows, setsLine, TierBar, tierBenefit, tierLabel } from '@/muscleGroupTiers';
 
 /**
- * `/program/group/[group]`: one muscle group, with what its next tier needs
+ * `/program/group/[group]`: one muscle group, with what its tier gives, how close the next one is
  * and the program's exercises that work it, to change them or add another.
  */
 export default function MuscleGroupScreen() {
@@ -19,7 +19,7 @@ export default function MuscleGroupScreen() {
   const [exercises] = useState(() => loadExercises());
   const { program, removal, undo } = useProgram();
   const row = useMemo(
-    () => program && drillInRows(program.exercises, exercises).find((candidate) => candidate.muscleGroup === group),
+    () => program && groupRows(program.exercises, exercises).find((candidate) => candidate.muscleGroup === group),
     [program, exercises, group]
   );
 
@@ -58,11 +58,13 @@ export default function MuscleGroupScreen() {
           <>
             <View style={styles.card}>
               <Text style={styles.tier}>{tierLabel(row.currentTier)}</Text>
+              <Text style={styles.benefit}>{tierBenefit(row.currentTier)}</Text>
               <TierBar tier={row} testIDPrefix="group" />
               <Text style={styles.detail}>{effectiveLine(row)}</Text>
-              <Text style={styles.detail}>{nextTierLine(row)}</Text>
-              {row.sources.length === 0 && (
+              {row.sources.length === 0 ? (
                 <Text style={styles.nothing}>Nothing in your program works this yet.</Text>
+              ) : (
+                <Text style={styles.detail}>{setsLine(row)}</Text>
               )}
             </View>
             {exerciseList('Works it directly', false)}
@@ -99,6 +101,10 @@ const styles = StyleSheet.create({
   },
   tier: {
     ...typography.cardTitle,
+    color: colors.text,
+  },
+  benefit: {
+    ...typography.label,
     color: colors.text,
   },
   detail: {

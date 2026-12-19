@@ -57,9 +57,9 @@ Update the program's reps and weight when workouts consistently beat it.
 
 In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered.
 
-### Days in the muscle group drill-in
+### Days on a muscle group's page
 
-Show which day of the Day Plan each muscle group's sets fall on.
+On a muscle group's page in Program, show which day each of its sets falls on.
 
 ### Exercise descriptions
 
@@ -113,10 +113,6 @@ A real theme, replacing the placeholder in `src/constants/theme.ts`.
 ### Safer storage
 
 Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
-
-### Drill-in as a sheet or a screen
-
-If the muscle group drill-in's slide-up sheet doesn't feel right, try it as a full screen of its own with a back button.
 
 ## Ready for review
 

@@ -104,9 +104,21 @@ describe('Muscle groups tab', () => {
     await press('Muscle groups');
 
     const chest = within(screen.getByTestId('group-row-chest'));
-    expect(chest.getByText('Tier 4')).toBeOnTheScreen();
+    expect(chest.getByText('Tier 4 · Build')).toBeOnTheScreen();
     expect(chest.getByText('6 direct + 4 indirect sets')).toBeOnTheScreen();
     expect(within(screen.getByTestId('group-row-calves')).getByText('No sets yet')).toBeOnTheScreen();
+  });
+
+  it('explains all five tiers', async () => {
+    await openProgram(['/program'], { program: program([bench6]) });
+    await press('Muscle groups');
+    await press('About tiers');
+
+    const names = screen.getAllByTestId(/^tier-explained-/).map((row) => within(row).getByText(/^(Health|Maintain|Baseline|Build|Grow)$/));
+    expect(names).toHaveLength(5);
+    const maintain = within(screen.getByTestId('tier-explained-2'));
+    expect(maintain.getByText('Tier 2 · 4 sets')).toBeOnTheScreen();
+    expect(maintain.getByText('Keeps the muscle and strength you have.')).toBeOnTheScreen();
   });
 
   it('needs sets everywhere with no program, and can start one from any group', async () => {

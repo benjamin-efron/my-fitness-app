@@ -20,7 +20,7 @@ export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
 
 /**
  * One exercise and how many sets of it a week holds: what the tier math and
- * the drill-in take. A program's weekly targets (`ProgramExerciseTarget`)
+ * Program's muscle groups take. A program's weekly targets (`ProgramExerciseTarget`)
  * fit this shape, and so do the sets logged in a week of workouts (see
  * `src/data/history.ts`).
  */
@@ -35,27 +35,34 @@ export type MuscleGroupTier = {
   indirect: number;
   /** The tier the group has reached, or 0 before it reaches tier 1. */
   currentTier: Tier;
-  /** Effective sets at the multiplier of the tier the bar measures against: the next tier, or tier 5 once reached. */
+  /** Effective sets at the multiplier of the next tier, or of tier 5 once reached. */
   effectiveSets: number;
   /** The entry threshold of the next tier, or tier 5's own once reached. */
   threshold: number;
-  /** Progress to the next tier, 0-1. Always 1 at tier 5. */
-  fillFraction: number;
+  /** How full the bar's step for each tier is, 0-1, from tier 1 to tier 5. */
+  steps: number[];
 };
-
-/** Additional weekly sets a muscle group would gain if a target being set were saved — same units as `MuscleGroupTier.direct`/`.indirect` (`spec.md` section 3, "Proposal overlay"). */
-export type ProposedDelta = {
-  direct: number;
-  indirect: number;
-};
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- used only to derive the Tier union type below, not at runtime
-const TIERS = [0, 1, 2, 3, 4, 5] as const;
 
 /** A tier reached, from 0 (no tier yet) to 5, the top. */
-export type Tier = (typeof TIERS)[number];
+export type Tier = 0 | 1 | 2 | 3 | 4 | 5;
 
 type ReachableTier = Exclude<Tier, 0>;
+
+export const REACHABLE_TIERS: readonly ReachableTier[] = [1, 2, 3, 4, 5];
+
+// What each tier gives the user, from research/00-summary.md §6. The names
+// are temporary, so nothing else should spell them out.
+const TIER_MEANING: Record<Tier, { name: string; benefit: string }> = {
+  0: { name: 'No tier yet', benefit: 'Too little to count on a benefit yet.' },
+  1: { name: 'Health', benefit: 'Most of the long-term health benefit of strength training.' },
+  2: { name: 'Maintain', benefit: 'Keeps the muscle and strength you have.' },
+  3: {
+    name: 'Baseline',
+    benefit: 'Holds your fitness, with perhaps very slow growth. A good place for most groups, most weeks.',
+  },
+  4: { name: 'Build', benefit: 'A better chance of slow growth.' },
+  5: { name: 'Grow', benefit: 'Reliable growth over 6 to 12 months or more.' },
+};
 
 // research/00-summary.md §6: indirect sets count in full at tiers 1-2,
 // then get progressively discounted as the tier rises, so a muscle
@@ -102,21 +109,42 @@ function currentTierFor(direct: number, indirect: number): Tier {
   return tier;
 }
 
-/** "No tier yet" or "Tier 3", as the details and the big week show a tier. */
+/** How full a tier's step is: empty at the sets the tier before it takes, full at its own. Uses its own multiplier. */
+function stepFor(direct: number, indirect: number, currentTier: Tier, tier: ReachableTier): number {
+  if (tier <= currentTier) {
+    return 1;
+  }
+  if (tier > currentTier + 1) {
+    return 0;
+  }
+  const start = tier === 1 ? 0 : TIER_THRESHOLD[(tier - 1) as ReachableTier];
+  // Indirect sets can count for less here than at the tier before, which would put it below empty.
+  return Math.max(0, (effectiveSetsAt(direct, indirect, tier) - start) / (TIER_THRESHOLD[tier] - start));
+}
+
+/** "No tier yet" or "Baseline". */
+export function tierName(tier: Tier): string {
+  return TIER_MEANING[tier].name;
+}
+
+/** "No tier yet" or "Tier 3 · Baseline". */
 export function tierLabel(tier: Tier): string {
-  return tier === 0 ? 'No tier yet' : `Tier ${tier}`;
+  return tier === 0 ? tierName(tier) : `Tier ${tier} · ${tierName(tier)}`;
+}
+
+/** What being at a tier gives the user. */
+export function tierBenefit(tier: Tier): string {
+  return TIER_MEANING[tier].benefit;
+}
+
+/** The effective sets a tier takes. */
+export function tierThreshold(tier: ReachableTier): number {
+  return TIER_THRESHOLD[tier];
 }
 
 /**
  * Works out one muscle group's tier and bar from its `direct`/`indirect`
- * set counts. Exposed standalone, not just inlined in
- * `computeMuscleGroupTiers` below, so the proposal overlay can score a
- * hypothetical pair (confirmed sets plus a `ProposedDelta`) through the
- * same tier math.
- *
- * Below tier 5 the bar measures progress to the next tier, at that tier's
- * multiplier and against its entry threshold, so entering a tier changes
- * the bar's color without emptying it. Tier 5 is always a full bar.
+ * set counts.
  */
 export function computeTierProgress(
   direct: number,
@@ -131,51 +159,13 @@ export function computeTierProgress(
     currentTier,
     effectiveSets,
     threshold,
-    fillFraction: currentTier === 5 ? 1 : Math.min(1, effectiveSets / threshold),
+    steps: REACHABLE_TIERS.map((tier) => stepFor(direct, indirect, currentTier, tier)),
   };
 }
 
-function isMuscleGroup(value: string): value is MuscleGroup {
-  return (MUSCLE_GROUPS as readonly string[]).includes(value);
-}
-
 /**
- * Per-group direct/indirect delta one exercise at a hypothetical
- * `weeklySets` would add — the live preview while a weekly target
- * is being set, before it's saved. Deliberately narrower than `computeMuscleGroupTiers`:
- * it's this one exercise's own primary/secondary contribution, not a
- * recomputation of the whole pool, so the caller can layer it onto an
- * already-computed `MuscleGroupTier` via `TierBar`'s `proposedDelta`
- * prop. A group absent from `exercise.primaryMuscles`/
- * `.secondaryMuscles` (or not one of the 12 tracked groups) has no key
- * in the result, matching `TierBar`'s "no proposedDelta -> no
- * extension" contract for every group this exercise doesn't touch.
- */
-export function computeExerciseDelta(exercise: Exercise, weeklySets: number): Partial<Record<MuscleGroup, ProposedDelta>> {
-  const deltas: Partial<Record<MuscleGroup, ProposedDelta>> = {};
-
-  function addTo(group: string, direct: number, indirect: number) {
-    if (!isMuscleGroup(group)) {
-      return;
-    }
-    const existing = deltas[group] ?? { direct: 0, indirect: 0 };
-    deltas[group] = { direct: existing.direct + direct, indirect: existing.indirect + indirect };
-  }
-
-  for (const group of exercise.primaryMuscles) {
-    addTo(group, weeklySets, 0);
-  }
-  for (const group of exercise.secondaryMuscles) {
-    addTo(group, 0, weeklySets);
-  }
-
-  return deltas;
-}
-
-/**
- * Implements `spec.md` section 3's "Tier calculation" for all 12
- * muscle groups at once — the shared core the summary,
- * details and target preview render from. `exercises` is the program's
+ * Works out all 12 muscle groups' tiers at once, for every screen that shows
+ * them. `exercises` is the program's
  * weekly targets (`Program.exercises`), or any other list of weekly sets, such
  * as a week of logged workouts; entries whose `exerciseId` isn't found in
  * `exerciseDb` are excluded from every group's sums.

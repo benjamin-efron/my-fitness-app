@@ -5,7 +5,7 @@ import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
 import type { Exercise } from '@/data/exercises';
 import type { ProgramExerciseTarget } from '@/data/programStorage';
-import { computeExerciseDelta, computeMuscleGroupTiers, TierBar, tierLabel } from '@/muscleGroupTiers';
+import { computeMuscleGroupTiers, TierBar, tierName, TiersExplained } from '@/muscleGroupTiers';
 
 type Props = {
   exercise: Exercise;
@@ -17,36 +17,52 @@ type Props = {
 
 /**
  * What a weekly target would do for each muscle group the exercise works:
- * its bar, and the tier it goes from and to. The solid part of the bar is
- * every other exercise, so an exercise being changed isn't counted twice.
+ * its bar, with the exercise's share striped, and the tier it goes from and
+ * to. The solid part of the bar is every other exercise, so an exercise being
+ * changed isn't counted twice.
  */
 export function TargetEffect({ exercise, weeklySets, programTargets, exercises }: Props) {
   const rows = useMemo(() => {
     const others = programTargets.filter((target) => target.exerciseId !== exercise.id);
     const now = computeMuscleGroupTiers(programTargets, exercises);
-    const after = computeMuscleGroupTiers([...others, { exerciseId: exercise.id, weeklySets }], exercises);
-    const deltas = computeExerciseDelta(exercise, weeklySets);
-    return computeMuscleGroupTiers(others, exercises).flatMap((tier, index) => {
-      const delta = deltas[tier.muscleGroup];
-      return delta ? [{ tier, delta, from: now[index].currentTier, to: after[index].currentTier }] : [];
-    });
+    const without = computeMuscleGroupTiers(others, exercises);
+    return computeMuscleGroupTiers([...others, { exerciseId: exercise.id, weeklySets }], exercises)
+      .map((tier, index) => ({ tier, without: without[index], from: now[index].currentTier }))
+      .filter(({ tier: { muscleGroup } }) =>
+        [...exercise.primaryMuscles, ...exercise.secondaryMuscles].includes(muscleGroup)
+      );
   }, [exercise, weeklySets, programTargets, exercises]);
 
-  return rows.map(({ tier, delta, from, to }) => (
-    <View key={tier.muscleGroup} style={styles.row} testID={`effect-row-${tier.muscleGroup}`}>
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
       <View style={styles.header}>
-        <Text style={styles.name}>
-          {exercise.primaryMuscles.includes(tier.muscleGroup)
-            ? displayName(tier.muscleGroup)
-            : `${displayName(tier.muscleGroup)} · indirect`}
-        </Text>
-        <Text style={[styles.tier, from !== to && styles.tierChanged]}>
-          {from === to ? tierLabel(to) : `${tierLabel(from)} → ${tierLabel(to)}`}
-        </Text>
+        <Text style={styles.title}>What it does for you</Text>
+        <TiersExplained />
       </View>
-      <TierBar tier={tier} testIDPrefix="effect" proposedDelta={delta} />
-    </View>
-  ));
+      {rows.map(({ tier, without, from }) => {
+        const to = tier.currentTier;
+        return (
+          <View key={tier.muscleGroup} style={styles.row} testID={`effect-row-${tier.muscleGroup}`}>
+            <View style={styles.header}>
+              <Text style={styles.name}>
+                {exercise.primaryMuscles.includes(tier.muscleGroup)
+                  ? displayName(tier.muscleGroup)
+                  : `${displayName(tier.muscleGroup)} · indirect`}
+              </Text>
+              <Text style={[styles.tier, from !== to && styles.tierChanged]}>
+                {from === to ? tierName(to) : `${tierName(from)} → ${tierName(to)}`}
+              </Text>
+            </View>
+            <TierBar tier={tier} without={without} testIDPrefix="effect" />
+          </View>
+        );
+      })}
+    </>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -55,8 +71,14 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+  },
+  title: {
+    ...typography.label,
+    color: colors.text,
+    fontWeight: '600',
   },
   name: {
     ...typography.label,

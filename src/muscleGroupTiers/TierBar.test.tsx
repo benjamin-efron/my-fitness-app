@@ -1,92 +1,76 @@
 import { render, screen } from '@testing-library/react-native';
-import { processColor, StyleSheet } from 'react-native';
+import { processColor } from 'react-native';
 
 import { TierBar } from './TierBar';
-import type { MuscleGroupTier } from './tiers';
+import { computeTierProgress } from './tiers';
+import type { MuscleGroup, MuscleGroupTier } from './tiers';
 import { tierColors } from '@/constants/theme';
 
-function tier(overrides: Partial<MuscleGroupTier> & { muscleGroup: MuscleGroupTier['muscleGroup'] }): MuscleGroupTier {
-  return {
-    direct: 0,
-    indirect: 0,
-    currentTier: 0,
-    effectiveSets: 0,
-    threshold: 2,
-    fillFraction: 0,
-    ...overrides,
-  };
+function tier(muscleGroup: MuscleGroup, direct: number, indirect = 0): MuscleGroupTier {
+  return { muscleGroup, direct, indirect, ...computeTierProgress(direct, indirect) };
 }
 
-/** Finds rendered SVG elements by native type, since they have no text, role or testID to query by. */
-function svgElements(type: 'RNSVGPattern' | 'RNSVGLine') {
-  return screen.container.queryAll((element) => element.type === type);
+/** The width of one part of each of the bar's five steps, or 0% where it isn't drawn. */
+function widths(part: 'solid' | 'striped', muscleGroup: MuscleGroup) {
+  return [1, 2, 3, 4, 5].map(
+    (step) => screen.queryByTestId(`bar-${part}-${step}-${muscleGroup}`)?.props.style.width ?? '0%'
+  );
+}
+
+/** The stripes' colors. SVG elements have no text, role or testID to find them by. */
+function stripeColors() {
+  return screen.container.queryAll((element) => element.type === 'RNSVGLine').map((line) => line.props.stroke.payload);
 }
 
 describe('TierBar', () => {
-  it('sizes the fill to fillFraction and colors it by currentTier', async () => {
-    await render(<TierBar tier={tier({ muscleGroup: 'core', currentTier: 3, fillFraction: 0.5 })} testIDPrefix="tier" />);
-
-    const fill = StyleSheet.flatten(screen.getByTestId('tier-fill-core').props.style);
-    expect(fill.width).toBe('50%');
-    expect(fill.backgroundColor).toBe(tierColors[3]);
-  });
-
-  it('renders no svg pattern element when no proposed extension is given', async () => {
-    await render(<TierBar tier={tier({ muscleGroup: 'core' })} testIDPrefix="tier" />);
-
-    expect(svgElements('RNSVGPattern')).toHaveLength(0);
-  });
-
-  it('renders a distinct hatched pattern element when a proposed delta is given', async () => {
+  it('fills a step for each tier reached, and part of the next', async () => {
     await render(
-      <TierBar
-        tier={tier({ muscleGroup: 'core', currentTier: 1, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
-        testIDPrefix="tier"
-        proposedDelta={{ direct: 0, indirect: 0.3 }}
-      />
+      <>
+        <TierBar tier={tier('chest', 8)} testIDPrefix="bar" />
+        <TierBar tier={tier('hamstrings', 3)} testIDPrefix="bar" />
+      </>
     );
 
-    expect(svgElements('RNSVGPattern')).toHaveLength(1);
+    expect(widths('solid', 'chest')).toEqual(['100%', '100%', '100%', '100%', '0%']);
+    expect(widths('solid', 'hamstrings')).toEqual(['100%', '50%', '0%', '0%', '0%']);
+    expect(screen.getByTestId('bar-solid-1-chest')).toHaveStyle({ backgroundColor: tierColors[4] });
+    expect(screen.getByTestId('bar-solid-1-hamstrings')).toHaveStyle({ backgroundColor: tierColors[1] });
+    expect(stripeColors()).toEqual([]);
   });
 
-  it('renders no hatched pattern element when the proposed delta does not increase the fill', async () => {
-    await render(
-      <TierBar
-        tier={tier({ muscleGroup: 'core', currentTier: 1, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
-        testIDPrefix="tier"
-        proposedDelta={{ direct: 0, indirect: 0 }}
-      />
-    );
+  it('shows progress before the first tier in gray', async () => {
+    await render(<TierBar tier={tier('core', 1)} testIDPrefix="bar" />);
 
-    expect(svgElements('RNSVGPattern')).toHaveLength(0);
+    expect(widths('solid', 'core')).toEqual(['50%', '0%', '0%', '0%', '0%']);
+    expect(screen.getByTestId('bar-solid-1-core')).toHaveStyle({ backgroundColor: tierColors[0] });
   });
 
-  it('hatches in the current tier color when the proposed delta does not cross a tier boundary', async () => {
-    await render(
-      <TierBar
-        tier={tier({ muscleGroup: 'core', currentTier: 1, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
-        testIDPrefix="tier"
-        // Hypothetical (3, 0.3) stays in tier 1 (effective 3.3 < tier 2's threshold of 4).
-        proposedDelta={{ direct: 0, indirect: 0.3 }}
-      />
-    );
+  it("stripes every step an exercise's sets cover, after the rest of the program, all in the color of the tier reached", async () => {
+    await render(<TierBar tier={tier('chest', 8)} without={tier('chest', 2)} testIDPrefix="bar" />);
 
-    const [line] = svgElements('RNSVGLine');
-    expect(line.props.stroke.payload).toBe(processColor(tierColors[1]));
+    expect(widths('solid', 'chest')).toEqual(['100%', '0%', '0%', '0%', '0%']);
+    expect(widths('striped', 'chest')).toEqual(['0%', '100%', '100%', '100%', '0%']);
+    expect(screen.getByTestId('bar-solid-1-chest')).toHaveStyle({ backgroundColor: tierColors[4] });
+    expect(stripeColors()).toEqual([4, 4, 4].map(() => processColor(tierColors[4])));
   });
 
-  it('hatches in the destination tier color when the proposed delta crosses a tier boundary', async () => {
-    await render(
-      <TierBar
-        tier={tier({ muscleGroup: 'core', currentTier: 1, direct: 3, indirect: 0, effectiveSets: 3, threshold: 4, fillFraction: 0.75 })}
-        testIDPrefix="tier"
-        // Hypothetical (3, 1) reaches tier 2's threshold of 4 (effective 4),
-        // but not tier 3's 6 (effective 3.75).
-        proposedDelta={{ direct: 0, indirect: 1 }}
-      />
-    );
+  it('splits a step that both the program and the exercise fill', async () => {
+    await render(<TierBar tier={tier('chest', 4)} without={tier('chest', 3)} testIDPrefix="bar" />);
 
-    const [line] = svgElements('RNSVGLine');
-    expect(line.props.stroke.payload).toBe(processColor(tierColors[2]));
+    expect(widths('solid', 'chest')).toEqual(['100%', '50%', '0%', '0%', '0%']);
+    expect(widths('striped', 'chest')).toEqual(['0%', '50%', '0%', '0%', '0%']);
+  });
+
+  it("stripes sets that don't reach a tier in gray", async () => {
+    await render(<TierBar tier={tier('calves', 1)} without={tier('calves', 0)} testIDPrefix="bar" />);
+
+    expect(widths('striped', 'calves')).toEqual(['50%', '0%', '0%', '0%', '0%']);
+    expect(stripeColors()).toEqual([processColor(tierColors[0])]);
+  });
+
+  it('has no stripes when the exercise adds nothing', async () => {
+    await render(<TierBar tier={tier('chest', 3)} without={tier('chest', 3)} testIDPrefix="bar" />);
+
+    expect(stripeColors()).toEqual([]);
   });
 });

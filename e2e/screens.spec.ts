@@ -192,7 +192,19 @@ const screens: Screen[] = [
       await page.getByRole('button', { name: 'Add an exercise' }).click();
       await page.getByTestId(/^exercise-card-/).first().click();
       await page.getByRole('button', { name: 'One more set a week' }).click();
-      await expect(page.getByTestId('effect-row-calves')).toContainText('No tier yet → Tier 2');
+      await expect(page.getByTestId('effect-row-calves')).toContainText('No tier yet → Maintain');
+    },
+  },
+  {
+    name: 'program-tiers',
+    path: '/program',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Muscle groups', exact: true }).click();
+      await page.getByRole('button', { name: 'About tiers' }).click();
+      await expect(page.getByText('What tiers mean')).toBeVisible();
+      // The sheet slides up, so wait for it to settle.
+      await page.waitForTimeout(500);
     },
   },
   {

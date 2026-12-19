@@ -1,4 +1,4 @@
-import { computeExerciseDelta, computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS, tierLabel } from './tiers';
+import { computeMuscleGroupTiers, computeTierProgress, MUSCLE_GROUPS, tierLabel, tierName } from './tiers';
 import type { Exercise } from '@/data/exercises';
 import type { ProgramExerciseTarget } from '@/data/programStorage';
 
@@ -39,11 +39,11 @@ describe('computeMuscleGroupTiers', () => {
       expect(entry.currentTier).toBe(0);
       expect(entry.effectiveSets).toBe(0);
       expect(entry.threshold).toBe(2);
-      expect(entry.fillFraction).toBe(0);
+      expect(entry.steps).toEqual([0, 0, 0, 0, 0]);
     }
   });
 
-  it('puts 8 direct sets at tier 4, a third of the way to tier 5 (the issue #25 example)', () => {
+  it('puts 8 direct sets at tier 4, with nothing toward tier 5 yet (the issue #25 example)', () => {
     const exerciseDb = [exercise('direct-chest', ['chest'], [])];
     const chest = tierFor(computeMuscleGroupTiers([target('direct-chest', 8)], exerciseDb), 'chest');
 
@@ -51,7 +51,7 @@ describe('computeMuscleGroupTiers', () => {
     expect(chest.currentTier).toBe(4);
     expect(chest.effectiveSets).toBe(8);
     expect(chest.threshold).toBe(12);
-    expect(chest.fillFraction).toBeCloseTo(0.6667, 4);
+    expect(chest.steps).toEqual([1, 1, 1, 1, 0]);
   });
 
   it.each([
@@ -69,7 +69,7 @@ describe('computeMuscleGroupTiers', () => {
     expect(computeTierProgress(sets, 0).currentTier).toBe(tier);
   });
 
-  it('reaches tier 3 with 3 direct + 4 indirect sets, three quarters of the way to tier 4 (spec worked example)', () => {
+  it('reaches tier 3 with 3 direct + 4 indirect sets, with nothing toward tier 4 yet (spec worked example)', () => {
     const exerciseDb = [
       exercise('direct-chest', ['chest'], []),
       exercise('indirect-chest', [], ['chest']),
@@ -80,13 +80,13 @@ describe('computeMuscleGroupTiers', () => {
     const chest = tierFor(result, 'chest');
 
     // Tier 3 counts indirect sets at 0.75: 3 + 4*0.75 = 6, which enters
-    // tier 3. Tier 4, also at 0.75, needs 8, so the bar is 6/8 full.
+    // tier 3. Tier 4, also at 0.75, needs 8, so its step is empty.
     expect(chest.direct).toBe(3);
     expect(chest.indirect).toBe(4);
     expect(chest.currentTier).toBe(3);
     expect(chest.effectiveSets).toBe(6);
     expect(chest.threshold).toBe(8);
-    expect(chest.fillFraction).toBe(0.75);
+    expect(chest.steps).toEqual([1, 1, 1, 0, 0]);
   });
 
   it('stays at tier 2 with 1 direct + 6 indirect sets, since the 0.75 multiplier keeps it short of tier 3', () => {
@@ -103,7 +103,8 @@ describe('computeMuscleGroupTiers', () => {
     expect(lats.currentTier).toBe(2);
     expect(lats.effectiveSets).toBe(5.5);
     expect(lats.threshold).toBe(6);
-    expect(lats.fillFraction).toBeCloseTo(0.9167, 4);
+    // Tier 3's step goes from 4 to 6.
+    expect(lats.steps).toEqual([1, 1, 0.75, 0, 0]);
   });
 
   it('shows a full bar at tier 5', () => {
@@ -113,7 +114,7 @@ describe('computeMuscleGroupTiers', () => {
     expect(quads.currentTier).toBe(5);
     expect(quads.effectiveSets).toBe(12);
     expect(quads.threshold).toBe(12);
-    expect(quads.fillFraction).toBe(1);
+    expect(quads.steps).toEqual([1, 1, 1, 1, 1]);
   });
 
   it('counts indirect sets at half for tier 5', () => {
@@ -148,7 +149,7 @@ describe('computeTierProgress', () => {
     expect(progress.currentTier).toBe(3);
     expect(progress.effectiveSets).toBe(6);
     expect(progress.threshold).toBe(8);
-    expect(progress.fillFraction).toBe(0.75);
+    expect(progress.steps).toEqual([1, 1, 1, 0, 0]);
   });
 
   it('returns no tier with 0 effective sets for a direct/indirect pair of 0/0', () => {
@@ -157,56 +158,53 @@ describe('computeTierProgress', () => {
     expect(progress.currentTier).toBe(0);
     expect(progress.effectiveSets).toBe(0);
     expect(progress.threshold).toBe(2);
-    expect(progress.fillFraction).toBe(0);
+    expect(progress.steps).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('fills part of the first step before any tier is reached', () => {
+    expect(computeTierProgress(1, 0).steps).toEqual([0.5, 0, 0, 0, 0]);
+  });
+
+  it('fills part of the step after the tier reached', () => {
+    expect(computeTierProgress(3, 0).steps).toEqual([1, 0.5, 0, 0, 0]);
+  });
+
+  it("leaves the next step empty, not below empty, when indirect sets haven't reached it at its own multiplier", () => {
+    // 5 indirect sets are 5 at tier 2, but 3.75 at tier 3, whose step starts at 4.
+    const progress = computeTierProgress(0, 5);
+
+    expect(progress.currentTier).toBe(2);
+    expect(progress.effectiveSets).toBe(3.75);
+    expect(progress.steps).toEqual([1, 1, 0, 0, 0]);
+  });
+
+  it('never shortens the bar when a set is added', () => {
+    const length = (direct: number, indirect: number) =>
+      computeTierProgress(direct, indirect).steps.reduce((sum, step) => sum + step, 0);
+
+    for (let direct = 0; direct <= 13; direct += 1) {
+      for (let indirect = 0; indirect <= 25; indirect += 1) {
+        expect(length(direct + 1, indirect)).toBeGreaterThanOrEqual(length(direct, indirect));
+        expect(length(direct, indirect + 1)).toBeGreaterThanOrEqual(length(direct, indirect));
+      }
+    }
   });
 });
 
-describe('tierLabel', () => {
-  it('says "No tier yet" for tier 0 and "Tier N" otherwise', () => {
-    expect(tierLabel(0)).toBe('No tier yet');
-    expect(tierLabel(1)).toBe('Tier 1');
-    expect(tierLabel(5)).toBe('Tier 5');
-  });
-});
-
-describe('computeExerciseDelta', () => {
-  it('attributes weeklySets as a direct delta to every primary muscle group', () => {
-    const delta = computeExerciseDelta(exercise('bench-press', ['chest'], []), 4);
-
-    expect(delta).toEqual({ chest: { direct: 4, indirect: 0 } });
+describe('tier names', () => {
+  it('gives each tier its number and name, or says there is none yet', () => {
+    expect(([0, 1, 2, 3, 4, 5] as const).map(tierLabel)).toEqual([
+      'No tier yet',
+      'Tier 1 · Health',
+      'Tier 2 · Maintain',
+      'Tier 3 · Baseline',
+      'Tier 4 · Build',
+      'Tier 5 · Grow',
+    ]);
   });
 
-  it('attributes weeklySets as an indirect delta to every secondary muscle group', () => {
-    const delta = computeExerciseDelta(exercise('bench-press', [], ['triceps']), 4);
-
-    expect(delta).toEqual({ triceps: { direct: 0, indirect: 4 } });
-  });
-
-  it('attributes both direct and indirect deltas at once for an exercise touching several groups', () => {
-    const delta = computeExerciseDelta(exercise('bench-press', ['chest'], ['triceps', 'shoulders']), 5);
-
-    expect(delta).toEqual({
-      chest: { direct: 5, indirect: 0 },
-      triceps: { direct: 0, indirect: 5 },
-      shoulders: { direct: 0, indirect: 5 },
-    });
-  });
-
-  it('sums both contributions when the same group appears as both primary and secondary', () => {
-    const delta = computeExerciseDelta(exercise('good-morning', ['hamstrings'], ['hamstrings']), 3);
-
-    expect(delta).toEqual({ hamstrings: { direct: 3, indirect: 3 } });
-  });
-
-  it('ignores a muscle name that is not one of the 12 tracked groups', () => {
-    const delta = computeExerciseDelta(exercise('exotic-move', ['not_a_tracked_group'], []), 4);
-
-    expect(delta).toEqual({});
-  });
-
-  it('produces an all-zero delta for a weeklySets of 0 (TierBar renders no visible extension for it)', () => {
-    const delta = computeExerciseDelta(exercise('bench-press', ['chest'], []), 0);
-
-    expect(delta).toEqual({ chest: { direct: 0, indirect: 0 } });
+  it('gives the name alone where there is little room', () => {
+    expect(tierName(0)).toBe('No tier yet');
+    expect(tierName(3)).toBe('Baseline');
   });
 });
