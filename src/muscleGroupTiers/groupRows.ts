@@ -1,9 +1,9 @@
-import { computeMuscleGroupTiers } from './tiers';
-import type { MuscleGroup, MuscleGroupTier, WeeklySets } from './tiers';
+import { computeMuscleGroupTiers, tierName } from './tiers';
+import type { MuscleGroup, MuscleGroupTier, Tier, WeeklySets } from './tiers';
 import type { Exercise } from '@/data/exercises';
 
 /** One program exercise that gives a muscle group weekly sets. */
-export type DrillInSource = {
+export type GroupSource = {
   exerciseId: string;
   name: string;
   weeklySets: number;
@@ -11,20 +11,18 @@ export type DrillInSource = {
   indirect: boolean;
 };
 
-export type DrillInRow = MuscleGroupTier & {
-  /** Effective sets still needed to reach the next tier, or `null` at tier 5, the top tier. */
-  setsToNextTier: number | null;
+export type GroupRow = MuscleGroupTier & {
   /** Direct sources first, then by weekly sets descending, then in program order. Empty when nothing works the group. */
-  sources: DrillInSource[];
+  sources: GroupSource[];
 };
 
 function sourcesFor(
   muscleGroup: MuscleGroup,
   pool: WeeklySets[],
   exercisesById: Map<string, Exercise>
-): DrillInSource[] {
-  const direct: DrillInSource[] = [];
-  const indirect: DrillInSource[] = [];
+): GroupSource[] {
+  const direct: GroupSource[] = [];
+  const indirect: GroupSource[] = [];
 
   for (const target of pool) {
     const exercise = exercisesById.get(target.exerciseId);
@@ -41,7 +39,7 @@ function sourcesFor(
   }
 
   // Array.prototype.sort is stable, so equal weekly sets keep program order.
-  const mostSetsFirst = (a: DrillInSource, b: DrillInSource) => b.weeklySets - a.weeklySets;
+  const mostSetsFirst = (a: GroupSource, b: GroupSource) => b.weeklySets - a.weeklySets;
   return [...direct.sort(mostSetsFirst), ...indirect.sort(mostSetsFirst)];
 }
 
@@ -50,7 +48,7 @@ function sourcesFor(
  * (indirect sets count for less higher up). A group with no sets has no
  * tier and 0 effective sets, so the groups with nothing sort to the top.
  */
-function missingAndLowFirst(a: DrillInRow, b: DrillInRow): number {
+function missingAndLowFirst(a: GroupRow, b: GroupRow): number {
   if (a.currentTier !== b.currentTier) {
     return a.currentTier - b.currentTier;
   }
@@ -61,19 +59,16 @@ function missingAndLowFirst(a: DrillInRow, b: DrillInRow): number {
 }
 
 /**
- * The drill-in's rows: every muscle group's numbers from
- * `computeMuscleGroupTiers`, plus what the next tier needs and which
+ * Every muscle group's numbers from `computeMuscleGroupTiers`, plus which
  * program exercises give it sets, ordered so the groups that are missing or
- * low come first. Same inputs as `computeMuscleGroupTiers`, so the drill-in
- * can never disagree with the bars drawn from the same pool.
+ * low come first.
  */
-export function drillInRows(pool: WeeklySets[], exerciseDb: Exercise[]): DrillInRow[] {
+export function groupRows(pool: WeeklySets[], exerciseDb: Exercise[]): GroupRow[] {
   const exercisesById = new Map(exerciseDb.map((exercise) => [exercise.id, exercise]));
 
   return computeMuscleGroupTiers(pool, exerciseDb)
-    .map((tier): DrillInRow => ({
+    .map((tier): GroupRow => ({
       ...tier,
-      setsToNextTier: tier.currentTier === 5 ? null : tier.threshold - tier.effectiveSets,
       sources: sourcesFor(tier.muscleGroup, pool, exercisesById),
     }))
     .sort(missingAndLowFirst);
@@ -87,24 +82,12 @@ export function roundSets(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/** "1 effective set", "2.5 effective sets": the word follows the number as shown. */
-function countOf(value: number, noun: string): string {
-  const shown = roundSets(value);
-  return `${shown} ${noun}${shown === 1 ? '' : 's'}`;
-}
-
-/** "8 effective sets · 6 direct + 4 indirect", or just the effective sets when none are indirect. */
-export function effectiveLine(row: DrillInRow): string {
-  const effective = countOf(row.effectiveSets, 'effective set');
-  return row.indirect > 0 ? `${effective} · ${roundSets(row.direct)} direct + ${roundSets(row.indirect)} indirect` : effective;
-}
-
-/** "4 more effective sets to reach tier 5", or that it's at the top tier. */
-export function nextTierLine(row: DrillInRow): string {
-  if (row.setsToNextTier !== null) {
-    return `${countOf(row.setsToNextTier, 'more effective set')} to reach tier ${row.currentTier + 1}`;
+/** "3.75 of 6 effective sets toward Baseline", or the total at tier 5, which has nothing after it. */
+export function effectiveLine({ currentTier, effectiveSets, threshold }: MuscleGroupTier): string {
+  if (currentTier === 5) {
+    return `${roundSets(effectiveSets)} effective sets, at the top tier`;
   }
-  return 'Top tier';
+  return `${roundSets(effectiveSets)} of ${threshold} effective sets toward ${tierName((currentTier + 1) as Tier)}`;
 }
 
 /** "6 direct + 4 indirect sets", leaving out whichever there are none of, or "No sets yet". */

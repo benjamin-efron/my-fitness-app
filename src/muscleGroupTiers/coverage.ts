@@ -33,7 +33,7 @@ function coverageRank(row: CoverageRow): number {
 /**
  * Missing first: groups with no calibrated exercise, then groups worked
  * only indirectly, then covered groups by fewest direct exercises. Ties
- * go alphabetically by muscle group identifier, as in the drill-in.
+ * go alphabetically by muscle group identifier, as in Program.
  */
 function missingFirst(a: CoverageRow, b: CoverageRow): number {
   const rank = coverageRank(a) - coverageRank(b);

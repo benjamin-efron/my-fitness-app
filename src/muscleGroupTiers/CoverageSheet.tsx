@@ -56,8 +56,8 @@ function CoverageRowView({ row, onShowGroup }: { row: CoverageRow; onShowGroup: 
 }
 
 /**
- * The calibration coverage sheet: slides up over the calibration list,
- * like the muscle group drill-in, and lists every muscle group with the
+ * The calibration coverage sheet: slides up over the calibration list
+ * and lists every muscle group with the
  * calibrated exercises that work it, missing groups first. Each group has
  * a button that hands the group back to the screen, which filters its
  * list to it. Done closes the sheet, and so does a swipe down, which iOS

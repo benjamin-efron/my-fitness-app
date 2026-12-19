@@ -9,7 +9,6 @@ import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
 import {
   bigWeekExtraSets,
-  combineSets,
   lightWeekSets,
   loggedThisWeek,
   mostSessions,
@@ -30,11 +29,10 @@ import type { WeekChoice } from '@/data/weekStorage';
 import { countSets } from '@/data/workout';
 import type { FinishedWorkout } from '@/data/workout';
 import { getFinishedWorkouts } from '@/data/workoutStorage';
-import { computeExerciseDelta, computeMuscleGroupTiers, MUSCLE_GROUPS, TappableTierSummary } from '@/muscleGroupTiers';
-import type { MuscleGroup, ProposedDelta, WeeklySets } from '@/muscleGroupTiers';
+import { computeMuscleGroupTiers, MUSCLE_GROUPS } from '@/muscleGroupTiers';
+import type { MuscleGroup, WeeklySets } from '@/muscleGroupTiers';
 
 const TITLE = 'This week';
-const NOTHING_TEXT = 'Nothing this week works this.';
 
 const CHOICES: { kind: WeekKind; title: string; text: string }[] = [
   { kind: 'light', title: 'Light week', text: 'Fewer sessions, every muscle group kept at its tier.' },
@@ -136,7 +134,7 @@ function DayCards({
  * the program without changing it. A light week keeps every muscle group at
  * its planned tier with the fewest sets, in fewer sessions; a big week adds
  * sets to push ticked groups up a tier, on days that already have the
- * exercise. Each previews its days and tier bars, and is saved only by its
+ * exercise. Each previews its days, and is saved only by its
  * "Use this" button. A saved week counts only in the week it was made for,
  * and "Back to my usual plan" clears it sooner. See
  * `openspec/specs/flexible-weeks/spec.md`.
@@ -205,15 +203,12 @@ export default function WeekScreen() {
     const most = mostSessions(trimmed, usable.days);
     const count = Math.min(most, Math.max(1, sessions ?? most));
     const days = placeInSessions(trimmed, usable.days, count);
-    const pool = combineSets([...logged, ...trimmed]).filter((entry) => entry.weeklySets > 0);
     return {
       most,
       count,
       days,
       sets: total(trimmed),
       before: total(remainingSets(usual, logged)),
-      pool,
-      tiers: computeMuscleGroupTiers(pool, exercises),
     };
   }, [usable, usual, choice, sessions, logged, exercises]);
 
@@ -229,33 +224,14 @@ export default function WeekScreen() {
     const days = placeExtraSets(usable.days, extras);
     const pool = withExtraSets(usual, extras);
     const reached = new Map(computeMuscleGroupTiers(pool, exercises).map((tier) => [tier.muscleGroup, tier.currentTier]));
-    const deltas: Partial<Record<MuscleGroup, ProposedDelta>> = {};
-    for (const { exerciseId, weeklySets } of extras) {
-      const exercise = exercisesById.get(exerciseId);
-      if (!exercise) {
-        continue;
-      }
-      const added = computeExerciseDelta(exercise, weeklySets);
-      for (const group of MUSCLE_GROUPS) {
-        const delta = added[group];
-        if (!delta) {
-          continue;
-        }
-        const existing = deltas[group] ?? { direct: 0, indirect: 0 };
-        deltas[group] = { direct: existing.direct + delta.direct, indirect: existing.indirect + delta.indirect };
-      }
-    }
     return {
       options,
       groups,
       days,
       extraSets: total(extras),
-      pool,
       reached,
-      deltas,
-      tiers: computeMuscleGroupTiers(usual, exercises),
     };
-  }, [usable, usual, choice, ticked, exercises, exercisesById]);
+  }, [usable, usual, choice, ticked, exercises]);
 
   const header = <Stack.Screen options={{ title: TITLE }} />;
 
@@ -449,14 +425,6 @@ export default function WeekScreen() {
                 }`}
               </Text>
               <DayCards days={light.days} names={names} />
-              <TappableTierSummary
-                tiers={light.tiers}
-                pool={light.pool}
-                exercises={exercises}
-                accessibilityLabel="Show muscle groups for the light week"
-                drillInTitle="Light week"
-                nothingText={NOTHING_TEXT}
-              />
               <Pressable
                 onPress={() => saveThisWeek({ kind: 'light', days: light.days, sessions: light.days.length })}
                 disabled={saving}
@@ -517,15 +485,6 @@ export default function WeekScreen() {
                   const after = big.days[dayIndex]?.exercises.find((entry) => entry.exerciseId === exerciseId)?.sets ?? 0;
                   return after - before;
                 }}
-              />
-              <TappableTierSummary
-                tiers={big.tiers}
-                proposedDeltas={big.deltas}
-                pool={big.pool}
-                exercises={exercises}
-                accessibilityLabel="Show muscle groups for the big week"
-                drillInTitle="Big week"
-                nothingText={NOTHING_TEXT}
               />
               <Pressable
                 onPress={() => saveThisWeek({ kind: 'big', days: big.days, pushedGroups: big.groups })}

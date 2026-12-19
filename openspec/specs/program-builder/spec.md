@@ -156,19 +156,23 @@ The program SHALL have one warmup, made of any number of these: bodyweight squat
 - **WHEN** the user chooses cat-cow and nothing else
 - **THEN** the program's warmup shows only cat-cow
 
-### Requirement: Muscle groups that need sets come first
+### Requirement: Muscle groups with no tier yet are listed first
 
-The program SHALL list all 12 muscle groups with their tier, bar, and direct and indirect sets, starting with the groups that have no tier yet. For each group, the user can see how many more sets reach the next tier and which exercises work it, and can add another.
+The program SHALL list all 12 muscle groups with their tier, bar, and direct and indirect sets, starting with the groups that have no tier yet.
 
-#### Scenario: A group with no sets is near the top
+#### Scenario: A group with no sets comes before one with a tier
 
 - **WHEN** chest is at tier 3 and nothing in the program works calves
 - **THEN** calves are listed before chest, as having no sets
 
-#### Scenario: Each group shows where its sets come from
+### Requirement: Each muscle group shows what it gets and where from
+
+For each muscle group, the user SHALL be able to see what its tier gives them, how close the next one is and which exercises work it. They can change those exercises' targets or add another exercise from there.
+
+#### Scenario: Indirect exercises are told apart from direct ones
 
 - **WHEN** chest gets 6 direct sets from Bench Press and 4 indirect sets from Pull-Up
-- **THEN** chest shows both exercises with their sets, with Pull-Up as indirect, and the user can change either one's target
+- **THEN** chest shows both exercises with their sets, with Pull-Up as indirect
 
 ### Requirement: Sets are placed on days by hand
 

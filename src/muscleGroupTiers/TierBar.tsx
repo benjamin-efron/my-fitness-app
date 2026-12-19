@@ -1,115 +1,80 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
 
-import { computeTierProgress } from './tiers';
-import type { MuscleGroupTier, ProposedDelta } from './tiers';
+import type { MuscleGroupTier } from './tiers';
 import { colors, tierColors } from '@/constants/theme';
-
-type ProposedExtension = {
-  /** Width of the hatched region, as a fraction of the full track (0-1), appended immediately after the current solid fill. */
-  fraction: number;
-  /** Tier color the hatch renders in — the destination tier when the delta crosses a boundary, so it reads as "this pushes you up a tier"; `tier.currentTier` otherwise. */
-  colorTier: MuscleGroupTier['currentTier'];
-};
-
-/**
- * Derives the hatched extension's width and color from a confirmed `tier`
- * and a hypothetical `proposedDelta`, by running the delta through
- * `computeTierProgress` (`spec.md` section 3's "Tier calculation") against
- * `tier`'s own `direct`/`indirect` plus the delta — not a second
- * calculation mode. Returns `undefined` when the delta doesn't actually
- * grow the fill (e.g. an all-zero delta), so callers never render a
- * zero-width hatch.
- */
-function computeProposedExtension(tier: MuscleGroupTier, proposedDelta: ProposedDelta): ProposedExtension | undefined {
-  const hypothetical = computeTierProgress(tier.direct + proposedDelta.direct, tier.indirect + proposedDelta.indirect);
-  const crossesTier = hypothetical.currentTier > tier.currentTier;
-
-  // The bar's own capacity is `tier.threshold`, the next tier's entry
-  // threshold. A non-crossing delta fits on that same scale, so the extension is
-  // just the fill-fraction gap between the two states. A crossing delta's
-  // hypothetical fillFraction is measured against a different (larger)
-  // threshold, so it isn't on the same scale as the confirmed bar — instead
-  // the hatch simply completes the confirmed bar to full, reading as "this
-  // reaches the next tier."
-  const fraction = crossesTier ? 1 - tier.fillFraction : hypothetical.fillFraction - tier.fillFraction;
-
-  if (fraction <= 0) {
-    return undefined;
-  }
-
-  return { fraction, colorTier: crossesTier ? hypothetical.currentTier : tier.currentTier };
-}
 
 type Props = {
   tier: MuscleGroupTier;
-  /** Distinguishes call sites' testIDs (e.g. `tier` vs `effect`). */
+  /** The same group without an exercise's sets. What those sets add to `tier` is striped. */
+  without?: MuscleGroupTier;
+  /** Distinguishes call sites' testIDs (e.g. `group` vs `effect`). */
   testIDPrefix: string;
-  /** Additional hypothetical sets not yet confirmed (`spec.md` section 3, "Proposal overlay") — renders as a dashed/hatched extension on top of the solid fill. */
-  proposedDelta?: ProposedDelta;
 };
 
+function percent(fraction: number) {
+  return `${fraction * 100}%` as const;
+}
+
 /**
- * The track/fill bar every muscle group view draws — fill width is
- * `tier.fillFraction`, fill color marks `tier.currentTier` via
- * `tierColors`. Track uses `flexDirection: 'row'` so an optional
- * `proposedDelta` renders as a second, hatched segment immediately
- * after the solid fill, rather than needing absolute positioning to
- * line the two up.
+ * A muscle group's bar: a step for each of the five tiers, full up to the
+ * tier reached and part full for the next, all in that tier's color.
  */
-export function TierBar({ tier, testIDPrefix, proposedDelta }: Props) {
-  const proposedExtension = proposedDelta && computeProposedExtension(tier, proposedDelta);
-  const patternId = `${testIDPrefix}-hatch-${tier.muscleGroup}`;
+export function TierBar({ tier, without, testIDPrefix }: Props) {
+  const color = tierColors[tier.currentTier];
 
   return (
-    <View style={styles.track} testID={`${testIDPrefix}-bar-${tier.muscleGroup}`}>
-      <View
-        testID={`${testIDPrefix}-fill-${tier.muscleGroup}`}
-        style={[
-          styles.fill,
-          {
-            width: `${tier.fillFraction * 100}%`,
-            backgroundColor: tierColors[tier.currentTier],
-          },
-        ]}
-      />
-      {proposedExtension && (
-        <View
-          testID={`${testIDPrefix}-proposed-${tier.muscleGroup}`}
-          style={{ width: `${proposedExtension.fraction * 100}%`, height: '100%' }}
-        >
-          <Svg width="100%" height="100%">
-            <Defs>
-              {/*
-                The Line itself is vertical (x1=x2). `patternTransform` rotates
-                the whole 4x4 tile — not the Line — by 45deg before that tile
-                repeats across the Rect below, so what tiles across the fill
-                area is a diagonal hatch, without needing the Line's own
-                coordinates to be diagonal.
-              */}
-              <Pattern id={patternId} patternUnits="userSpaceOnUse" width={4} height={4} patternTransform="rotate(45)">
-                <Line x1={0} y1={0} x2={0} y2={4} stroke={tierColors[proposedExtension.colorTier]} strokeWidth={2} />
-              </Pattern>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${patternId})`} />
-          </Svg>
-        </View>
-      )}
+    <View style={styles.bar} testID={`${testIDPrefix}-bar-${tier.muscleGroup}`}>
+      {tier.steps.map((full, index) => {
+        const solid = without ? Math.min(full, without.steps[index]) : full;
+        const striped = full - solid;
+        const step = `${index + 1}-${tier.muscleGroup}`;
+        return (
+          <View key={step} style={styles.step}>
+            {solid > 0 && (
+              <View
+                testID={`${testIDPrefix}-solid-${step}`}
+                style={{ width: percent(solid), height: '100%', backgroundColor: color }}
+              />
+            )}
+            {striped > 0 && (
+              <View testID={`${testIDPrefix}-striped-${step}`} style={{ width: percent(striped), height: '100%' }}>
+                <Stripes id={`${testIDPrefix}-stripes-${step}`} color={color} />
+              </View>
+            )}
+          </View>
+        );
+      })}
     </View>
   );
 }
 
+function Stripes({ id, color }: { id: string; color: string }) {
+  return (
+    <Svg width="100%" height="100%">
+      <Defs>
+        {/* The line is vertical. Turning the whole tile by 45 degrees is what makes the stripes diagonal. */}
+        <Pattern id={id} patternUnits="userSpaceOnUse" width={4} height={4} patternTransform="rotate(45)">
+          <Line x1={0} y1={0} x2={0} y2={4} stroke={color} strokeWidth={2} />
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
-  track: {
+  bar: {
     width: '100%',
-    height: 6,
+    flexDirection: 'row',
+    gap: 3,
+  },
+  step: {
+    flex: 1,
+    height: 8,
     borderRadius: 3,
     backgroundColor: colors.filterChip.background,
     overflow: 'hidden',
     flexDirection: 'row',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 3,
   },
 });

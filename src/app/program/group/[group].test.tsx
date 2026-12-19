@@ -23,13 +23,15 @@ async function press(name: string | RegExp) {
 describe('A muscle group (/program/group/[group])', () => {
   beforeEach(() => AsyncStorage.clear());
 
-  it('shows its tier, its sets, and how many more reach the next tier', async () => {
+  it('shows its tier, what that gives, its sets, and how close the next tier is', async () => {
     await openProgram(['/program', '/program/group/chest'], { program: chestProgram });
 
     // 6 direct and 4 indirect is 9 effective sets at tier 4, and 8 at tier 5, which needs 12.
-    expect(screen.getByText('Tier 4')).toBeOnTheScreen();
-    expect(screen.getByText('8 effective sets · 6 direct + 4 indirect')).toBeOnTheScreen();
-    expect(screen.getByText('4 more effective sets to reach tier 5')).toBeOnTheScreen();
+    expect(screen.getByText('Tier 4 · Build')).toBeOnTheScreen();
+    expect(screen.getByText('A better chance of slow growth.')).toBeOnTheScreen();
+    expect(screen.getByText('8 of 12 effective sets toward Grow')).toBeOnTheScreen();
+    expect(screen.getByText('6 direct + 4 indirect sets')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('group-bar-chest')).getAllByTestId(/^group-solid-/)).toHaveLength(4);
   });
 
   it('lists the exercises that work it directly and indirectly, and no others', async () => {

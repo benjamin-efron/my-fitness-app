@@ -1,6 +1,16 @@
 # Inside Program: its screens and how they connect. map.d2 shows the ways in from
 # the rest of the app. Its notes on how to read and change a map apply here too.
 
+classes: {
+  # Slides up over the screen that opened it, and closes back to it.
+  sheet: {
+    style: {
+      border-radius: 20
+      stroke-dash: 4
+    }
+  }
+}
+
 # One page, src/app/program/index.tsx, with three tabs. It opens on Exercises, unless the way in says Days.
 program: Program {
   exercises: "Exercises\nSee everything in the program"
@@ -12,8 +22,10 @@ group: "A muscle group\nSee and add what works it" # src/app/program/group/[grou
 picker: "Pick an exercise\nFind one to add" # src/app/program/pick.tsx
 target: "Weekly target\nSet sets, reps, weight and rest" # src/app/program/exercise/[id].tsx
 warmups: "Warmup\nTurn each one on or off" # src/app/program/warmups.tsx
+tiers: "What tiers mean\nSee what each tier gives me" {class: sheet} # src/muscleGroupTiers/TiersExplained.tsx
 
 program.groups -> group: A muscle group
+program.groups -> tiers: "?"
 program.exercises -> picker: Add exercise
 program.exercises -> target: An exercise
 program.exercises -> warmups: Warmup
@@ -21,3 +33,4 @@ program.exercises -> warmups: Warmup
 group -> picker: Add an exercise
 group -> target: An exercise
 picker -> target: "An exercise. Adding it closes both"
+target -> tiers: "?"

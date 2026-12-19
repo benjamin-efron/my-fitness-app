@@ -351,18 +351,6 @@ describe('WeekScreen (/week)', () => {
       expect(screen.queryByRole('button', { name: 'Use this light week' })).not.toBeOnTheScreen();
     });
 
-    it("opens the light week's muscle group drill-in from the tier bars", async () => {
-      await storeProgram(program());
-      await renderChoices();
-      await choose('Light week');
-
-      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle groups for the light week' }));
-
-      expect(within(screen.getByTestId('muscle-group-drill-in')).getByText('Light week')).toBeOnTheScreen();
-      expect(within(screen.getByTestId('drill-in-row-chest')).getByText('Bench Press · 6 sets/wk')).toBeOnTheScreen();
-      expect(within(screen.getByTestId('drill-in-row-calves')).getByText('Nothing this week works this.')).toBeOnTheScreen();
-    });
-
     it('saves the light week for this week without touching the program, then goes back', async () => {
       await storeProgram(program());
       const programBefore = await AsyncStorage.getItem('program');
@@ -517,8 +505,6 @@ describe('WeekScreen (/week)', () => {
       expect(dayCard(3).getByText('Bench Press · 4 sets · +1')).toBeOnTheScreen();
       expect(dayCard(3).getByText('Squat · 2 sets')).toBeOnTheScreen();
       expect(screen.queryByTestId('week-day-4')).not.toBeOnTheScreen();
-      // The extra sets show as the proposal overlay on the bars they lift.
-      expect(screen.getByTestId('tier-proposed-chest')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'Use this big week' })).toBeOnTheScreen();
     });
 
@@ -531,18 +517,6 @@ describe('WeekScreen (/week)', () => {
 
       expect(dayCard(2).getByText('Nothing on this day.')).toBeOnTheScreen();
       expect(screen.queryByTestId('week-day-4')).not.toBeOnTheScreen();
-    });
-
-    it("opens the big week's muscle group drill-in, with the extra sets counted", async () => {
-      await storeProgram(program());
-      await renderChoices();
-      await choose('Big week');
-      await tick('Chest');
-
-      await fireEvent.press(screen.getByRole('button', { name: 'Show muscle groups for the big week' }));
-
-      expect(within(screen.getByTestId('muscle-group-drill-in')).getByText('Big week')).toBeOnTheScreen();
-      expect(within(screen.getByTestId('drill-in-row-chest')).getByText('Bench Press · 8 sets/wk')).toBeOnTheScreen();
     });
 
     it('saves the big week with its groups in muscle group order, without touching the program', async () => {

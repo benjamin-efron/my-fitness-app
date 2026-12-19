@@ -57,9 +57,9 @@ Update the program's reps and weight when workouts consistently beat it.
 
 In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered.
 
-### Days in the muscle group drill-in
+### Days on a muscle group's page
 
-Show which day of the Day Plan each muscle group's sets fall on.
+On a muscle group's page in Program, show which day each of its sets falls on.
 
 ### Exercise descriptions
 
@@ -77,18 +77,29 @@ Animate a bar moving up a tier, since the jump is abrupt.
 
 Clean up how the app saves its data, and make it more reusable.
 
+### Muscle groups in the same order every time
+
+List muscle groups in a consistent order, so progress by muscle group can be seen at a glance. Sorted by progress, the names have to be read first. Comes after the five-step tier bars.
+
+### All muscle groups on one screen
+
+Shrink the five-step tier bars' boxes a bit, so every muscle group fits on the screen without scrolling, starting at the top. It's an experiment: the user wants to see it on their phone and may adjust it. Later it could go with other refinements, maybe grouping them into larger areas, such as legs, upper body front and upper body back.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
 
 ### Tidy each area
 
-Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools and History are done. Next, in order:
+Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools, History and muscle group tiers are done. Next, in order:
 
-1. Muscle group tiers: not a screen of its own, but Program and This week both use it
-2. Calibration
-3. This week
-4. Home, last
+1. Calibration
+2. This week: first decide whether to keep it, in "Drop or rework light and big weeks"
+3. Home, last
+
+### Drop or rework light and big weeks
+
+Light and big weeks aren't earning their place yet. The idea is still good: a smaller week to keep some progress while away, or a bigger one with more time and energy. But the app isn't in a position to make much use of it, and adding extra sets during a workout is enough for now. The user leans towards dropping them.
 
 ### Styling and ergonomics
 
@@ -101,10 +112,6 @@ A real theme, replacing the placeholder in `src/constants/theme.ts`.
 ### Safer storage
 
 Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
-
-### Drill-in as a sheet or a screen
-
-If the muscle group drill-in's slide-up sheet doesn't feel right, try it as a full screen of its own with a back button.
 
 ## Ready for review
 

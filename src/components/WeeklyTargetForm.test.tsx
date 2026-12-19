@@ -167,8 +167,8 @@ describe('WeeklyTargetForm', () => {
       expect(screen.getAllByTestId(/^effect-row-/)).toHaveLength(1);
       const calves = within(screen.getByTestId('effect-row-calves'));
       expect(calves.getByText('Calves')).toBeOnTheScreen();
-      expect(calves.getByText('No tier yet → Tier 2')).toBeOnTheScreen();
-      expect(calves.getByTestId('effect-proposed-calves')).toBeOnTheScreen();
+      expect(calves.getByText('No tier yet → Maintain')).toBeOnTheScreen();
+      expect(calves.getByTestId('effect-striped-2-calves')).toBeOnTheScreen();
     });
 
     it('says which groups it works indirectly', async () => {
@@ -183,15 +183,48 @@ describe('WeeklyTargetForm', () => {
 
       const chest = within(screen.getByTestId('effect-row-chest'));
       // 6 sets is tier 3, and 4 sets is tier 2. 10 would be tier 4.
-      expect(chest.getByText('Tier 3 → Tier 2')).toBeOnTheScreen();
+      expect(chest.getByText('Baseline → Maintain')).toBeOnTheScreen();
       // Nothing else works chest, so none of the bar is solid.
-      expect(chest.getByTestId('effect-fill-chest')).toHaveStyle({ width: '0%' });
+      expect(chest.queryByTestId(/^effect-solid-/)).not.toBeOnTheScreen();
+    });
+
+    it("shows the exercise's share after the rest of the program", async () => {
+      const bench: Exercise = { ...exercise('bench-press'), secondaryMuscles: [] };
+      const dip: Exercise = { ...exercise('dip'), secondaryMuscles: [] };
+      await renderForm({
+        exercise: bench,
+        exercises: [bench, dip],
+        initialTarget: savedTarget,
+        programTargets: [{ ...savedTarget, exerciseId: 'dip', weeklySets: 2 }, savedTarget],
+      });
+
+      // Dip's 2 sets reach tier 1, and Bench Press's 6 take chest on to tier 4.
+      const chest = within(screen.getByTestId('effect-row-chest'));
+      expect(chest.getByText('Build')).toBeOnTheScreen();
+      expect(chest.getAllByTestId(/^effect-solid-/).map((part) => part.props.testID)).toEqual(['effect-solid-1-chest']);
+      expect(chest.getAllByTestId(/^effect-striped-/).map((part) => part.props.testID)).toEqual([
+        'effect-striped-2-chest',
+        'effect-striped-3-chest',
+        'effect-striped-4-chest',
+      ]);
     });
 
     it('shows one tier when the tier stays the same', async () => {
       await renderForm({ exercise: exercise('bench-press'), initialTarget: savedTarget, programTargets: [savedTarget] });
 
-      expect(within(screen.getByTestId('effect-row-chest')).getByText('Tier 3')).toBeOnTheScreen();
+      expect(within(screen.getByTestId('effect-row-chest')).getByText('Baseline')).toBeOnTheScreen();
+    });
+
+    it('explains the tiers without losing anything typed', async () => {
+      await renderForm({ exercise: calfRaise });
+      await fireEvent.changeText(screen.getByLabelText('Reps'), '9');
+
+      await press('About tiers');
+      expect(screen.getByText('What tiers mean')).toBeOnTheScreen();
+      await press('Done');
+
+      expect(screen.queryByText('What tiers mean')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('Reps')).toHaveDisplayValue('9');
     });
   });
 });
