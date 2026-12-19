@@ -95,8 +95,12 @@ Go through the app one area at a time, simplest first: fix its structure and flo
 
 1. Muscle group tiers: not a screen of its own, but Program and This week both use it
 2. Calibration
-3. This week
+3. This week: first decide whether to keep it, in "Drop or rework light and big weeks"
 4. Home, last
+
+### Drop or rework light and big weeks
+
+Light and big weeks aren't earning their place yet. The idea is still good: a smaller week to keep some progress while away, or a bigger one with more time and energy. But the app isn't in a position to make much use of it, and adding extra sets during a workout is enough for now. The user leans towards dropping them.
 
 ### Styling and ergonomics
 
