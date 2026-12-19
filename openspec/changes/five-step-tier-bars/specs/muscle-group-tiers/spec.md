@@ -4,9 +4,9 @@
 
 ### Requirement: Every tier says what it gives the user
 
-Each tier SHALL have a name and a benefit (source: `research/00-summary.md` §6, beside this repo). The program shows a group's tier by name, and the user can look up all five while planning it.
+A group's tier SHALL show its name and benefit (source: `research/00-summary.md` §6).
 
-| Tier | Name | What it gives you |
+| Tier | Name | Benefit |
 |---|---|---|
 | 1 | Health | Most of the long-term health benefit of strength training |
 | 2 | Maintain | Keeps the muscle and strength you have |
@@ -18,6 +18,10 @@ Each tier SHALL have a name and a benefit (source: `research/00-summary.md` §6,
 
 - **WHEN** lats have 4 direct sets, and the user looks at lats
 - **THEN** they're at tier 2, Maintain, which keeps the muscle and strength you have
+
+### Requirement: All five tiers can be looked up while planning
+
+The user SHALL be able to look up what every tier means while planning the program, without leaving what they're doing.
 
 #### Scenario: Looking up the tiers loses nothing
 
