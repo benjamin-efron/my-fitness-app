@@ -77,6 +77,14 @@ Animate a bar moving up a tier, since the jump is abrupt.
 
 Clean up how the app saves its data, and make it more reusable.
 
+### Muscle groups in the same order every time
+
+List muscle groups in a consistent order, so progress by muscle group can be seen at a glance. Sorted by progress, the names have to be read first. Comes after the five-step tier bars.
+
+### All muscle groups on one screen
+
+Shrink the five-step tier bars' boxes a bit, so every muscle group fits on the screen without scrolling, starting at the top. It's an experiment: the user wants to see it on their phone and may adjust it. Later it could go with other refinements, maybe grouping them into larger areas, such as legs, upper body front and upper body back.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
