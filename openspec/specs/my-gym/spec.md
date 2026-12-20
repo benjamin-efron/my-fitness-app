@@ -43,19 +43,19 @@ Every kind of equipment SHALL have a short description of what it is.
 - **WHEN** the user opens the description of smith machine
 - **THEN** it says what a smith machine is, and smith machine isn't ticked
 
-### Requirement: Exercise lists can show only what the gym can do
+### Requirement: Adding to the program starts with what the gym can do
 
-With a gym saved, the calibration list (see `exercise-calibration`) and the list for adding to the program (see `program-builder`) SHALL offer "My gym only", on each time the list is opened. With no gym saved, it isn't offered and nothing is left out.
+With a gym saved, the list for adding to the program (see `program-builder`) SHALL leave out any exercise that needs something the gym doesn't have, unless the user chooses to see every exercise until they leave the list. With no gym saved, nothing is left out. Calibration uses the gym through its filters instead (see `exercise-filters`).
 
 #### Scenario: An exercise is left out if the gym lacks anything it needs
 
-- **WHEN** the gym has a kettlebell and a cable machine, and the user opens the calibration list
+- **WHEN** the gym has a kettlebell and a cable machine, and the user adds an exercise to the program
 - **THEN** kettlebell, cable and bodyweight exercises are listed, and any that need a barbell aren't
 
 #### Scenario: Showing every exercise lasts until the list is closed
 
-- **WHEN** the user turns "My gym only" off, leaves the list, and opens it again
-- **THEN** every exercise was listed while it was off, and it's on again
+- **WHEN** the user chooses to see every exercise, leaves the list, and opens it again
+- **THEN** the list is back to only what the gym can do
 
 ### Requirement: The gym never changes plans or records
 

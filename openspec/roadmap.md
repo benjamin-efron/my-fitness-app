@@ -91,17 +91,20 @@ Shrink the five-step tier bars' boxes a bit, so every muscle group fits on the s
 
 Improve how exercises are organized around muscle groups. Calibration puts exercises that work the most muscle groups first, meant to bring up the most valuable ones, but in use it's weird and probably just wrong.
 
+### Search in a muscle group's exercises
+
+A search bar on Calibration's muscle group page. Calibration's first screen can search every exercise, but a muscle group's page can't.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
 
 ### Tidy each area
 
-Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools, History and muscle group tiers are done. Next, in order:
+Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools, History, muscle group tiers and Calibration are done. Next, in order:
 
-1. Calibration
-2. This week: first decide whether to keep it, in "Drop or rework light and big weeks"
-3. Home, last
+1. This week: first decide whether to keep it, in "Drop or rework light and big weeks"
+2. Home, last
 
 ### Drop or rework light and big weeks
 

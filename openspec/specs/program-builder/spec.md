@@ -57,7 +57,7 @@ Removing an exercise or a day SHALL happen without asking. The user can undo it 
 
 ### Requirement: Any exercise can be added
 
-The user SHALL be able to add any exercise, calibrated or not, with the same search and filters as the calibration list. They can also narrow it to calibrated exercises, which is off to begin with. Filters start fresh each time, and adding returns to where the user started.
+The user SHALL be able to add any exercise, calibrated or not. They can search by name, and narrow the list by muscle group, equipment, gym (see `my-gym`) and, off to begin with, whether it's calibrated. An exercise has to pass every filter, but working any one of several muscle groups is enough. Filters start fresh each time. Adding from a muscle group starts with only what works it, direct ones first. Adding returns to where the user started.
 
 #### Scenario: Calibrating first isn't needed
 
@@ -94,7 +94,7 @@ Each exercise SHALL have a number of sets per week, above 0, and the reps, weigh
 
 ### Requirement: Calibration fills in a new exercise's target
 
-A new exercise SHALL start at 3 weekly sets and 90 seconds of rest. If it's calibrated, weight starts at the calibration's, and reps at the calibration's × 0.725, rounded to a whole number. That's the middle of the 70 to 75% of max reps that a working set should reach (source: `research/02-primitive-candidates.md`, beside this repo). Otherwise both start blank.
+A new exercise SHALL start at 3 weekly sets and 90 seconds of rest. If it's calibrated, weight starts at the calibration's, or blank if it has none, and reps at the calibration's × 0.725, rounded to a whole number. That's the middle of the 70 to 75% of max reps that a working set should reach (source: `research/02-primitive-candidates.md`, beside this repo). Otherwise both start blank.
 
 #### Scenario: Reps and weight come from the calibration
 
