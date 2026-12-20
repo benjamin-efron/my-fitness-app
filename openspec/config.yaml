@@ -7,7 +7,7 @@ context: |
 
 rules:
   specs:
-    - Follow .claude/skills/spec-writing/SKILL.md.
+    - Follow .claude/skills/spec-guidelines/SKILL.md.
   tasks:
     - >-
       Always include one task, after the code is written, to compare the app with the maps in

@@ -1,7 +1,17 @@
 export const meta = {
   name: 'review-spec',
-  description: 'Have a fresh reviewer check that a spec follows our spec-writing guidelines. Changes nothing.',
+  description: 'Have a fresh reviewer check that a spec follows our spec guidelines. Changes nothing.',
   whenToUse: 'After writing or tidying a spec. Pass the name of an OpenSpec change, or of a spec in openspec/specs/.',
+}
+
+const PROBLEM = {
+  type: 'object',
+  properties: {
+    where: { type: 'string', description: 'The spec, and the title of the requirement or scenario' },
+    problem: { type: 'string', description: 'Which guideline it breaks, and how' },
+    fix: { type: 'string', description: 'The smallest change that would fix it' },
+  },
+  required: ['where', 'problem', 'fix'],
 }
 
 const REVIEW = {
@@ -17,21 +27,18 @@ const REVIEW = {
       items: { type: 'string' },
       description: 'The paths from specFiles that you read in full, written the same way.',
     },
-    problems: {
+    blocking: {
       type: 'array',
-      description: 'Empty if the spec is fine.',
-      items: {
-        type: 'object',
-        properties: {
-          where: { type: 'string', description: 'The spec, and the title of the requirement or scenario' },
-          problem: { type: 'string', description: 'Which guideline it breaks, and how' },
-          suggestion: { type: 'string', description: 'The smallest change that would fix it' },
-        },
-        required: ['where', 'problem', 'suggestion'],
-      },
+      description: 'Problems that must be fixed before the spec moves on. Empty if there are none.',
+      items: PROBLEM,
+    },
+    suggestions: {
+      type: 'array',
+      description: 'Problems the writer can take or leave. Empty if there are none.',
+      items: PROBLEM,
     },
   },
-  required: ['specFiles', 'filesReviewed', 'problems'],
+  required: ['specFiles', 'filesReviewed', 'blocking', 'suggestions'],
 }
 
 const target = args
@@ -40,11 +47,9 @@ const target = args
 
 const review = await agent(target, { agentType: 'spec-guidelines-reviewer', label: 'guidelines', schema: REVIEW })
 
-// A review that didn't happen, or missed a file, must never look like a clean one.
-const problems = review?.problems ?? []
-const specFiles = review?.specFiles ?? []
-const notReviewed = specFiles.filter(file => !review.filesReviewed.includes(file))
-if (specFiles.length === 0 || notReviewed.length) {
-  return { result: 'NOT REVIEWED', notReviewed, problems }
-}
-return { result: problems.length ? 'PROBLEMS FOUND' : 'CLEAN', filesReviewed: specFiles, problems }
+// A review that didn't happen, or missed a file, must never look like one that passed.
+const { specFiles = [], filesReviewed = [], blocking = [], suggestions = [] } = review ?? {}
+const notReviewed = specFiles.filter(file => !filesReviewed.includes(file))
+let result = blocking.length ? 'BLOCKED' : 'PASSED'
+if (specFiles.length === 0 || notReviewed.length) result = 'NOT REVIEWED'
+return { result, specFiles, notReviewed, blocking, suggestions }
