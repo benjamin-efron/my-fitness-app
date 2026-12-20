@@ -1,4 +1,4 @@
-import { EMPTY_FILTERS, applyExerciseFilters, sortByMuscleCountDesc, toggleInSet } from './exerciseFilters';
+import { EMPTY_FILTERS, applyExerciseFilters } from './exerciseFilters';
 import type { ExerciseFilters } from './exerciseFilters';
 import type { Exercise } from './exercises';
 
@@ -111,25 +111,5 @@ describe('applyExerciseFilters with a gym', () => {
     const result = applyExerciseFilters(withGear, filters({ muscleGroups: new Set(['hamstrings']) }), machineAndDumbbells);
 
     expect(ids(result)).toEqual(['leg-curl']);
-  });
-});
-
-describe('sortByMuscleCountDesc', () => {
-  it('orders by total muscles worked, most first, keeping ties in their original order', () => {
-    expect(ids(sortByMuscleCountDesc([curl, hipThrust, legCurl, squat]))).toEqual([
-      'back-squat',
-      'hip-thrust',
-      'leg-curl',
-      'dumbbell-curl',
-    ]);
-  });
-});
-
-describe('toggleInSet', () => {
-  it('adds a missing value and removes a present one without changing the original', () => {
-    const start = new Set(['a']);
-    expect([...toggleInSet(start, 'b')].sort()).toEqual(['a', 'b']);
-    expect([...toggleInSet(start, 'a')]).toEqual([]);
-    expect([...start]).toEqual(['a']);
   });
 });

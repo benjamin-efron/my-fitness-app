@@ -275,7 +275,7 @@ describe('Days tab', () => {
   it('shows how much work the day is', async () => {
     await openDays([{ 'bench-press': 4 }], { 'calibration:bench-press': calibration('bench-press') });
 
-    await waitFor(() => expect(screen.getByTestId('day-effort')).toHaveTextContent('👍 ×1'));
+    await waitFor(() => expect(screen.getByTestId('day-enjoyment')).toHaveTextContent('👍 ×1'));
     // 40 s for 12 reps to failure, scaled to 10 reps: 4 × (33 s + 90 s rest) = 493 s.
     expect(screen.getByTestId('day-summary-headline')).toHaveTextContent('4 sets · about 10 min');
     expect(screen.getByTestId('day-muscle-chest')).toHaveTextContent('Chest 4');
@@ -285,8 +285,8 @@ describe('Days tab', () => {
     await press('One more set of Squat on Day 1');
 
     expect(screen.getByTestId('day-summary-headline')).toHaveTextContent(/^5 sets/);
-    expect(screen.getByTestId('day-effort')).toHaveTextContent('👍 ×1 · not calibrated ×1');
-    expect(screen.getByTestId('day-effort')).toHaveProp('accessibilityLabel', 'thumbs up: 1, not calibrated: 1');
+    expect(screen.getByTestId('day-enjoyment')).toHaveTextContent('👍 ×1 · not calibrated ×1');
+    expect(screen.getByTestId('day-enjoyment')).toHaveProp('accessibilityLabel', 'thumbs up: 1, not calibrated: 1');
     expect(screen.getByText('Time is a rough guess for Squat.')).toBeOnTheScreen();
   });
 

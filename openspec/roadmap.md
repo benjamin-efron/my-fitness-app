@@ -43,6 +43,12 @@ Give every screen a proper title. Some headers show the route's name instead.
 
 Try out a new program as a draft, without touching the current one.
 
+### Shared filters in Program's exercise picker
+
+Use the same filters as Calibration (see the `exercise-filters` spec) when picking an exercise for the program, and remove the old ones, so there's only one set of filters in the app.
+
+**Constraints:** The rest of the picker stays as it is, including "Calibrated only". Coming from a muscle group still starts with that group picked.
+
 ### Easier exercise picking
 
 In the program's exercise picker, turn "Calibrated only" on by default, and make exercises already in the program easier to spot. Their small "In program" badge is easy to miss.
@@ -52,10 +58,6 @@ In the program's exercise picker, turn "Calibrated only" on by default, and make
 Update the program's reps and weight when workouts consistently beat it.
 
 **Constraints:** One good day isn't enough to change it.
-
-### Partly covered muscle groups
-
-In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered.
 
 ### Days on a muscle group's page
 
@@ -85,17 +87,24 @@ List muscle groups in a consistent order, so progress by muscle group can be see
 
 Shrink the five-step tier bars' boxes a bit, so every muscle group fits on the screen without scrolling, starting at the top. It's an experiment: the user wants to see it on their phone and may adjust it. Later it could go with other refinements, maybe grouping them into larger areas, such as legs, upper body front and upper body back.
 
+### Better exercise order
+
+Improve how exercises are organized around muscle groups. Calibration puts exercises that work the most muscle groups first, meant to bring up the most valuable ones, but in use it's weird and probably just wrong.
+
+### Search in a muscle group's exercises
+
+A search bar on Calibration's muscle group page. Calibration's first screen can search every exercise, but a muscle group's page can't.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
 
 ### Tidy each area
 
-Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools, History and muscle group tiers are done. Next, in order:
+Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools, History, muscle group tiers and Calibration are done. Next, in order:
 
-1. Calibration
-2. This week: first decide whether to keep it, in "Drop or rework light and big weeks"
-3. Home, last
+1. This week: first decide whether to keep it, in "Drop or rework light and big weeks"
+2. Home, last
 
 ### Drop or rework light and big weeks
 

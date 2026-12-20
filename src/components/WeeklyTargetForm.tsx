@@ -57,7 +57,7 @@ export function WeeklyTargetForm({ exercise, initialTarget, programTargets, exer
       const calibration = await getCalibration(exercise.id);
       if (!cancelled && calibration) {
         setRepsText(String(Math.round(calibration.repsCompleted * 0.725)));
-        setWeightText(String(calibration.weightUsed));
+        setWeightText(calibration.weightUsed === null ? '' : String(calibration.weightUsed));
       }
     }
 

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-nati
 
 import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
-import { toggleInSet } from '@/data/exerciseFilters';
+import { toggleInSet } from '@/data/toggleInSet';
 import type { ExerciseFilters } from '@/data/exerciseFilters';
 import { getEquipmentOptions, getMuscleGroupOptions } from '@/data/exerciseOptions';
 import type { Exercise } from '@/data/exercises';
@@ -20,7 +20,7 @@ type Props = {
    * toggle; without one it isn't shown, since there's nothing to narrow to.
    */
   hasGym?: boolean;
-  /** A screen's own toggle (such as "Hide calibrated"), shown under the search field. */
+  /** A screen's own toggle (such as "Calibrated only"), shown under the search field. */
   children?: ReactNode;
 };
 
@@ -56,8 +56,7 @@ function withSelection(filters: ExerciseFilters, key: PanelKey, selection: Reado
 }
 
 /**
- * The search field and filters shared by the `/calibrate` list and the
- * program's exercise picker, so the two can't drift apart. The
+ * The search field and filters of the program's exercise picker. The
  * filter state is owned by the screen and passed in (see
  * `ExerciseFilters`); `applyExerciseFilters` turns it into the visible
  * list. Chips show readable names, while the selected values stay the

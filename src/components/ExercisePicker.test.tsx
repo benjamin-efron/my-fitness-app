@@ -28,15 +28,19 @@ jest.mock('@/data/exercises', () => ({
   ],
 }));
 
-const mockIsCalibrated = jest.fn((id: string) => Promise.resolve(id === 'calibrated-exercise'));
-
-jest.mock('@/data/calibrationStorage', () => ({
-  isCalibrated: (id: string) => mockIsCalibrated(id),
-}));
+const calibration = {
+  exerciseId: 'calibrated-exercise',
+  repsCompleted: 8,
+  weightUsed: 50,
+  time: { kind: 'approximate', bucket: 'short' },
+  effort: 3,
+  notes: '',
+  calibratedAt: '2026-12-01T00:00:00.000Z',
+};
 
 /**
  * Renders the picker and waits for the async calibration-status effect
- * to settle (it always resolves 'calibrated-exercise' to calibrated),
+ * to settle ('calibrated-exercise' always is),
  * so every test observes the same settled state rather than racing it.
  */
 async function renderSettledPicker(
@@ -47,40 +51,25 @@ async function renderSettledPicker(
 
   await waitFor(() => {
     expect(
-      within(screen.getByTestId('exercise-card-calibrated-exercise')).getByText('Calibrated')
+      within(screen.getByTestId('exercise-card-calibrated-exercise')).getByText('8 reps at 50 lbs 😐')
     ).toBeOnTheScreen();
   });
 }
 
 describe('ExercisePicker', () => {
+  beforeEach(() => AsyncStorage.setItem('calibration:calibrated-exercise', JSON.stringify(calibration)));
+
   afterEach(async () => {
-    mockIsCalibrated.mockClear();
-    mockIsCalibrated.mockImplementation((id: string) => Promise.resolve(id === 'calibrated-exercise'));
     await AsyncStorage.clear();
   });
 
   it('lists every exercise when one saved calibration is damaged, marking only the readable one', async () => {
-    const storage = jest.requireActual('@/data/calibrationStorage');
-    mockIsCalibrated.mockImplementation((id: string) => storage.isCalibrated(id));
     await AsyncStorage.setItem('calibration:uncalibrated-exercise', '{not json');
-    await AsyncStorage.setItem(
-      'calibration:calibrated-exercise',
-      JSON.stringify({
-        exerciseId: 'calibrated-exercise',
-        repsCompleted: 8,
-        weightUsed: 50,
-        time: { kind: 'approximate', bucket: 'short' },
-        effort: 3,
-        notes: '',
-        calibratedAt: '2026-12-01T00:00:00.000Z',
-      })
-    );
-
     await renderSettledPicker();
 
     expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
     expect(
-      within(screen.getByTestId('exercise-card-uncalibrated-exercise')).queryByText('Calibrated')
+      within(screen.getByTestId('exercise-card-uncalibrated-exercise')).queryByText(/reps/)
     ).not.toBeOnTheScreen();
   });
 

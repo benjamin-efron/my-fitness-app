@@ -60,39 +60,59 @@ const screens: Screen[] = [
     steps: (page) => expect(page.getByText('Day 1 in progress')).toBeVisible(),
   },
   {
-    name: 'calibrate-list',
+    name: 'calibrate-first-time',
     path: '/calibrate',
-    steps: (page) => expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible(),
+    steps: (page) => expect(page.getByText('Not covered yet (12)')).toBeVisible(),
   },
   {
-    name: 'calibrate-list-search',
+    name: 'calibrate-groups',
     path: '/calibrate',
-    data: sampleData,
+    data: coverageSampleData,
     steps: async (page) => {
-      await page.getByPlaceholder('Search exercises').fill('Barbell Bench Press');
-      await expect(page.getByText('Calibrated', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Not covered yet (3)')).toBeVisible();
+      await expect(page.getByTestId('calibration-group-chest')).toContainText('1 direct · 1 indirect');
     },
   },
   {
-    name: 'calibrate-list-muscle-filter',
+    name: 'calibrate-search',
     path: '/calibrate',
+    data: { ...sampleData, ...gymSampleData },
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Muscles', exact: true }).click();
-      await page.getByRole('button', { name: 'Filter by Chest' }).click();
-      await page.getByRole('button', { name: 'Filter by Triceps' }).click();
-      await expect(page.getByRole('button', { name: 'Clear muscles filter' })).toBeVisible();
+      await page.getByPlaceholder('Search all exercises').fill('Barbell Bench Press');
+      await expect(page.getByText("Needs equipment your gym doesn't have")).toBeVisible();
+      await expect(page.getByText('12 reps at 135 lbs 👍')).toBeVisible();
     },
   },
   {
-    name: 'calibrate-list-filters-closed',
+    name: 'calibrate-group',
     path: '/calibrate',
+    data: { ...coverageSampleData, ...gymSampleData },
     steps: async (page) => {
-      await page.getByRole('button', { name: 'Muscles', exact: true }).click();
-      await page.getByRole('button', { name: 'Filter by Glutes' }).click();
-      await page.getByRole('button', { name: 'Equipment', exact: true }).click();
-      await page.getByRole('button', { name: 'Filter by equipment: Dumbbell' }).click();
-      await page.getByRole('button', { name: 'Done', exact: true }).click();
-      await expect(page.getByText('Secondary matches first')).toBeVisible();
+      await page.getByTestId('calibration-group-quads').click();
+      await expect(page.getByRole('button', { name: 'Remove Dumbbell' })).toBeVisible();
+      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
+    },
+  },
+  {
+    name: 'calibrate-group-calibrated',
+    path: '/calibrate',
+    data: coverageSampleData,
+    steps: async (page) => {
+      await page.getByTestId('calibration-group-chest').click();
+      await page.getByRole('button', { name: 'Calibrated (2)' }).click();
+      await expect(page.getByText('12 reps at 135 lbs 👍')).toBeVisible();
+      await expect(page.getByText('8 reps 👍', { exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: 'calibrate-filters',
+    path: '/calibrate',
+    data: gymSampleData,
+    steps: async (page) => {
+      await page.getByTestId('calibration-group-biceps').click();
+      await page.getByRole('button', { name: 'Filters', exact: true }).click();
+      await page.getByRole('button', { name: /^Also works Forearms/ }).click();
+      await expect(page.getByRole('button', { name: /^Show \d+ exercises?$/ })).toBeVisible();
     },
   },
   {
@@ -100,33 +120,20 @@ const screens: Screen[] = [
     path: '/calibrate',
     data: sampleData,
     steps: async (page) => {
-      await page.getByPlaceholder('Search exercises').fill('Barbell Bench Press');
+      await page.getByPlaceholder('Search all exercises').fill('Barbell Bench Press');
       await page.getByTestId('exercise-card-barbell_bench_press').click();
       await expect(page.getByLabel('Reps completed')).toHaveValue('12');
     },
   },
   {
-    name: 'calibrate-coverage',
+    name: 'calibrate-form-no-weight',
     path: '/calibrate',
     data: coverageSampleData,
     steps: async (page) => {
-      await expect(page.getByText('7 of 12 muscle groups covered')).toBeVisible();
-      await page.getByRole('button', { name: 'Show muscle group coverage' }).click();
-      await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
-      await expect(page.getByTestId('coverage-row-calves')).toBeVisible();
-    },
-  },
-  {
-    name: 'calibrate-coverage-filter',
-    path: '/calibrate',
-    data: coverageSampleData,
-    steps: async (page) => {
-      await expect(page.getByText('7 of 12 muscle groups covered')).toBeVisible();
-      await page.getByRole('button', { name: 'Show muscle group coverage' }).click();
-      await page.getByRole('button', { name: 'Show Calves exercises' }).click();
-      await expect(page.getByTestId('coverage-row-calves')).toBeHidden();
-      await expect(page.getByRole('button', { name: 'Muscles', exact: true })).toContainText('Calves');
-      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
+      await page.getByPlaceholder('Search all exercises').fill('Pull-Up');
+      await page.getByTestId('exercise-card-pull_up').click();
+      await expect(page.getByText('Weight used (lbs, optional)')).toBeVisible();
+      await expect(page.getByLabel('Reps completed')).toHaveValue('8');
     },
   },
   {
@@ -461,17 +468,6 @@ const screens: Screen[] = [
       await expect(page.getByRole('checkbox', { name: 'Machine', exact: true })).toBeChecked();
       await expect(page.getByRole('checkbox', { name: 'Smith machine', exact: true })).not.toBeChecked();
       await expect(page.getByText('Not set up yet, so exercise lists show every exercise.')).toBeHidden();
-    },
-  },
-  {
-    name: 'calibrate-list-my-gym',
-    path: '/calibrate',
-    data: gymSampleData,
-    steps: async (page) => {
-      await expect(page.getByText('My gym only', { exact: true })).toBeVisible();
-      await page.getByPlaceholder('Search exercises').fill('Bench Press');
-      await expect(page.getByTestId('exercise-card-dumbbell_bench_press')).toBeVisible();
-      await expect(page.getByTestId('exercise-card-barbell_bench_press')).toBeHidden();
     },
   },
   {

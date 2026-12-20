@@ -13,9 +13,9 @@ export type TimeTaken =
 export type CalibrationResult = {
   exerciseId: string;
   repsCompleted: number; // reps to failure at weightUsed
-  weightUsed: number; // lbs
+  weightUsed: number | null; // lbs, or null for none
   time: TimeTaken;
-  effort: number; // 1-5, thumbs scale
+  effort: number; // 1-5, how much the user enjoys it: `ENJOYMENT` in calibration.ts
   notes: string; // "" if not provided
   calibratedAt: string; // ISO 8601 timestamp, set on every save
 };
@@ -91,7 +91,7 @@ export function readCalibration(value: unknown): CalibrationResult | null {
   if (
     typeof exerciseId !== 'string' ||
     !isNumber(repsCompleted) ||
-    !isNumber(weightUsed) ||
+    !(weightUsed === null || isNumber(weightUsed)) ||
     !Number.isInteger(effort) ||
     (effort as number) < 1 ||
     (effort as number) > 5 ||
@@ -101,15 +101,8 @@ export function readCalibration(value: unknown): CalibrationResult | null {
   ) {
     return null;
   }
-  return { exerciseId, repsCompleted, weightUsed, time, effort: effort as number, notes, calibratedAt };
-}
-
-/**
- * Convenience wrapper for the list screen's calibrated badge — avoids
- * every caller re-deriving "exists" from `getCalibration`.
- */
-export async function isCalibrated(exerciseId: string): Promise<boolean> {
-  return (await getCalibration(exerciseId)) !== null;
+  // Weight used to be required, so 0 is what was typed when there was none.
+  return { exerciseId, repsCompleted, weightUsed: weightUsed || null, time, effort: effort as number, notes, calibratedAt };
 }
 
 /**
