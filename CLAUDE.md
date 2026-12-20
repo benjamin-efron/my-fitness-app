@@ -25,7 +25,7 @@ Use these rather than the tools behind them. They install packages first if need
 | `make d2-check` | Checks that the maps of the app compile | After changing a map in `design/` |
 | `make d2-render` | Draws each map in `design/` as a PNG and an SVG beside it | To look at the maps |
 | `make check` | Checks types, lint, tests, specs, maps and the iOS build | Before every PR. GitHub runs it too |
-| `make update` | Moves to the newest Expo, then checks everything | When Expo Go stops supporting this version |
+| `make update` | Moves to the newest Expo and OpenSpec, then checks everything | When Expo Go stops supporting this version, or OpenSpec is out of date |
 
 When adding a tool, give it a one-word command and a row here. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
 
@@ -45,6 +45,10 @@ scripts/         # Python scripts, run through the Makefile
 .archive/        # Old files kept for reference: ignore unless pointed there
 data/            # Static JSON data (exercise database lives here)
 ```
+
+## OpenSpec
+
+OpenSpec is one of this project's packages, not installed on the computer. Its skills say to run `openspec`, so run `npx openspec` instead. If the project's packages aren't installed yet, run `npm ci` first.
 
 ## Research
 

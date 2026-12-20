@@ -1,7 +1,7 @@
-"""Move the app to the newest Expo, then check that everything still works.
+"""Move to the newest Expo and OpenSpec, then check that everything still works.
 
-Run it with `make update`. Only package.json and package-lock.json change, and
-nothing is committed.
+Run it with `make update`. It changes the app's packages and the skills OpenSpec
+writes, and commits nothing.
 """
 
 import json
@@ -11,9 +11,12 @@ import sys
 from check import CHECKS, ROOT, last_lines, run, run_checks
 
 PACKAGE_JSON = ROOT / "package.json"
-PACKAGE_FILES = ["package.json", "package-lock.json"]
+OPENSPEC = "@fission-ai/openspec"
+# OpenSpec writes its skills to .agents, and links to them from .claude.
+SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
+CHANGED = ["package.json", "package-lock.json", *SKILL_FOLDERS]
 
-# Only worth running when Expo itself has changed.
+# Only worth running when something has changed.
 UPDATE_CHECKS = {**CHECKS, "Expo setup": "npx -y expo-doctor"}
 
 
@@ -30,7 +33,16 @@ def stop(message):
 
 
 def undo_help():
-    return f"To undo: git restore {' '.join(PACKAGE_FILES)}, then make start"
+    return (
+        "To undo, run these, then make start:\n"
+        f"    git restore {' '.join(CHANGED)}\n"
+        f"    git clean -fd {' '.join(SKILL_FOLDERS)}"
+    )
+
+
+def changes():
+    """What's different from the last commit, in the files this changes."""
+    return must_run(f"git status --porcelain -- {' '.join(CHANGED)}")
 
 
 def out_of_date_packages():
@@ -43,13 +55,16 @@ def out_of_date_packages():
         stop(f"Couldn't read Expo's list of versions:\n\n{last_lines(result)}")
 
 
-def set_versions(expo_version, packages):
+def set_versions(expo_version, openspec_version, packages):
     """Write the new versions into package.json."""
     package_json = json.loads(PACKAGE_JSON.read_text())
     package_json["dependencies"]["expo"] = f"~{expo_version}"
     for package in packages:
         group = package_json[package["packageType"]]
         group[package["packageName"]] = package["expectedVersionOrRange"]
+
+    # An exact version, because OpenSpec's skills are written for it.
+    package_json["devDependencies"][OPENSPEC] = openspec_version
 
     # Expo doesn't manage the test library, but it has to keep up with Expo.
     newest = must_run("npm view @testing-library/react-native version").strip()
@@ -66,23 +81,26 @@ def clean_install():
 
 
 def main():
-    if must_run(f"git status --porcelain -- {' '.join(PACKAGE_FILES)}"):
-        sys.exit(f"Commit or undo your changes to {' and '.join(PACKAGE_FILES)} first.")
+    if changes():
+        sys.exit(f"Commit or undo your changes to these first:\n\n{changes()}")
 
     expo_version = must_run("npm view expo version").strip()
-    print(f"Updating to Expo {expo_version}. This takes a few minutes.", flush=True)
+    openspec_version = must_run(f"npm view {OPENSPEC} version").strip()
+    print(f"Updating to Expo {expo_version} and OpenSpec {openspec_version}. This takes a few minutes.", flush=True)
 
     # Peer conflicts are expected while only Expo is new. The clean install below
     # still catches any that remain.
     must_run(f"npm install expo@{expo_version} --legacy-peer-deps")
-    set_versions(expo_version, out_of_date_packages())
+    set_versions(expo_version, openspec_version, out_of_date_packages())
     clean_install()
+    # Let OpenSpec rewrite its own skills.
+    must_run("npx openspec update")
 
-    if not must_run(f"git status --porcelain -- {' '.join(PACKAGE_FILES)}"):
+    if not changes():
         print("Already up to date.")
         return
 
-    print("Installed. Checking that everything still works:", flush=True)
+    print("Updated. Checking that everything still works:", flush=True)
     failed = run_checks(UPDATE_CHECKS)
     if failed:
         stop(f"Updated, but these need fixing: {', '.join(failed)}.")

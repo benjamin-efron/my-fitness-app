@@ -34,7 +34,7 @@ d2-check: node_modules/.package-lock.json
 d2-render: node_modules/.package-lock.json
 	python3 scripts/maps.py render
 
-# Move to the newest Expo, then check that everything still works.
+# Move to the newest Expo and OpenSpec, then check that everything still works.
 update:
 	python3 scripts/update.py
 
