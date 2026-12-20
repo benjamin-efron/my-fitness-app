@@ -90,7 +90,9 @@ export default function CalibrationForm() {
       }
 
       setReps(String(stored.repsCompleted));
-      setWeight(stored.weightUsed === null ? '' : String(stored.weightUsed));
+      // A weight of 0 is saved as none. Where a weight is needed, it has to
+      // come back as 0, or nothing could be saved until it's typed again.
+      setWeight(stored.weightUsed === null ? (weightIsOptional(exercise) ? '' : '0') : String(stored.weightUsed));
       setEffort(stored.effort);
       setNotes(stored.notes);
 

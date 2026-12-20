@@ -58,7 +58,7 @@ With a gym saved (see `my-gym`), the equipment chosen SHALL start as everything 
 
 ### Requirement: Every filter in use is shown and can be removed
 
-The user SHALL always see each muscle group and kind of equipment they're filtering by, and how many exercises are left. They can remove any one of them, or all at once. If nothing is left, the list says that the filters are why.
+The user SHALL be able to see each muscle group and kind of equipment they're filtering by, and how many exercises are left. They can remove any one of them, or all at once. If nothing is left, the list says that the filters are why.
 
 #### Scenario: Removing one filter keeps the rest
 

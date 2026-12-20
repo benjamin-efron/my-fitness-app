@@ -24,15 +24,16 @@ jest.mock('@/data/exercises', () => {
     secondaryMuscles,
     equipment: [equipment],
   });
+  // Not in the order they're listed in, which is by how many muscle groups they work.
   const exercises = [
+    exercise('Band Curl', ['biceps'], [], 'band'),
+    exercise('Dumbbell Fly', ['chest'], [], 'dumbbell'),
+    exercise('Dumbbell Curl', ['biceps'], [], 'dumbbell'),
     exercise('Bench Press', ['chest'], ['triceps'], 'barbell'),
     exercise('Pull-Up', ['lats'], ['chest'], 'bodyweight'),
     exercise('Barbell Lunge', ['glutes', 'quads'], ['calves'], 'barbell'),
     exercise('Calf Raise', ['calves'], [], 'bodyweight'),
     exercise('Fat Grip Curl', ['biceps'], ['forearms'], 'dumbbell'),
-    exercise('Dumbbell Curl', ['biceps'], [], 'dumbbell'),
-    exercise('Band Curl', ['biceps'], [], 'band'),
-    exercise('Dumbbell Fly', ['chest'], [], 'dumbbell'),
     exercise('Everything Else', ['upper_back', 'shoulders', 'hamstrings'], ['core', 'forearms'], 'machine'),
     exercise('Neck Tilt', [], [], 'none'),
   ];
@@ -228,7 +229,7 @@ describe('filters', () => {
     expect(screen.queryByRole('button', { name: 'Add my gym' })).not.toBeOnTheScreen();
 
     await press('Clear filters');
-    expect(listed()).toEqual(['fat-grip-curl', 'dumbbell-curl', 'band-curl']);
+    expect(listed()).toEqual(['fat-grip-curl', 'band-curl', 'dumbbell-curl']);
 
     await press('Filters');
     const sheet = within(screen.getByTestId('filters'));
@@ -237,7 +238,7 @@ describe('filters', () => {
     expect(listed()).toEqual(['band-curl']);
 
     await press('Add my gym');
-    expect(listed()).toEqual(['fat-grip-curl', 'dumbbell-curl', 'band-curl']);
+    expect(listed()).toEqual(['fat-grip-curl', 'band-curl', 'dumbbell-curl']);
     expect(screen.getByRole('button', { name: 'Remove Band' })).toBeOnTheScreen();
   });
 
@@ -245,7 +246,7 @@ describe('filters', () => {
     await openCalibration();
     await openGroup('biceps');
 
-    expect(listed()).toEqual(['fat-grip-curl', 'dumbbell-curl', 'band-curl']);
+    expect(listed()).toEqual(['fat-grip-curl', 'band-curl', 'dumbbell-curl']);
     expect(screen.queryByRole('button', { name: 'Add my gym' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeOnTheScreen();
   });
@@ -264,6 +265,37 @@ describe('filters', () => {
     expect(listed()).toEqual(['fat-grip-curl']);
     expect(screen.getByText('1 exercise')).toBeOnTheScreen();
     expect(screen.getByText('Also forearms ✕')).toBeOnTheScreen();
+  });
+
+  it('counts what another muscle group would leave with the filters already in use', async () => {
+    await openCalibration([], ['dumbbell']);
+    await openGroup('forearms');
+    await press('Filters');
+    const sheet = within(screen.getByTestId('filters'));
+
+    expect(sheet.getByRole('button', { name: 'Also works Hamstrings, 0 left' })).toBeOnTheScreen();
+    await fireEvent.press(sheet.getByRole('button', { name: 'Clear equipment' }));
+    expect(sheet.getByRole('button', { name: 'Also works Hamstrings, 1 left' })).toBeOnTheScreen();
+    await fireEvent.press(sheet.getByRole('button', { name: 'Also works Biceps, 1 left' }));
+    expect(sheet.getByRole('button', { name: 'Also works Hamstrings, 0 left' })).toBeOnTheScreen();
+  });
+
+  it('keeps the other filters when one is removed, and when the gym is added back', async () => {
+    await openCalibration([], ['dumbbell']);
+    await openGroup('biceps');
+    await press('Remove Bodyweight');
+    await press('Filters');
+    const sheet = within(screen.getByTestId('filters'));
+    await fireEvent.press(sheet.getByRole('button', { name: 'Also works Forearms, 1 left' }));
+    await fireEvent.press(sheet.getByRole('button', { name: 'Done' }));
+
+    await press('Add my gym');
+    expect(screen.getByRole('button', { name: 'Remove Bodyweight' })).toBeOnTheScreen();
+    expect(listed()).toEqual(['fat-grip-curl']);
+
+    await press('Remove Also forearms');
+    expect(screen.getByRole('button', { name: 'Remove Dumbbell' })).toBeOnTheScreen();
+    expect(listed()).toEqual(['fat-grip-curl', 'dumbbell-curl']);
   });
 
   it('keeps the equipment for the next muscle group but not the other muscle groups', async () => {
@@ -302,6 +334,15 @@ describe('searching', () => {
     expect(listed()).toEqual(['fat-grip-curl', 'dumbbell-curl', 'band-curl']);
     expect(screen.getByText("Needs equipment your gym doesn't have")).toBeOnTheScreen();
     expect(screen.getByText('12 reps at 135 lbs 👍')).toBeOnTheScreen();
+  });
+
+  it("can calibrate an exercise the gym can't do", async () => {
+    await openCalibration([], ['dumbbell']);
+    await fireEvent.changeText(screen.getByLabelText('Search all exercises'), 'band curl');
+    await fireEvent.press(screen.getByTestId('exercise-card-band-curl'));
+    await calibrate();
+
+    await waitFor(() => expect(screen.getByText('15 reps 👍')).toBeOnTheScreen());
   });
 
   it('finds an exercise that lists no muscle groups', async () => {

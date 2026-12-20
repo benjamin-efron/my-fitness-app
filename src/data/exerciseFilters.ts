@@ -80,7 +80,7 @@ function partitionByTargetMuscle(exercises: Exercise[], target: string, primaryT
  * from `availableEquipment`, "My gym only"), keeping their order, then
  * applies the target-muscle split when exactly one muscle group is
  * selected. With no gym (`null`, the default) nothing is narrowed by gym.
- * Screen-specific toggles such as "Hide calibrated" are applied by the
+ * Screen-specific toggles such as "Calibrated only" are applied by the
  * screen itself.
  */
 export function applyExerciseFilters(

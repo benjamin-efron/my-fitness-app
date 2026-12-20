@@ -38,6 +38,13 @@ jest.mock('@/data/exercises', () => ({
       secondaryMuscles: [],
       equipment: ['bodyweight'],
     },
+    {
+      id: 'back-extension',
+      name: 'Back Extension',
+      primaryMuscles: ['upper_back'],
+      secondaryMuscles: [],
+      equipment: ['machine'],
+    },
   ],
 }));
 
@@ -159,6 +166,28 @@ describe('CalibrationForm', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
+  it('can be saved again after changing only the reps, for an exercise done at 0 lbs that needs a weight', async () => {
+    mockUseLocalSearchParams.mockReturnValue({ id: 'back-extension' });
+    await saveCalibration({
+      exerciseId: 'back-extension',
+      repsCompleted: 10,
+      weightUsed: 0,
+      time: { kind: 'precise', seconds: 37 },
+      effort: 4,
+      notes: '',
+      calibratedAt: '',
+    });
+    await render(<CalibrationForm />);
+    await waitFor(() => expect(screen.getByLabelText('Reps completed').props.value).toBe('10'));
+
+    expect(screen.getByLabelText('Weight used (lbs)').props.value).toBe('0');
+    await fireEvent.changeText(screen.getByLabelText('Reps completed'), '12');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect((await getCalibration('back-extension'))?.repsCompleted).toBe(12);
+  });
+
   it('says what enjoyment means, and starts with none picked', async () => {
     await render(<CalibrationForm />);
 
@@ -210,6 +239,7 @@ describe('CalibrationForm', () => {
 
     it('editing the time field after stopping the stopwatch overrides the stopwatch value', async () => {
       await render(<CalibrationForm />);
+      await fillValidForm();
 
       await fireEvent.press(screen.getByLabelText('Start stopwatch'));
       await act(() => {
@@ -219,7 +249,10 @@ describe('CalibrationForm', () => {
 
       await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '99');
 
-      expect(screen.getByLabelText('Time taken (seconds)').props.value).toBe('99');
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+      expect((await getCalibration('barbell-bench-press'))?.time).toEqual({ kind: 'precise', seconds: 99 });
     });
   });
 
@@ -272,10 +305,11 @@ describe('CalibrationForm', () => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     });
 
-    it('persists an approximate-time CalibrationResult with the selected bucket on Save', async () => {
+    it('persists an approximate-time CalibrationResult with the selected bucket on Save, dropping any seconds', async () => {
       await render(<CalibrationForm />);
 
       await fillNonTimeFields();
+      await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
       await fireEvent.press(screen.getByLabelText('Time mode: Approximate'));
       await fireEvent.press(screen.getByLabelText('Time bucket: long'));
       await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -287,10 +321,10 @@ describe('CalibrationForm', () => {
         exerciseId: 'barbell-bench-press',
         repsCompleted: 8,
         weightUsed: 135,
-        time: { kind: 'approximate', bucket: 'long' },
         effort: 4,
         notes: '',
       });
+      expect(stored?.time).toEqual({ kind: 'approximate', bucket: 'long' });
     });
   });
 

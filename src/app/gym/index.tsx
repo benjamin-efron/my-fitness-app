@@ -21,8 +21,8 @@ const ALWAYS_INCLUDED_TEXT = `Always included: ${ALWAYS_AVAILABLE_EQUIPMENT.map(
  * equipment in the exercise database, except what needs no gear, which
  * every gym has. Ticks are saved only by "Save my gym", because saving is
  * what sets a gym up: a gym with nothing ticked is a real choice, and
- * leaving without saving changes nothing. Once saved, the exercise lists
- * offer "My gym only" (see `openspec/specs/my-gym/spec.md`). Each row's
+ * leaving without saving changes nothing. Once saved, exercise lists start
+ * with what the gym can do (see `openspec/specs/my-gym/spec.md`). Each row's
  * "?", or a long press on the row, shows a short description under it.
  */
 export default function MyGymScreen() {

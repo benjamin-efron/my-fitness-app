@@ -20,7 +20,7 @@ type Props = {
    * toggle; without one it isn't shown, since there's nothing to narrow to.
    */
   hasGym?: boolean;
-  /** A screen's own toggle (such as "Hide calibrated"), shown under the search field. */
+  /** A screen's own toggle (such as "Calibrated only"), shown under the search field. */
   children?: ReactNode;
 };
 
