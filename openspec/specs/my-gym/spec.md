@@ -57,11 +57,6 @@ With a gym saved, the calibration list (see `exercise-calibration`) and the list
 - **WHEN** the user turns "My gym only" off, leaves the list, and opens it again
 - **THEN** every exercise was listed while it was off, and it's on again
 
-#### Scenario: Other filters still apply
-
-- **WHEN** the gym has no barbell and the user filters the list by barbell
-- **THEN** no exercises are listed until "My gym only" is turned off
-
 ### Requirement: The gym never changes plans or records
 
 The gym SHALL NOT change the program, its days, workouts or calibrations, even where they use equipment it doesn't have.
@@ -70,8 +65,3 @@ The gym SHALL NOT change the program, its days, workouts or calibrations, even w
 
 - **WHEN** Bench Press is in the program and a gym with no barbell is saved
 - **THEN** Bench Press stays in the program
-
-#### Scenario: Calibrations the gym can't do still count
-
-- **WHEN** a calibrated barbell exercise is left out of the calibration list by "My gym only"
-- **THEN** it still counts toward muscle group coverage

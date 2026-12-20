@@ -85,6 +85,10 @@ List muscle groups in a consistent order, so progress by muscle group can be see
 
 Shrink the five-step tier bars' boxes a bit, so every muscle group fits on the screen without scrolling, starting at the top. It's an experiment: the user wants to see it on their phone and may adjust it. Later it could go with other refinements, maybe grouping them into larger areas, such as legs, upper body front and upper body back.
 
+### Better exercise order
+
+Improve how exercises are organized around muscle groups. The calibration list puts exercises that work the most muscle groups first, meant to bring up the most valuable ones, but in use it's weird and probably just wrong.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.

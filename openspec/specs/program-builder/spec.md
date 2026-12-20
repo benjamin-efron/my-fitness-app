@@ -213,7 +213,7 @@ The program SHALL show how many of each exercise's weekly sets are on days, and 
 
 ### Requirement: Each day shows how much work it is
 
-Each day SHALL show its total sets, its estimated time, and its direct and indirect sets for each muscle group. It also shows how mentally demanding it is: how many of its exercises have each calibration effort rating, and how many aren't calibrated.
+Each day SHALL show its total sets, its estimated time, and its direct and indirect sets for each muscle group. It also shows how much the user enjoys its exercises: how many have each enjoyment rating from calibration, and how many aren't calibrated.
 
 #### Scenario: Direct, indirect and uncalibrated are told apart
 
