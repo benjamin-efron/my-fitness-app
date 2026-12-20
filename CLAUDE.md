@@ -67,7 +67,9 @@ npx expo install @react-native-async-storage/async-storage
 
 ## How Development Works
 
-Before planning, building or fixing anything, read `.claude/skills/development/SKILL.md`.
+Before planning, building or fixing anything, read `.claude/skills/development/SKILL.md`. The exception is an agent started from a file in `.claude/agents/`: that file says how to do its part, so it follows that instead.
+
+**Wait for the user's approval** before adding networking, credentials or a package from outside Expo, or changing a GitHub workflow.
 
 - `openspec/roadmap.md`: what the user wants and the app doesn't do yet. Read the skill's Roadmap section before changing it
 - `openspec/specs/`: what the app does today
