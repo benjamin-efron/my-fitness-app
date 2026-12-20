@@ -40,6 +40,7 @@ Sometimes the user works through something with you in the session. Skip the roa
 Being asked to build something covers everything through merging, unless the user is working through it with you. The OpenSpec skills stop between steps to ask or confirm. Keep going instead.
 
 - Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Work that doesn't change behavior doesn't need one. Run it as `npx openspec`.
+- After writing or tidying a spec, run the `review-spec` workflow, and fix what it finds until it's clean.
 - Squash-merge into `main` yourself once the checks below are done. Unfinished features on `main` are fine for now.
 - **Wait for the user's approval** before adding networking, credentials or a package from outside Expo, or changing a GitHub workflow. Open a draft PR that says in plain language what could go wrong.
 - Saved data can change freely for now, since the user isn't logging real workouts yet. Old data just can't crash the app.
