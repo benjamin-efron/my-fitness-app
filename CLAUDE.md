@@ -22,8 +22,8 @@ Use these rather than the tools behind them. They install packages first if need
 | `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
 | `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
 | `make prototype <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `prototypes/`. With no names, just the app | To compare ideas before changing the app. `prototypes/CLAUDE.md` says how |
-| `make d2-check` | Checks that the maps of the app compile | After changing a map in `design/` |
-| `make d2-render` | Draws each map in `design/` as a PNG and an SVG beside it | To look at the maps |
+| `make build-map` | Checks that every map in `design/` compiles, and draws each one as an SVG and a PNG beside it | After changing a map. Open the PNGs and check them |
+| `make render-map` | Draws one map and opens it in the browser. Name it with `MAP=program`, or leave that out for the app map | To show the user a map |
 | `make check` | Checks types, lint, tests, specs, maps and the iOS build | Before every PR. GitHub runs it too |
 | `make update` | Moves to the newest Expo and OpenSpec, then checks everything | When Expo Go stops supporting this version, or OpenSpec is out of date |
 

@@ -1,13 +1,18 @@
 """Check and draw the maps of the app: the D2 files in design/.
 
-    make d2-check    Check that every map compiles
-    make d2-render   Draw each one as an SVG and a PNG, next to its D2 file
+    make build-map               Check that every map compiles, and draw each one as an
+                                 SVG and a PNG, next to its D2 file
+    make render-map MAP=program  Draw one map and open it in the browser. Without MAP,
+                                 it's the app map
+
+`make check` only checks that the maps compile, so it doesn't need a browser.
 """
 
 import re
 import subprocess
 import sys
 import tempfile
+import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,7 +61,7 @@ def check():
     print("Every map compiles.")
 
 
-def render():
+def build():
     browser = run("npx", "playwright", "install", "chromium").returncode == 0
     for file in maps():
         svg = file.with_suffix(".svg")
@@ -71,5 +76,17 @@ def render():
         print("\nCouldn't get the browser that makes PNGs, so there are only SVGs. Pull requests show the maps too.")
 
 
+def render(name="map"):
+    file = ROOT / "design" / f"{Path(name).stem}.d2"
+    if not file.exists():
+        names = ", ".join(map_file.stem for map_file in maps())
+        sys.exit(f"There's no map called {name}. The maps are: {names}")
+    svg = file.with_suffix(".svg")
+    if problem := compile_map(file, svg):
+        sys.exit(problem)
+    webbrowser.open(svg.as_uri())
+    print(f"Opened {svg.relative_to(ROOT)}")
+
+
 if __name__ == "__main__":
-    {"check": check, "render": render}[sys.argv[1]]()
+    {"check": check, "build": build, "render": render}[sys.argv[1]](*sys.argv[2:])

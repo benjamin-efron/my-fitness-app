@@ -42,7 +42,7 @@ example
 /ios
 /android
 
-# drawn from the D2 files by `make d2-render`
+# drawn from the D2 files by `make build-map`
 design/*.svg
 design/*.png
 
