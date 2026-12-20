@@ -28,5 +28,10 @@
     ],
     "warmupExerciseIds": ["arm_circles", "cat_cow"],
     "updatedAt": "2026-01-01T00:00:00.000Z"
-  }
+  },
+  "calibration:barbell_bench_press": {"exerciseId": "barbell_bench_press", "repsCompleted": 12, "weightUsed": 135, "time": {"kind": "precise", "seconds": 40}, "effort": 4, "notes": "Felt strong", "calibratedAt": "2026-01-01T00:00:00.000Z"},
+  "calibration:pull_up": {"exerciseId": "pull_up", "repsCompleted": 8, "weightUsed": 0, "time": {"kind": "precise", "seconds": 30}, "effort": 5, "notes": "", "calibratedAt": "2026-01-01T00:00:00.000Z"},
+  "calibration:barbell_back_squat": {"exerciseId": "barbell_back_squat", "repsCompleted": 10, "weightUsed": 185, "time": {"kind": "precise", "seconds": 45}, "effort": 2, "notes": "", "calibratedAt": "2026-01-01T00:00:00.000Z"},
+  "calibration:romanian_deadlift": {"exerciseId": "romanian_deadlift", "repsCompleted": 10, "weightUsed": 135, "time": {"kind": "approximate", "bucket": "moderate"}, "effort": 4, "notes": "", "calibratedAt": "2026-01-01T00:00:00.000Z"},
+  "gym": {"equipment": ["barbell", "dumbbell", "cable", "machine"], "updatedAt": "2026-01-01T00:00:00.000Z"}
 }

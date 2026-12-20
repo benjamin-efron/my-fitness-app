@@ -1,0 +1,158 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Calibration starts with what each muscle group has
+
+Calibration SHALL start with all 12 muscle groups, and how many calibrated exercises work each one directly and indirectly. Every calibrated exercise counts, even one the gym can't do. The groups are always in the same order, apart from any that aren't covered yet.
+
+#### Scenario: Direct and indirect are counted apart
+
+- **WHEN** Bench Press (primary chest) and Pull-Up (primary lats, secondary chest) are calibrated
+- **THEN** chest has 1 direct and 1 indirect, and lats has 1 direct
+
+### Requirement: Only muscle groups that nothing works stand out
+
+A muscle group SHALL count as covered when at least one calibrated exercise works it, directly or indirectly. Groups that aren't covered come first, set apart from the rest. Once every group is covered, none is set apart.
+
+#### Scenario: Indirect work covers a group
+
+- **WHEN** only Bench Press (primary chest, secondary triceps) is calibrated
+- **THEN** chest and triceps are covered, and the other 10 groups are set apart as not covered yet
+
+#### Scenario: A group worked only indirectly isn't a problem to fix
+
+- **WHEN** every group is covered, and forearms only indirectly
+- **THEN** forearms is in its usual place with 1 indirect, and no group is set apart
+
+### Requirement: Each muscle group has its exercises to calibrate and its calibrated ones
+
+For any muscle group, the user SHALL be able to see the exercises that work it and aren't calibrated yet and, apart from those, the ones that are. Both start with the ones that work it directly. Filters (see `exercise-filters`) narrow only the ones not calibrated yet, and stay as they were after calibrating one.
+
+#### Scenario: A direct exercise is easy to add to a group only worked indirectly
+
+- **WHEN** calves are worked only by Barbell Lunge, indirectly, and the user goes to calves
+- **THEN** exercises that work calves directly are listed first among those to calibrate, and Barbell Lunge is with the calibrated ones
+
+#### Scenario: A calibrated exercise moves to the calibrated ones
+
+- **WHEN** the user goes to calves, calibrates Single Leg Calf Raise and comes back
+- **THEN** it's with the calibrated exercises, and the filters are as they were
+
+### Requirement: Searching covers every exercise
+
+The user SHALL be able to search every exercise by name without choosing a muscle group first, including calibrated ones and ones that list no muscle groups. Exercises the gym can't do are listed after the rest, and said to be so.
+
+#### Scenario: An exercise the gym can't do can still be found
+
+- **WHEN** the gym has no band and the user searches for "band curl"
+- **THEN** Band Curl is listed as needing equipment the gym doesn't have, and can be calibrated
+
+### Requirement: Equipment stays chosen between muscle groups
+
+The equipment the user filters by SHALL stay the same as they move between muscle groups, and start over the next time they come to Calibration. Other muscle groups they filter by last only until they leave the group they're looking at.
+
+#### Scenario: The next muscle group keeps the equipment
+
+- **WHEN** the user narrows biceps to dumbbell exercises that also work forearms, and then goes to chest
+- **THEN** chest lists dumbbell exercises, whether or not they work forearms
+
+## MODIFIED Requirements
+
+### Requirement: Any exercise can be calibrated
+
+The user SHALL be able to calibrate any of the app's built-in exercises by recording one set taken to failure: the reps, the weight in pounds, how long it took, how much they enjoyed the exercise, and any notes. Notes are optional. So is weight, for exercises that use only bodyweight, a band, a suspension trainer or no equipment.
+
+#### Scenario: A finished calibration is kept
+
+- **WHEN** the user records 12 reps of Bench Press at 135 lbs in 45 seconds, rated thumbs up, with no notes
+- **THEN** Bench Press is calibrated with those values
+
+#### Scenario: A calibration with something missing can't be saved
+
+- **WHEN** the user has filled in reps, weight and time, but not how much they enjoyed it
+- **THEN** it can't be saved yet
+
+#### Scenario: A bodyweight exercise doesn't need a weight
+
+- **WHEN** the user records 8 reps of Pull-Up in 30 seconds, rated thumbs up, with no weight
+- **THEN** Pull-Up is calibrated at 8 reps with no weight, rather than 0 lbs
+
+### Requirement: Enjoyment is always the user's own answer
+
+The user SHALL rate how happy they'd be doing the exercise every week, not how easy it was, on five steps from two thumbs down to two thumbs up. The app says that's what the rating means, and never suggests one for an exercise that hasn't been calibrated.
+
+#### Scenario: A first calibration starts with no rating
+
+- **WHEN** the user calibrates Squat for the first time
+- **THEN** it has no rating until they choose one
+
+### Requirement: The set's time can be exact or rough
+
+The user SHALL be able to time the set in the app and correct the result, enter the seconds themselves, or only say it was short, moderate or long. Saving while the app is still timing uses the time so far. A calibration keeps either an exact time or a rough one, never both.
+
+#### Scenario: A timed set can be corrected
+
+- **WHEN** the app timed the set at 42 seconds, and the user changes that to 38
+- **THEN** the calibration's time is 38 seconds
+
+#### Scenario: Changing to a rough time drops the exact one
+
+- **WHEN** the user has entered 42 seconds, then says the set was moderate instead
+- **THEN** the calibration's time is moderate, with no seconds
+
+#### Scenario: Saving while still timing keeps the time so far
+
+- **WHEN** Pull-Up was calibrated at 42 seconds, and the user times a new set and saves 30 seconds in
+- **THEN** the calibration's time is 30 seconds
+
+### Requirement: Exercises can be compared before choosing one
+
+Wherever the user chooses an exercise to calibrate or add to the program, each one SHALL show its name, its equipment, and which muscle groups it works directly (primary muscles) and indirectly (secondary muscles). Calibrated ones also show their last reps, weight and enjoyment. In Calibration, exercises that work the most muscle groups come first, after any order by direct and indirect work.
+
+#### Scenario: Working more muscle groups puts an exercise higher
+
+- **WHEN** one exercise works 5 muscle groups and another works 2
+- **THEN** the one that works 5 comes first
+
+#### Scenario: The last result shows without opening the exercise
+
+- **WHEN** Bench Press was calibrated at 12 reps and 135 lbs, rated thumbs up
+- **THEN** it's listed with 12 reps, 135 lbs and thumbs up
+
+## REMOVED Requirements
+
+### Requirement: Exercises can be found by name, muscle group and equipment
+
+**Reason**: Moved to `exercise-filters`, where several muscle groups now means all of them.
+**Migration**: None.
+
+### Requirement: Exercises that work a chosen muscle group directly come first
+
+**Reason**: Part of "Each muscle group has its exercises to calibrate and its calibrated ones". Reversing the order wasn't useful.
+**Migration**: None.
+
+### Requirement: The user can always tell which muscle groups and equipment are filtered
+
+**Reason**: Moved to `exercise-filters`.
+**Migration**: None.
+
+### Requirement: Calibrated exercises can be hidden
+
+**Reason**: Calibrated exercises are now always apart from the ones still to do.
+**Migration**: None.
+
+### Requirement: Filters last until the user leaves the list
+
+**Reason**: Replaced by "Equipment stays chosen between muscle groups".
+**Migration**: None.
+
+### Requirement: The user can see which muscle groups are covered
+
+**Reason**: Replaced by "Calibration starts with what each muscle group has" and "Only muscle groups that nothing works stand out". Indirect work now covers a group.
+**Migration**: None.
+
+### Requirement: Coverage leads to exercises for a muscle group
+
+**Reason**: Replaced by "Each muscle group has its exercises to calibrate and its calibrated ones".
+**Migration**: None.

@@ -43,6 +43,12 @@ Give every screen a proper title. Some headers show the route's name instead.
 
 Try out a new program as a draft, without touching the current one.
 
+### Shared filters in Program's exercise picker
+
+Use the same filters as Calibration (see the `exercise-filters` spec) when picking an exercise for the program, and remove the old ones, so there's only one set of filters in the app.
+
+**Constraints:** The rest of the picker stays as it is, including "Calibrated only". Coming from a muscle group still starts with that group picked.
+
 ### Easier exercise picking
 
 In the program's exercise picker, turn "Calibrated only" on by default, and make exercises already in the program easier to spot. Their small "In program" badge is easy to miss.
@@ -52,10 +58,6 @@ In the program's exercise picker, turn "Calibrated only" on by default, and make
 Update the program's reps and weight when workouts consistently beat it.
 
 **Constraints:** One good day isn't enough to change it.
-
-### Partly covered muscle groups
-
-In calibration coverage, mark a muscle group worked only by indirect sets as partly covered, instead of not covered.
 
 ### Days on a muscle group's page
 
@@ -87,7 +89,7 @@ Shrink the five-step tier bars' boxes a bit, so every muscle group fits on the s
 
 ### Better exercise order
 
-Improve how exercises are organized around muscle groups. The calibration list puts exercises that work the most muscle groups first, meant to bring up the most valuable ones, but in use it's weird and probably just wrong.
+Improve how exercises are organized around muscle groups. Calibration puts exercises that work the most muscle groups first, meant to bring up the most valuable ones, but in use it's weird and probably just wrong.
 
 ## With the user
 
