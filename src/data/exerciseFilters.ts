@@ -1,9 +1,10 @@
 import type { Exercise } from './exercises';
 
 /**
- * The search and filter state shared by the `/calibrate` list and the
- * program's exercise picker. It lives in screen state only and is
- * never saved.
+ * The search and filters of the program's exercise picker. They live in
+ * screen state only and are never saved. Calibration uses
+ * `src/exerciseFilters/`, which is meant to replace these (see "Shared filters
+ * in Program's exercise picker" in the roadmap).
  */
 export type ExerciseFilters = {
   searchQuery: string;
@@ -25,20 +26,6 @@ export const EMPTY_FILTERS: ExerciseFilters = {
   equipment: new Set(),
   gymOnly: true,
 };
-
-function totalMuscleCount(exercise: Exercise): number {
-  return exercise.primaryMuscles.length + exercise.secondaryMuscles.length;
-}
-
-/**
- * Total muscle groups worked (primary + secondary), most first: the
- * "highest-value exercise" order the `/calibrate` list starts in.
- * `Array.prototype.sort` is stable, so equal totals keep their
- * database order.
- */
-export function sortByMuscleCountDesc(exercises: Exercise[]): Exercise[] {
-  return [...exercises].sort((a, b) => totalMuscleCount(b) - totalMuscleCount(a));
-}
 
 /**
  * Matches if *any* selected group is one of the exercise's primary or
@@ -79,8 +66,7 @@ function matchesGym(exercise: Exercise, gymEquipment: ReadonlySet<string> | null
  * With exactly one muscle group selected, exercises where it's a primary
  * muscle come before those where it's only secondary (or the reverse).
  * Each half keeps the order it came in, so a caller's own starting order
- * (count-desc on `/calibrate`, database order in the picker) still holds
- * within each half.
+ * still holds within each half.
  */
 function partitionByTargetMuscle(exercises: Exercise[], target: string, primaryTierFirst: boolean): Exercise[] {
   const primary = exercises.filter((exercise) => exercise.primaryMuscles.includes(target));
@@ -118,15 +104,4 @@ export function applyExerciseFilters(
   }
 
   return filtered;
-}
-
-/** Returns a copy of `set` with `value` added if it was missing, or removed if it was there. */
-export function toggleInSet(set: ReadonlySet<string>, value: string): ReadonlySet<string> {
-  const next = new Set(set);
-  if (next.has(value)) {
-    next.delete(value);
-  } else {
-    next.add(value);
-  }
-  return next;
 }

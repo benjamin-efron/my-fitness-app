@@ -18,6 +18,7 @@ const mockUseLocalSearchParams = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { back: (...args: unknown[]) => mockBack(...args) },
+  Stack: { Screen: () => null },
   useLocalSearchParams: () => mockUseLocalSearchParams(),
 }));
 
@@ -30,13 +31,20 @@ jest.mock('@/data/exercises', () => ({
       secondaryMuscles: ['triceps', 'shoulders'],
       equipment: ['barbell', 'bench'],
     },
+    {
+      id: 'pull-up',
+      name: 'Pull-Up',
+      primaryMuscles: ['lats'],
+      secondaryMuscles: [],
+      equipment: ['bodyweight'],
+    },
   ],
 }));
 
 async function fillValidForm() {
   await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
   await fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
-  await fireEvent.press(screen.getByLabelText('Effort 4'));
+  await fireEvent.press(screen.getByLabelText('Enjoyment: thumbs up'));
   await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
 }
 
@@ -111,7 +119,7 @@ describe('CalibrationForm', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
-  it('enables Save once reps, weight, effort, and time all have values', async () => {
+  it('enables Save once reps, weight, enjoyment, and time all have values', async () => {
     await render(<CalibrationForm />);
 
     await fillValidForm();
@@ -119,7 +127,7 @@ describe('CalibrationForm', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
-  it('keeps Save disabled if effort is left untapped, even with every other field filled in', async () => {
+  it('keeps Save disabled if enjoyment is left untapped, even with every other field filled in', async () => {
     await render(<CalibrationForm />);
 
     await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
@@ -127,6 +135,37 @@ describe('CalibrationForm', () => {
     await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it("doesn't need a weight for a bodyweight exercise, and saves none rather than 0", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ id: 'pull-up' });
+    await render(<CalibrationForm />);
+
+    await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
+    await fireEvent.press(screen.getByLabelText('Enjoyment: thumbs up'));
+    await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '30');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect(await getCalibration('pull-up')).toMatchObject({ repsCompleted: 8, weightUsed: null });
+  });
+
+  it('keeps Save disabled without a weight for an exercise that uses one', async () => {
+    await render(<CalibrationForm />);
+
+    await fillValidForm();
+    await fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '');
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('says what enjoyment means, and starts with none picked', async () => {
+    await render(<CalibrationForm />);
+
+    expect(screen.getByText("How happy you'd be doing this exercise every week")).toBeOnTheScreen();
+    for (const button of screen.getAllByLabelText(/^Enjoyment: /)) {
+      expect(button).not.toBeSelected();
+    }
   });
 
   it('persists a precise-time CalibrationResult on Save and navigates back to the list', async () => {
@@ -184,11 +223,34 @@ describe('CalibrationForm', () => {
     });
   });
 
+  it('saves the time so far when Save is pressed while the stopwatch runs', async () => {
+    await saveCalibration({
+      exerciseId: 'barbell-bench-press',
+      repsCompleted: 10,
+      weightUsed: 185,
+      time: { kind: 'precise', seconds: 42 },
+      effort: 5,
+      notes: '',
+      calibratedAt: '',
+    });
+    await render(<CalibrationForm />);
+    await waitFor(() => expect(screen.getByLabelText('Reps completed').props.value).toBe('10'));
+
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    await fireEvent.press(screen.getByLabelText('Start stopwatch'));
+    now.mockReturnValue(1_030_000);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    now.mockRestore();
+
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect((await getCalibration('barbell-bench-press'))?.time).toEqual({ kind: 'precise', seconds: 30 });
+  });
+
   describe('approximate time', () => {
     async function fillNonTimeFields() {
       await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
       await fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
-      await fireEvent.press(screen.getByLabelText('Effort 4'));
+      await fireEvent.press(screen.getByLabelText('Enjoyment: thumbs up'));
     }
 
     it('keeps Save disabled after switching to approximate mode until a bucket is picked', async () => {
@@ -233,7 +295,7 @@ describe('CalibrationForm', () => {
   });
 
   describe('re-calibration pre-fill', () => {
-    it('pre-fills reps, weight, effort, notes, and a precise time from an existing CalibrationResult', async () => {
+    it('pre-fills reps, weight, enjoyment, notes, and a precise time from an existing CalibrationResult', async () => {
       await saveCalibration({
         exerciseId: 'barbell-bench-press',
         repsCompleted: 10,
@@ -251,7 +313,7 @@ describe('CalibrationForm', () => {
       );
       expect(screen.getByLabelText('Weight used (lbs)').props.value).toBe('185');
       expect(screen.getByLabelText('Notes (optional)').props.value).toBe('felt strong today');
-      expect(screen.getByLabelText('Effort 5')).toBeSelected();
+      expect(screen.getByLabelText('Enjoyment: two thumbs up')).toBeSelected();
 
       // Precise mode is the stored kind, so the numeric seconds field
       // (not the approximate bucket picker) should hold the value.
@@ -276,7 +338,7 @@ describe('CalibrationForm', () => {
         expect(screen.getByLabelText('Reps completed').props.value).toBe('6')
       );
       expect(screen.getByLabelText('Weight used (lbs)').props.value).toBe('225');
-      expect(screen.getByLabelText('Effort 2')).toBeSelected();
+      expect(screen.getByLabelText('Enjoyment: thumbs down')).toBeSelected();
       expect(screen.getByLabelText('Time mode: Approximate')).toBeSelected();
       expect(screen.getByLabelText('Time bucket: short')).toBeSelected();
     });

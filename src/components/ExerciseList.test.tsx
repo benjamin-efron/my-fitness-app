@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { ExerciseList } from './ExerciseList';
+import type { CalibrationResult } from '@/data/calibrationStorage';
 import type { Exercise } from '@/data/exercises';
 
 const exercises: Exercise[] = [
@@ -20,9 +21,19 @@ const exercises: Exercise[] = [
   },
 ];
 
+const calibration: CalibrationResult = {
+  exerciseId: 'high-count',
+  repsCompleted: 12,
+  weightUsed: 135,
+  time: { kind: 'precise', seconds: 45 },
+  effort: 4,
+  notes: '',
+  calibratedAt: '2026-01-01T00:00:00.000Z',
+};
+
 describe('ExerciseList', () => {
   it('renders a card for every exercise passed in, showing its equipment', async () => {
-    await render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
+    await render(<ExerciseList exercises={exercises} calibrations={new Map()} onExercisePress={() => {}} />);
 
     expect(screen.getByText('Low Count Exercise')).toBeOnTheScreen();
     expect(screen.getByText('High Count Exercise')).toBeOnTheScreen();
@@ -31,7 +42,7 @@ describe('ExerciseList', () => {
   });
 
   it('renders full primary and secondary muscle lists for a card', async () => {
-    await render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
+    await render(<ExerciseList exercises={exercises} calibrations={new Map()} onExercisePress={() => {}} />);
 
     const card = screen.getByTestId('exercise-card-high-count');
 
@@ -39,27 +50,27 @@ describe('ExerciseList', () => {
     expect(within(card).getByText('Shoulders, Biceps')).toBeOnTheScreen();
   });
 
-  it('shows a calibrated indicator only for exercise ids present in calibratedIds', async () => {
+  it('shows the last result only for calibrated exercises', async () => {
     await render(
       <ExerciseList
         exercises={exercises}
-        calibratedIds={new Set(['high-count'])}
+        calibrations={new Map([['high-count', calibration]])}
         onExercisePress={() => {}}
       />
     );
 
     expect(
-      within(screen.getByTestId('exercise-card-high-count')).getByText('Calibrated')
+      within(screen.getByTestId('exercise-card-high-count')).getByText('12 reps at 135 lbs 👍')
     ).toBeOnTheScreen();
     expect(
-      within(screen.getByTestId('exercise-card-low-count')).queryByText('Calibrated')
+      within(screen.getByTestId('exercise-card-low-count')).queryByText(/reps/)
     ).not.toBeOnTheScreen();
   });
 
   it('calls onExercisePress with the tapped exercise when its card is pressed', async () => {
     const onExercisePress = jest.fn();
     await render(
-      <ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={onExercisePress} />
+      <ExerciseList exercises={exercises} calibrations={new Map()} onExercisePress={onExercisePress} />
     );
 
     await fireEvent.press(screen.getByTestId('exercise-card-high-count'));
@@ -69,7 +80,7 @@ describe('ExerciseList', () => {
   });
 
   it('renders cards in the order passed in', async () => {
-    await render(<ExerciseList exercises={exercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
+    await render(<ExerciseList exercises={exercises} calibrations={new Map()} onExercisePress={() => {}} />);
 
     const cardIds = screen.getAllByTestId(/^exercise-card-/).map((card) => card.props.testID);
 
@@ -88,7 +99,7 @@ describe('ExerciseList', () => {
     await render(
       <ExerciseList
         exercises={manyExercises}
-        calibratedIds={new Set()}
+        calibrations={new Map()}
         onExercisePress={() => {}}
         initialNumToRender={manyExercises.length}
       />
@@ -111,7 +122,7 @@ describe('ExerciseList', () => {
       equipment: ['bodyweight'],
     }));
 
-    await render(<ExerciseList exercises={manyExercises} calibratedIds={new Set()} onExercisePress={() => {}} />);
+    await render(<ExerciseList exercises={manyExercises} calibrations={new Map()} onExercisePress={() => {}} />);
 
     // Confirms the previous test's full render is actually forced by
     // the override, not incidental — without it, FlatList's own

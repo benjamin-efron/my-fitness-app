@@ -6,7 +6,7 @@ import { InfoButton } from '@/components/InfoButton';
 import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
 import { equipmentDescription } from '@/data/equipmentDescriptions';
-import { toggleInSet } from '@/data/exerciseFilters';
+import { toggleInSet } from '@/data/toggleInSet';
 import { getGymEquipmentOptions } from '@/data/exerciseOptions';
 import { loadExercises } from '@/data/exercises';
 import { ALWAYS_AVAILABLE_EQUIPMENT } from '@/data/gym';

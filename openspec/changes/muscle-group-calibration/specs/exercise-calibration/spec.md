@@ -2,7 +2,7 @@
 
 ## ADDED Requirements
 
-### Requirement: Calibration starts with what each muscle group has
+### Requirement: Calibration starts with how many calibrated exercises work each muscle group
 
 Calibration SHALL start with all 12 muscle groups, and how many calibrated exercises work each one directly and indirectly. Every calibrated exercise counts, even one the gym can't do. The groups are always in the same order, apart from any that aren't covered yet.
 
@@ -149,7 +149,7 @@ Wherever the user chooses an exercise to calibrate or add to the program, each o
 
 ### Requirement: The user can see which muscle groups are covered
 
-**Reason**: Replaced by "Calibration starts with what each muscle group has" and "Only muscle groups that nothing works stand out". Indirect work now covers a group.
+**Reason**: Replaced by "Calibration starts with how many calibrated exercises work each muscle group" and "Only muscle groups that nothing works stand out". Indirect work now covers a group.
 **Migration**: None.
 
 ### Requirement: Coverage leads to exercises for a muscle group

@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { InputAccessoryView, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
+import { ENJOYMENT, weightIsOptional } from '@/data/calibration';
 import { getCalibration, saveCalibration, type TimeTaken } from '@/data/calibrationStorage';
 import { displayNames } from '@/data/displayNames';
 import { loadExercises } from '@/data/exercises';
 
 /**
- * Coarse duration buckets for the "approximate" time mode (spec.md,
- * "2. Calibration flow"). Order here also drives the on-screen order
+ * Coarse duration buckets for the "approximate" time mode. Order here also drives the on-screen order
  * of the bucket buttons.
  */
 const TIME_BUCKETS = ['short', 'moderate', 'long'] as const;
+
+/** Whole seconds since the stopwatch started, and at least 1, since a set can't take none. */
+function secondsSince(startedAt: number): number {
+  return Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+}
 
 type TimeBucket = Extract<TimeTaken, { kind: 'approximate' }>['bucket'];
 
@@ -27,30 +32,10 @@ type TimeBucket = Extract<TimeTaken, { kind: 'approximate' }>['bucket'];
 const NOTES_DONE_ACCESSORY_VIEW_ID = 'calibration-notes-done';
 
 /**
- * 5-point thumbs scale from spec.md's "2. Calibration flow" (mental
- * effort), stored as an integer 1-5. Widget/asset choice is left to
- * the coder per the spec — plain thumb emoji, since the app has no
- * icon set of its own yet.
- */
-const EFFORT_LEVELS = [
-  { value: 1, label: '👎👎' },
-  { value: 2, label: '👎' },
-  { value: 3, label: '😐' },
-  { value: 4, label: '👍' },
-  { value: 5, label: '👍👍' },
-] as const;
-
-/**
- * Calibration drill-in form (spec.md, "2. Calibration flow"). Time can
- * be entered by typing a number of seconds directly, by using the
- * in-app stopwatch to fill that same field, or by switching to the
- * approximate short/moderate/long bucket mode instead — a given
- * calibration stores exactly one of the two (see `TimeTaken`).
- * Re-opening this form for an exercise that already has a stored
- * result pre-fills every field, including which time mode was used
- * (spec.md, "3. Re-calibration"); saving from that state overwrites
- * the existing entry rather than creating a new one, since
- * `saveCalibration` always writes to the same per-exercise key.
+ * `/calibrate/[id]`: records one set of an exercise taken to failure. An
+ * exercise that's already calibrated starts from its last result, and saving
+ * replaces it. Time is either exact, timed here or typed, or a rough short,
+ * moderate or long (see `TimeTaken`).
  */
 export default function CalibrationForm() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,8 +54,8 @@ export default function CalibrationForm() {
 
   // Ticks the on-screen elapsed display once a second while the
   // stopwatch is running. The value actually written to the time
-  // field on stop is computed fresh from Date.now() at that moment
-  // (see handleStopStopwatch), not from this display state — this
+  // field on stop, or saved, is computed fresh from Date.now() at that
+  // moment (see `secondsSince`), not from this display state — this
   // effect exists purely for the live readout, so a missed/late tick
   // can't skew the recorded time.
   useEffect(() => {
@@ -79,13 +64,13 @@ export default function CalibrationForm() {
     }
 
     const intervalId = setInterval(() => {
-      setElapsedDisplay(Math.round((Date.now() - stopwatchStartedAt) / 1000));
+      setElapsedDisplay(secondsSince(stopwatchStartedAt));
     }, 1000);
 
     return () => clearInterval(intervalId);
   }, [stopwatchRunning, stopwatchStartedAt]);
 
-  // Re-calibration pre-fill (spec.md, "3. Re-calibration"): load any
+  // Re-calibration pre-fill: load any
   // existing result for this exercise and seed the form with it once
   // it comes back from AsyncStorage. `cancelled` guards against
   // setting state after the id changes (or the component unmounts)
@@ -105,7 +90,7 @@ export default function CalibrationForm() {
       }
 
       setReps(String(stored.repsCompleted));
-      setWeight(String(stored.weightUsed));
+      setWeight(stored.weightUsed === null ? '' : String(stored.weightUsed));
       setEffort(stored.effort);
       setNotes(stored.notes);
 
@@ -132,23 +117,25 @@ export default function CalibrationForm() {
   }
 
   const repsValue = parseInt(reps, 10);
+  const noWeight = weight.trim() === '';
   const weightValue = parseFloat(weight);
+  const weightOptional = weightIsOptional(exercise);
   const secondsValue = parseFloat(seconds);
 
   // A given calibration stores exactly one time representation (see
-  // TimeTaken in spec.md), so which half of the form satisfies the
+  // `TimeTaken`), so which half of the form satisfies the
   // save requirement depends on the selected mode — a leftover value
-  // in the other mode's field never counts.
+  // in the other mode's field never counts. A running stopwatch counts as a
+  // time, since saving uses the time so far.
   const timeValid =
     timeMode === 'precise'
-      ? seconds.trim() !== '' && !Number.isNaN(secondsValue)
+      ? stopwatchRunning || (seconds.trim() !== '' && !Number.isNaN(secondsValue))
       : bucket !== null;
 
   const canSave =
     reps.trim() !== '' &&
     !Number.isNaN(repsValue) &&
-    weight.trim() !== '' &&
-    !Number.isNaN(weightValue) &&
+    (noWeight ? weightOptional : !Number.isNaN(weightValue)) &&
     effort !== null &&
     timeValid;
 
@@ -163,10 +150,7 @@ export default function CalibrationForm() {
       return;
     }
 
-    // Whole-second rounding is fine per spec.md — no frame-level
-    // precision required for a calibration set's duration.
-    const elapsedSeconds = Math.round((Date.now() - stopwatchStartedAt) / 1000);
-    setSeconds(String(elapsedSeconds));
+    setSeconds(String(secondsSince(stopwatchStartedAt)));
     setStopwatchRunning(false);
     setStopwatchStartedAt(null);
   }
@@ -181,13 +165,13 @@ export default function CalibrationForm() {
     // approximate), so this narrowing can't throw in practice.
     const time: TimeTaken =
       timeMode === 'precise'
-        ? { kind: 'precise', seconds: secondsValue }
+        ? { kind: 'precise', seconds: stopwatchStartedAt === null ? secondsValue : secondsSince(stopwatchStartedAt) }
         : { kind: 'approximate', bucket: bucket! };
 
     await saveCalibration({
       exerciseId: exercise.id,
       repsCompleted: repsValue,
-      weightUsed: weightValue,
+      weightUsed: noWeight ? null : weightValue,
       time,
       effort,
       notes,
@@ -206,6 +190,7 @@ export default function CalibrationForm() {
   // toolbar sits beside the scroll view.
   return (
     <>
+    <Stack.Screen options={{ title: 'Calibrate' }} />
     <ScrollView
       testID="calibration-form"
       style={styles.container}
@@ -216,8 +201,8 @@ export default function CalibrationForm() {
     >
       {/*
        * INVARIANT — this header follows the same primary/secondary
-       * muscle highlighting convention as `ExerciseCard`'s list card
-       * (spec.md, "Muscle group display"). Nothing shares styling
+       * muscle highlighting convention as `ExerciseCard`'s list card.
+       * Nothing shares styling
        * between the two, so keep any color changes here in sync with
        * `src/components/ExerciseCard.tsx` by hand.
        */}
@@ -232,54 +217,7 @@ export default function CalibrationForm() {
         <Text style={styles.equipment}>{displayNames(exercise.equipment)}</Text>
       </View>
 
-      <View style={styles.field}>
-        <Text style={styles.label}>Reps completed</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="number-pad"
-          value={reps}
-          onChangeText={setReps}
-          placeholder="0"
-          placeholderTextColor={colors.textMuted}
-          returnKeyType="done"
-          accessibilityLabel="Reps completed"
-        />
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Weight used (lbs)</Text>
-        <TextInput
-          style={styles.input}
-          keyboardType="decimal-pad"
-          value={weight}
-          onChangeText={setWeight}
-          placeholder="0"
-          placeholderTextColor={colors.textMuted}
-          returnKeyType="done"
-          accessibilityLabel="Weight used (lbs)"
-        />
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Mental effort</Text>
-        <View style={styles.effortRow}>
-          {EFFORT_LEVELS.map((level) => {
-            const selected = effort === level.value;
-            return (
-              <Pressable
-                key={level.value}
-                onPress={() => setEffort(level.value)}
-                accessibilityRole="button"
-                accessibilityLabel={`Effort ${level.value}`}
-                accessibilityState={{ selected }}
-                style={[styles.effortButton, selected && styles.effortButtonSelected]}
-              >
-                <Text style={styles.effortText}>{level.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <Text style={styles.help}>{"Do one set until you can't finish another rep."}</Text>
 
       <View style={styles.field}>
         <Text style={styles.label}>Time taken</Text>
@@ -316,23 +254,21 @@ export default function CalibrationForm() {
                 style={styles.stopwatchButton}
               >
                 <Text style={styles.stopwatchButtonText}>
-                  {stopwatchRunning ? 'Stop' : 'Start'}
+                  {stopwatchRunning ? 'Stop' : 'Start stopwatch'}
                 </Text>
               </Pressable>
-              {stopwatchRunning && (
-                <Text style={styles.stopwatchElapsed}>{elapsedDisplay}s elapsed</Text>
-              )}
-            </View>
             <TextInput
-              style={styles.input}
+              style={[styles.input, styles.secondsInput]}
               keyboardType="decimal-pad"
-              value={seconds}
+              value={stopwatchRunning ? String(elapsedDisplay) : seconds}
               onChangeText={setSeconds}
-              placeholder="0"
+              editable={!stopwatchRunning}
+              placeholder="Seconds"
               placeholderTextColor={colors.textMuted}
               returnKeyType="done"
               accessibilityLabel="Time taken (seconds)"
             />
+            </View>
           </>
         ) : (
           <View style={styles.bucketRow}>
@@ -355,6 +291,56 @@ export default function CalibrationForm() {
             })}
           </View>
         )}
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.label}>Reps completed</Text>
+        <TextInput
+          style={styles.input}
+          keyboardType="number-pad"
+          value={reps}
+          onChangeText={setReps}
+          placeholder="0"
+          placeholderTextColor={colors.textMuted}
+          returnKeyType="done"
+          accessibilityLabel="Reps completed"
+        />
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.label}>{weightOptional ? 'Weight used (lbs, optional)' : 'Weight used (lbs)'}</Text>
+        <TextInput
+          style={styles.input}
+          keyboardType="decimal-pad"
+          value={weight}
+          onChangeText={setWeight}
+          placeholder={weightOptional ? 'None' : '0'}
+          placeholderTextColor={colors.textMuted}
+          returnKeyType="done"
+          accessibilityLabel="Weight used (lbs)"
+        />
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.label}>Enjoyment</Text>
+        <Text style={styles.help}>{"How happy you'd be doing this exercise every week"}</Text>
+        <View style={styles.effortRow}>
+          {ENJOYMENT.map((level) => {
+            const selected = effort === level.value;
+            return (
+              <Pressable
+                key={level.value}
+                onPress={() => setEffort(level.value)}
+                accessibilityRole="button"
+                accessibilityLabel={`Enjoyment: ${level.words}`}
+                accessibilityState={{ selected }}
+                style={[styles.effortButton, selected && styles.effortButtonSelected]}
+              >
+                <Text style={styles.effortText}>{level.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       <View style={styles.field}>
@@ -432,6 +418,10 @@ const styles = StyleSheet.create({
     color: colors.equipment,
     marginTop: 4,
   },
+  help: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
   field: {
     gap: 6,
   },
@@ -487,9 +477,8 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontWeight: '600',
   },
-  stopwatchElapsed: {
-    ...typography.label,
-    color: colors.textMuted,
+  secondsInput: {
+    flex: 1,
   },
   timeModeRow: {
     flexDirection: 'row',

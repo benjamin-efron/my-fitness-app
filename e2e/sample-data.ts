@@ -62,18 +62,18 @@ export const splitSampleData: Record<string, unknown> = {
   program: splitProgram,
 };
 
-function calibrated(exerciseId: string, repsCompleted: number, weightUsed: number): CalibrationResult {
+function calibrated(exerciseId: string, repsCompleted: number, weightUsed: number | null): CalibrationResult {
   return { ...calibration, exerciseId, repsCompleted, weightUsed, notes: '' };
 }
 
 /**
- * Every program exercise calibrated, which covers 7 of the 12 muscle groups:
+ * Every program exercise calibrated, which covers 9 of the 12 muscle groups:
  * calves, core and forearms have nothing, and biceps and quads are only
  * worked indirectly.
  */
 export const coverageSampleData: Record<string, unknown> = {
   ...sampleData,
-  'calibration:pull_up': calibrated('pull_up', 8, 0),
+  'calibration:pull_up': calibrated('pull_up', 8, null),
   'calibration:barbell_back_squat': calibrated('barbell_back_squat', 10, 185),
   'calibration:romanian_deadlift': calibrated('romanian_deadlift', 10, 135),
 };

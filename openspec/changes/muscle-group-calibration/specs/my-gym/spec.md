@@ -9,7 +9,7 @@
 
 ### Requirement: Adding to the program starts with what the gym can do
 
-With a gym saved, the list for adding to the program (see `program-builder`) SHALL leave out any exercise that needs something the gym doesn't have, unless the user chooses to see every exercise. With no gym saved, nothing is left out. Calibration uses the gym through its filters instead (see `exercise-filters`).
+With a gym saved, the list for adding to the program (see `program-builder`) SHALL leave out any exercise that needs something the gym doesn't have, unless the user chooses to see every exercise until they leave the list. With no gym saved, nothing is left out. Calibration uses the gym through its filters instead (see `exercise-filters`).
 
 #### Scenario: An exercise is left out if the gym lacks anything it needs
 

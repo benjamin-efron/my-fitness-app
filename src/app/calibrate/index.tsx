@@ -1,146 +1,185 @@
-import { useCallback, useMemo, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { router, Stack } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { ExerciseFilterControls } from '@/components/ExerciseFilterControls';
-import { ExerciseList } from '@/components/ExerciseList';
+import { ExerciseSections } from '@/components/ExerciseSections';
 import { colors, typography } from '@/constants/theme';
-import { isCalibrated } from '@/data/calibrationStorage';
-import { EMPTY_FILTERS, applyExerciseFilters, sortByMuscleCountDesc } from '@/data/exerciseFilters';
-import type { ExerciseFilters } from '@/data/exerciseFilters';
+import { calibrationEquipment } from '@/data/calibrationFilters';
+import { displayName } from '@/data/displayNames';
+import { sortByMuscleCountDesc } from '@/data/exerciseOrder';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
-import { availableEquipment } from '@/data/gym';
-import { getGym } from '@/data/gymStorage';
-import { CalibrationCoverage } from '@/muscleGroupTiers';
-import type { MuscleGroup } from '@/muscleGroupTiers';
+import { applyFilters, NO_FILTERS, searchByName } from '@/exerciseFilters';
+import { useCalibrations } from '@/hooks/useCalibrations';
+import { coverageRows } from '@/muscleGroupTiers';
+import type { CoverageRow } from '@/muscleGroupTiers';
+
+/** Such as "1 direct · 2 indirect", leaving out whichever is 0. */
+function counts({ direct, indirect }: CoverageRow, separator = ' · '): string {
+  return [direct > 0 && `${direct} direct`, indirect > 0 && `${indirect} indirect`].filter(Boolean).join(separator);
+}
 
 /**
- * `/calibrate` — the exercise list from spec.md's "1. Exercise list".
- * Owns "what to render": loading the exercise data, the default
- * sort, resolving calibration status, and narrowing/re-sorting the
- * list via the shared search and filters (`ExerciseFilterControls`,
- * also used by the program's exercise picker) plus this screen's own
- * hide-calibrated toggle. Above the controls, `CalibrationCoverage`
- * summarizes which muscle groups the calibrated exercises cover, and a
- * group picked in its sheet becomes the list's only muscle group filter.
- * Rendering itself ("how to render it") is `ExerciseList`, which only
- * ever sees the already-filtered/sorted list — it stays unaware that
- * filtering exists. The equipment filter is transient/derived only;
- * the equipment the user actually has is the saved gym (see
- * `openspec/specs/my-gym/spec.md`), which "My gym only" narrows to.
+ * `/calibrate`: the 12 muscle groups and how many calibrated exercises work
+ * each, with any that nothing works first. Each opens its exercises. Searching
+ * shows matches from every exercise instead.
  */
-export default function CalibrateList() {
+export default function CalibrationScreen() {
   const [exercises] = useState<Exercise[]>(() => sortByMuscleCountDesc(loadExercises()));
-  const [calibratedIds, setCalibratedIds] = useState<ReadonlySet<string>>(new Set());
-  const [hideCalibrated, setHideCalibrated] = useState(false);
-  const [filters, setFilters] = useState<ExerciseFilters>(EMPTY_FILTERS);
-  const [gymEquipment, setGymEquipment] = useState<ReadonlySet<string> | null | undefined>(undefined);
+  const [query, setQuery] = useState('');
+  const { calibrations, gymEquipment } = useCalibrations(exercises);
 
-  // `useFocusEffect` (not a plain `useEffect`) is required here: the
-  // root layout's Stack keeps this screen mounted (not unmounted)
-  // while `/calibrate/[id]` is pushed on top of it, so a plain
-  // mount-only effect would never re-run after `router.back()`
-  // returns here, leaving `calibratedIds` stuck showing whatever was
-  // calibrated *before* the user entered the calibration flow. Focus
-  // fires on every return to this screen regardless of `exercises`'s
-  // (stable) identity, so this re-queries AsyncStorage each time the
-  // list becomes visible again — including right after a save. The gym
-  // is read here too, so one saved on the My Gym screen takes effect on
-  // return, and set in the same update. Until the first read finishes,
-  // `gymEquipment` is `undefined` and the list is empty, so it never shows
-  // every exercise and then narrows; on later visits the last value stays.
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
+  // Only when Calibration is opened, not on coming back from a muscle group.
+  useEffect(() => {
+    calibrationEquipment.forget();
+  }, []);
 
-      async function loadCalibrationStatusAndGym() {
-        const [entries, gym] = await Promise.all([
-          Promise.all(exercises.map(async (exercise) => [exercise.id, await isCalibrated(exercise.id)] as const)),
-          getGym(),
-        ]);
-
-        if (!cancelled) {
-          setCalibratedIds(new Set(entries.filter(([, calibrated]) => calibrated).map(([id]) => id)));
-          setGymEquipment(gym ? availableEquipment(gym) : null);
-        }
-      }
-
-      loadCalibrationStatusAndGym();
-
-      return () => {
-        cancelled = true;
-      };
-    }, [exercises])
+  const rows = useMemo(
+    () => calibrations && coverageRows(exercises.filter((exercise) => calibrations.has(exercise.id))),
+    [calibrations, exercises]
   );
+  const uncovered = rows?.filter((row) => row.direct + row.indirect === 0) ?? [];
+  const covered = rows?.filter((row) => row.direct + row.indirect > 0) ?? [];
 
-  // Exactly the picked group, replacing any groups already selected, with
-  // direct matches first, since filling a gap means calibrating an exercise
-  // that works the group directly. The search is cleared, because leftover
-  // text could hide the group's exercises with no hint why. Equipment,
-  // hide-calibrated and "My gym only" stay as they were: they all still fit
-  // "what can I calibrate next".
-  function showGroup(muscleGroup: MuscleGroup) {
-    setFilters((current) => ({
-      ...current,
-      searchQuery: '',
-      muscleGroups: new Set<string>([muscleGroup]),
-      primaryTierFirst: true,
-    }));
+  function results() {
+    const found = searchByName(exercises, query);
+    const gymCan = gymEquipment ? applyFilters(found, { ...NO_FILTERS, equipment: gymEquipment }) : found;
+    return [
+      { exercises: gymCan },
+      {
+        title: "Needs equipment your gym doesn't have",
+        exercises: found.filter((exercise) => !gymCan.includes(exercise)),
+      },
+    ];
   }
 
-  // `exercises` is already in the default count-desc order, and every
-  // filter keeps the order it's given, so nothing here re-sorts except the
-  // single-target split inside `applyExerciseFilters`.
-  const visibleExercises = useMemo(
-    () =>
-      (gymEquipment === undefined ? ([] as Exercise[]) : applyExerciseFilters(exercises, filters, gymEquipment)).filter(
-        (exercise) => !(hideCalibrated && calibratedIds.has(exercise.id))
-      ),
-    [exercises, filters, gymEquipment, hideCalibrated, calibratedIds]
-  );
-
   return (
-    <View style={styles.container}>
-      <View style={styles.controls}>
-        <CalibrationCoverage calibratedIds={calibratedIds} exercises={exercises} onShowGroup={showGroup} />
-        <ExerciseFilterControls
-          exercises={exercises}
-          filters={filters}
-          onChange={setFilters}
-          hasGym={gymEquipment != null}
-        >
-          <View style={styles.toggleRow}>
-            <Text style={styles.toggleLabel}>Hide calibrated</Text>
-            <Switch accessibilityLabel="Hide calibrated" value={hideCalibrated} onValueChange={setHideCalibrated} />
-          </View>
-        </ExerciseFilterControls>
-      </View>
-      <ExerciseList
-        exercises={visibleExercises}
-        calibratedIds={calibratedIds}
-        onExercisePress={(exercise) => router.push(`/calibrate/${exercise.id}`)}
+    <View style={styles.screen}>
+      <Stack.Screen options={{ title: 'Calibration' }} />
+      <TextInput
+        style={styles.search}
+        placeholder="Search all exercises"
+        placeholderTextColor={colors.textMuted}
+        value={query}
+        onChangeText={setQuery}
+        returnKeyType="done"
+        clearButtonMode="while-editing"
+        accessibilityLabel="Search all exercises"
       />
+      {calibrations && query.trim() !== '' ? (
+        <ExerciseSections
+          sections={results()}
+          calibrations={calibrations}
+          empty={`No exercise has “${query.trim()}” in its name.`}
+          topWhenChanged={query}
+        />
+      ) : (
+        <ScrollView contentContainerStyle={styles.content} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+          {uncovered.length > 0 && (
+            <View style={styles.section} testID="uncovered-groups">
+              <Text style={styles.title}>{`Not covered yet (${uncovered.length})`}</Text>
+              <Text style={styles.help}>Pick one to find an exercise for it. Most exercises cover several.</Text>
+              <GroupRows rows={uncovered} />
+            </View>
+          )}
+          {covered.length > 0 && (
+            <View style={styles.section} testID="covered-groups">
+              <Text style={styles.title}>{uncovered.length > 0 ? 'Covered' : 'Muscle groups'}</Text>
+              <GroupRows rows={covered} />
+            </View>
+          )}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+function GroupRows({ rows }: { rows: CoverageRow[] }) {
+  return (
+    <View style={styles.card}>
+      {rows.map((row, index) => {
+        const name = displayName(row.muscleGroup);
+        return (
+          <Pressable
+            key={row.muscleGroup}
+            onPress={() => router.navigate({ pathname: '/calibrate/group/[group]', params: { group: row.muscleGroup } })}
+            accessibilityRole="button"
+            accessibilityLabel={[name, counts(row, ', ')].filter(Boolean).join(', ')}
+            testID={`calibration-group-${row.muscleGroup}`}
+            style={({ pressed }) => [styles.row, index > 0 && styles.divided, pressed && styles.pressed]}
+          >
+            <Text style={styles.name}>{name}</Text>
+            <Text style={styles.counts}>{counts(row)}</Text>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
     backgroundColor: colors.background,
   },
-  controls: {
+  search: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    margin: 16,
+    marginBottom: 0,
+    fontSize: 15,
+    color: colors.text,
+  },
+  content: {
     padding: 16,
-    gap: 12,
+    gap: 20,
   },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  section: {
+    gap: 8,
   },
-  toggleLabel: {
+  title: {
     ...typography.label,
     color: colors.text,
+    fontWeight: '600',
+  },
+  help: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  card: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  divided: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.filterChip.background,
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  name: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.text,
+    flex: 1,
+  },
+  counts: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  chevron: {
+    fontSize: 18,
+    color: colors.textMuted,
   },
 });

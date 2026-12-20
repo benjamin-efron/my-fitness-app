@@ -66,6 +66,15 @@ describe('WeeklyTargetForm', () => {
     expect(screen.getByTestId('weekly-sets')).toHaveTextContent('3');
   });
 
+  it('leaves the weight blank for an exercise calibrated without one', async () => {
+    mockGetCalibration.mockResolvedValue(calibration({ repsCompleted: 12, weightUsed: null }));
+
+    await renderForm({ exercise: exercise('calibrated-id') });
+
+    await waitFor(() => expect(screen.getByLabelText('Reps').props.value).toBe('9'));
+    expect(screen.getByLabelText('Weight (lbs)').props.value).toBe('');
+  });
+
   it('leaves reps and weight blank for an exercise that is not calibrated', async () => {
     await renderForm();
 

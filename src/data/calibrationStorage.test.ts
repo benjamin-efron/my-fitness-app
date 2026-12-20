@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { saveCalibration, getCalibration, getCalibrations, isCalibrated } from './calibrationStorage';
+import { saveCalibration, getCalibration, getCalibrations } from './calibrationStorage';
 import type { CalibrationResult } from './calibrationStorage';
 
 // jest.mock calls are hoisted above imports by the babel-jest transform,
@@ -88,6 +88,20 @@ describe('saveCalibration / getCalibration', () => {
   });
 });
 
+describe('no weight', () => {
+  it('is kept as none', async () => {
+    await saveCalibration({ ...precise, weightUsed: null });
+
+    expect((await getCalibration(precise.exerciseId))?.weightUsed).toBeNull();
+  });
+
+  it('is what an older calibration saved as 0 means', async () => {
+    await AsyncStorage.setItem(`calibration:${precise.exerciseId}`, JSON.stringify({ ...precise, weightUsed: 0 }));
+
+    expect(await getCalibration(precise.exerciseId)).toMatchObject({ weightUsed: null, repsCompleted: precise.repsCompleted });
+  });
+});
+
 describe('damaged calibrations', () => {
   const key = `calibration:${precise.exerciseId}`;
 
@@ -98,7 +112,7 @@ describe('damaged calibrations', () => {
     ['an array', '[]'],
     ['an object missing fields', '{}'],
     ['reps that are not a number', JSON.stringify({ ...precise, repsCompleted: '8' })],
-    ['weight that is not a number', JSON.stringify({ ...precise, weightUsed: null })],
+    ['weight that is not a number', JSON.stringify({ ...precise, weightUsed: '135' })],
     ['effort outside 1 to 5', JSON.stringify({ ...precise, effort: 7 })],
     ['notes that are not text', JSON.stringify({ ...precise, notes: 3 })],
     ['no time', JSON.stringify({ ...precise, time: undefined })],
@@ -109,7 +123,6 @@ describe('damaged calibrations', () => {
     await AsyncStorage.setItem(key, raw);
 
     expect(await getCalibration(precise.exerciseId)).toBeNull();
-    expect(await isCalibrated(precise.exerciseId)).toBe(false);
   });
 
   it('reads as not calibrated when storage itself fails', async () => {
@@ -138,18 +151,6 @@ describe('damaged calibrations', () => {
     await saveCalibration(precise);
 
     expect(await getCalibration(precise.exerciseId)).toMatchObject({ repsCompleted: 8, weightUsed: 135 });
-  });
-});
-
-describe('isCalibrated', () => {
-  it('returns false for an exercise with no stored result', async () => {
-    expect(await isCalibrated('never-calibrated-exercise')).toBe(false);
-  });
-
-  it('returns true after a calibration result has been saved', async () => {
-    await saveCalibration(precise);
-
-    expect(await isCalibrated(precise.exerciseId)).toBe(true);
   });
 });
 

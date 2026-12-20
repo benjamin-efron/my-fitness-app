@@ -1,29 +1,32 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
+import { calibrationLine } from '@/data/calibration';
+import type { CalibrationResult } from '@/data/calibrationStorage';
 import { displayNames } from '@/data/displayNames';
 import type { Exercise } from '@/data/exercises';
 
 type Props = {
   exercise: Exercise;
-  calibrated: boolean;
+  /** The exercise's calibration, if it has one, shown as its last result. */
+  calibration?: CalibrationResult;
   /** Shows an "In program" badge; set by the program's picker for exercises already in it. */
   inProgram?: boolean;
   onPress: () => void;
 };
 
 /**
- * A single exercise row for the `/calibrate` list (spec.md, "1.
- * Exercise list"). Muscle lists follow the shared "Muscle group
- * display" convention: primary muscles get the more vibrant
- * treatment, secondary muscles the muted one.
+ * One exercise to choose, in Calibration and the program's exercise picker.
+ * Primary muscles get the more vibrant treatment, secondary muscles the
+ * muted one.
  *
  * INVARIANT — this same convention also applies to the calibration
- * flow's header (spec.md, "2. Calibration flow"). Nothing shares the
+ * form's header. Nothing shares the
  * styling between the two, so keep any color changes here in sync
  * with that screen by hand.
  */
-export function ExerciseCard({ exercise, calibrated, inProgram = false, onPress }: Props) {
+export function ExerciseCard({ exercise, calibration, inProgram = false, onPress }: Props) {
+  const result = calibration && calibrationLine(calibration);
   return (
     <Pressable
       onPress={onPress}
@@ -38,11 +41,6 @@ export function ExerciseCard({ exercise, calibrated, inProgram = false, onPress 
               <Text style={[styles.badgeText, styles.inProgramBadgeText]}>In program</Text>
             </View>
           )}
-          {calibrated && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>Calibrated</Text>
-            </View>
-          )}
         </View>
       </View>
 
@@ -54,6 +52,13 @@ export function ExerciseCard({ exercise, calibrated, inProgram = false, onPress 
       )}
 
       <Text style={styles.equipment}>{displayNames(exercise.equipment)}</Text>
+      {result && (
+        <View style={[styles.badge, styles.result]}>
+          <Text style={styles.badgeText} accessibilityLabel={`Last result: ${result.words}`}>
+            {result.text}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -89,6 +94,10 @@ const styles = StyleSheet.create({
   badgeText: {
     ...typography.badge,
     color: colors.calibratedBadge.text,
+  },
+  result: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
   },
   inProgramBadge: {
     backgroundColor: colors.filterChip.background,

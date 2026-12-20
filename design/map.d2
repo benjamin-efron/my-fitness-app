@@ -37,12 +37,15 @@ program: "Program\nPlan the week's sets. See program.d2" # src/app/program/
 
 setup: Setup {
   gym: "My Gym\nSay what equipment I have" # src/app/gym/index.tsx
-  calibrate: "Calibration\nFind an exercise to calibrate" # src/app/calibrate/index.tsx
+  calibrate: "Calibration\nSee which muscle groups have calibrated exercises" # src/app/calibrate/index.tsx
+  group: "A muscle group\nFind an exercise for it to calibrate" # src/app/calibrate/group/[group].tsx
+  filters: "Filters\nNarrow the exercises" {class: sheet} # src/exerciseFilters/FilterSheet.tsx
   form: "Calibrate an exercise\nRecord one set taken to failure" # src/app/calibrate/[id].tsx
-  coverage: "Muscle group coverage\nSee which groups have calibrated exercises" {class: sheet}
 
-  calibrate -> form: An exercise
-  calibrate -> coverage: Coverage
+  calibrate -> group: A muscle group
+  calibrate -> form: An exercise, when searching
+  group -> form: An exercise
+  group -> filters: Filters
 }
 
 debug: "Debug tools\nClear saved data" # src/app/debug/index.tsx

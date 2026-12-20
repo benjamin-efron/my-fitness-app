@@ -4,7 +4,8 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { ExerciseFilterControls } from '@/components/ExerciseFilterControls';
 import { ExerciseList } from '@/components/ExerciseList';
 import { colors, typography } from '@/constants/theme';
-import { isCalibrated } from '@/data/calibrationStorage';
+import { getCalibrations } from '@/data/calibrationStorage';
+import type { CalibrationResult } from '@/data/calibrationStorage';
 import { EMPTY_FILTERS, applyExerciseFilters } from '@/data/exerciseFilters';
 import type { ExerciseFilters } from '@/data/exerciseFilters';
 import { loadExercises } from '@/data/exercises';
@@ -22,15 +23,15 @@ type Props = {
 };
 
 /**
- * The list to pick a program exercise from: the same cards, search and
- * filters (`ExerciseFilterControls`) as `/calibrate`, in database order,
+ * The list to pick a program exercise from: the same cards as Calibration, with its own search and
+ * filters (`ExerciseFilterControls`), in database order,
  * plus its own "Calibrated only" toggle, off to begin with. With a gym
  * saved, "My gym only" narrows it to what the gym can do, starting on.
  * Every listed exercise can be picked, whatever the toggles say.
  */
 export function ExercisePicker({ inProgramIds, muscleGroup, onSelect }: Props) {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
-  const [calibratedIds, setCalibratedIds] = useState<ReadonlySet<string>>(new Set());
+  const [calibrations, setCalibrations] = useState<ReadonlyMap<string, CalibrationResult>>(new Map());
   const [calibratedOnly, setCalibratedOnly] = useState(false);
   const [filters, setFilters] = useState<ExerciseFilters>(() =>
     muscleGroup ? { ...EMPTY_FILTERS, muscleGroups: new Set([muscleGroup]) } : EMPTY_FILTERS
@@ -43,19 +44,19 @@ export function ExercisePicker({ inProgramIds, muscleGroup, onSelect }: Props) {
     // The gym is read with calibration status and both are set together.
     // Until then `gymEquipment` is `undefined` and the list is empty, so it
     // never shows every exercise for a moment and then narrows.
-    async function loadCalibrationStatusAndGym() {
-      const [entries, gym] = await Promise.all([
-        Promise.all(exercises.map(async (exercise) => [exercise.id, await isCalibrated(exercise.id)] as const)),
+    async function loadCalibrationsAndGym() {
+      const [found, gym] = await Promise.all([
+        getCalibrations(exercises.map((exercise) => exercise.id)),
         getGym(),
       ]);
 
       if (!cancelled) {
-        setCalibratedIds(new Set(entries.filter(([, calibrated]) => calibrated).map(([id]) => id)));
+        setCalibrations(found);
         setGymEquipment(gym ? availableEquipment(gym) : null);
       }
     }
 
-    loadCalibrationStatusAndGym();
+    loadCalibrationsAndGym();
 
     return () => {
       cancelled = true;
@@ -65,9 +66,9 @@ export function ExercisePicker({ inProgramIds, muscleGroup, onSelect }: Props) {
   const visibleExercises = useMemo(
     () =>
       (gymEquipment === undefined ? ([] as Exercise[]) : applyExerciseFilters(exercises, filters, gymEquipment)).filter(
-        (exercise) => !calibratedOnly || calibratedIds.has(exercise.id)
+        (exercise) => !calibratedOnly || calibrations.has(exercise.id)
       ),
-    [exercises, filters, gymEquipment, calibratedOnly, calibratedIds]
+    [exercises, filters, gymEquipment, calibratedOnly, calibrations]
   );
 
   return (
@@ -85,7 +86,7 @@ export function ExercisePicker({ inProgramIds, muscleGroup, onSelect }: Props) {
       </ExerciseFilterControls>
       <ExerciseList
         exercises={visibleExercises}
-        calibratedIds={calibratedIds}
+        calibrations={calibrations}
         inProgramIds={inProgramIds}
         onExercisePress={onSelect}
       />

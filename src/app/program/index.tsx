@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ProgramDays } from '@/components/ProgramDays';
 import { ProgramExercises } from '@/components/ProgramExercises';
 import { ProgramGroups } from '@/components/ProgramGroups';
+import { Tabs } from '@/components/Tabs';
 import { UndoBar } from '@/components/UndoBar';
-import { colors, typography } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 import { loadExercises } from '@/data/exercises';
 import { useProgram } from '@/hooks/useProgram';
 
@@ -34,22 +35,7 @@ export default function ProgramScreen() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: 'Program' }} />
-      <View style={styles.tabs}>
-        {TABS.map(({ key, title }) => {
-          const selected = key === tab;
-          return (
-            <Pressable
-              key={key}
-              onPress={() => setTab(key)}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              style={[styles.tab, selected && styles.tabSelected]}
-            >
-              <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{title}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Tabs tabs={TABS} selected={tab} onSelect={setTab} />
       <View style={styles.body}>
         {program && tab === 'groups' && <ProgramGroups program={program} exercises={exercises} />}
         {program && tab === 'exercises' && <ProgramExercises program={program} exercises={exercises} />}
@@ -72,31 +58,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
-  },
-  tabs: {
-    flexDirection: 'row',
-    margin: 16,
-    marginBottom: 0,
-    padding: 3,
-    borderRadius: 10,
-    backgroundColor: colors.filterChip.background,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 9,
-    borderRadius: 8,
-  },
-  tabSelected: {
-    backgroundColor: colors.cardBackground,
-  },
-  tabText: {
-    ...typography.label,
-    color: colors.textMuted,
-    fontWeight: '600',
-  },
-  tabTextSelected: {
-    color: colors.text,
   },
   body: {
     flex: 1,
