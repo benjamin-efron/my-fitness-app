@@ -24,16 +24,19 @@ This goes for requirements and scenarios. Someone who reads only the titles shou
 
 A title doesn't need every detail. The body has those.
 
-## 2. Say what the app does, not how the screen works
+## 2. Say what the app does, not how the screen looks or works
 
-Describe behavior: what the user can do, what they can find out, what's kept, and how a number is worked out. Leave out taps, buttons, gestures, layout, colors and which screen leads to which. Those live in the code and the maps, and change without the promise changing.
+Describe behavior: what the user can do, what they can find out, what's kept, and how a number is worked out. Leave out taps, buttons, gestures, layout and which screen leads to which. Those live in the code and the maps, and change without the promise changing.
 
-**Test:** if the screens were redesigned with different controls in different places, would this still be true? If not, say what the user gets from it instead, or cut it.
+Leave out how information looks too: colors, shapes, patterns, and how a chart or bar is drawn. Say what the user can tell from it. That holds even when the look carries meaning.
+
+**Test:** if the screens were redesigned, with different controls in different places and everything drawn another way, would this still be true? If not, say what the user gets from it instead, or cut it.
 
 | Fails | Passes |
 |---|---|
 | One tap on a muscle group narrows the list to it | The list can be narrowed to one muscle group |
 | Small changes take one tap | Small changes don't need typing |
+| Finished sets turn green with a check mark | Finished sets can be told apart from the ones still to do |
 | A red button at the bottom discards the workout, after a popup | Discarding a workout asks first |
 
 Rules the user can't see on a screen do belong, such as "a week runs from Monday to Sunday".
