@@ -1,12 +1,13 @@
 export const meta = {
   name: 'build',
-  description: 'Plan a roadmap item, review its spec until it passes, add the tests it missed, then build it. Leaves the work uncommitted.',
+  description: 'Plan a roadmap item, review its spec until it passes, add the tests it missed, build it, then write the tests the build missed. Leaves the work uncommitted.',
   whenToUse: 'To build something without the user. Pass the name of a roadmap item, or describe the change. Start on a fresh branch.',
   phases: [
     { title: 'Plan', detail: 'One agent explores the app and writes an OpenSpec change' },
     { title: 'Review', detail: 'review-spec checks the spec and another agent fixes it, for up to three reviews' },
     { title: 'Tests', detail: 'plan-tests adds the test cases the plan missed, if any' },
     { title: 'Build', detail: 'One agent builds the change, updates the maps and runs make check' },
+    { title: 'Test', detail: 'write-tests adds the tests the build missed, and fixes the app once if they find bugs' },
   ],
 }
 
@@ -130,7 +131,18 @@ ${list(notes)}`,
   { agentType: 'builder', label: 'build', schema: BUILD }
 )
 
-let result = 'BUILT'
-if (!build || !build.checkPassed || build.unfinished.length) result = 'UNFINISHED'
-if (build?.needsUser) result = 'NEEDS USER'
-return { result, change, plan, notes, reviews, tests, build }
+if (build?.needsUser) return { result: 'NEEDS USER', reason: build.needsUser, change, plan, notes, reviews, tests, build }
+if (!build || !build.checkPassed || build.unfinished.length) {
+  return { result: 'UNFINISHED', reason: 'The build is not finished, so its tests were not reviewed.', change, plan, notes, reviews, tests, build }
+}
+
+// Test. Only finished work gets a second look at its tests.
+
+phase('Test')
+notes.push(...build.guesses.map(guess => `Guessed while building: ${guess}`))
+const testPass = await workflow('write-tests', { change, notes })
+log(`Test: ${testPass.result}, ${testPass.added?.length ?? 0} added`)
+
+const tested = ['ADDED', 'NOTHING TO ADD', 'FIXED'].includes(testPass.result)
+const reason = tested ? '' : `Writing the missing tests did not finish cleanly: ${testPass.reason}`
+return { result: tested ? 'BUILT' : 'UNFINISHED', reason, change, plan, notes, reviews, tests, build, testPass }
