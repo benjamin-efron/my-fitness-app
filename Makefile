@@ -1,4 +1,4 @@
-.PHONY: start test check screenshots prototype check-map build-map render-map update
+.PHONY: start test coverage check screenshots prototype check-map build-map render-map update
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
@@ -6,6 +6,11 @@ start: node_modules/.package-lock.json
 
 test: node_modules/.package-lock.json
 	npx jest
+
+# Show the lines changed since main that no test runs. It's information, not a check.
+# For other code, run scripts/coverage.py directly.
+coverage: node_modules/.package-lock.json
+	python3 scripts/coverage.py changed
 
 # Check that everything still works. GitHub runs this on every pull request.
 check: node_modules/.package-lock.json
