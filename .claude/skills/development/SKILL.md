@@ -41,6 +41,7 @@ Being asked to build something covers everything through merging, unless the use
 
 - Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Work that doesn't change behavior doesn't need one. Run it as `npx openspec`.
 - After writing or tidying a spec, run the `review-spec` workflow until it passes. Fix everything blocking, and use your judgment on its suggestions.
+- Once the spec passes, run the `plan-tests` workflow. A fresh agent adds the test cases the task list missed, if any.
 - Squash-merge into `main` yourself once the checks below are done. Unfinished features on `main` are fine for now.
 - Every change to the app starts from the maps in `design/`. Follow the `maps` skill.
 - If something needs the user's approval, as `CLAUDE.md` lists, open a draft PR that says in plain language what could go wrong, and wait.
@@ -50,7 +51,7 @@ Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and d
 
 ### Building without the user
 
-The `build` workflow takes one roadmap item from idea to working code. Separate agents plan it, fix its spec until `review-spec` passes, and build it. Everything around that is yours:
+The `build` workflow takes one roadmap item from idea to working code. Separate agents plan it, fix its spec until `review-spec` passes, add the tests the plan missed, and build it. Everything around that is yours:
 
 1. Pick the item, and start a fresh branch. The agents leave their work uncommitted in your checkout.
 2. Run `build`, with the item's name.
