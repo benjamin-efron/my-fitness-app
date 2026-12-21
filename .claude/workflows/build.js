@@ -1,10 +1,11 @@
 export const meta = {
   name: 'build',
-  description: 'Plan a roadmap item, review its spec until it passes, then build it. Leaves the work uncommitted.',
+  description: 'Plan a roadmap item, review its spec until it passes, add the tests it missed, then build it. Leaves the work uncommitted.',
   whenToUse: 'To build something without the user. Pass the name of a roadmap item, or describe the change. Start on a fresh branch.',
   phases: [
     { title: 'Plan', detail: 'One agent explores the app and writes an OpenSpec change' },
     { title: 'Review', detail: 'review-spec checks the spec and another agent fixes it, for up to three reviews' },
+    { title: 'Tests', detail: 'plan-tests adds the test cases the plan missed, if any' },
     { title: 'Build', detail: 'One agent builds the change, updates the maps and runs make check' },
   ],
 }
@@ -110,6 +111,14 @@ ${list(notes)}`,
   notes.push(...fix.notes, ...fix.notFixed.map(problem => `Left as it was after review ${reviews.length}: ${problem}`))
 }
 
+// Tests. Extra test cases are a bonus, so the build goes on without them.
+
+phase('Tests')
+const tests = await workflow('plan-tests', change)
+log(`Tests: ${tests.result}, ${tests.added.length} added`)
+notes.push(...tests.notes)
+if (tests.result === 'NOT DONE') notes.push(`Adding test cases to tasks.md did not finish: ${tests.reason} Check that tasks.md is valid.`)
+
 // Build
 
 phase('Build')
@@ -124,4 +133,4 @@ ${list(notes)}`,
 let result = 'BUILT'
 if (!build || !build.checkPassed || build.unfinished.length) result = 'UNFINISHED'
 if (build?.needsUser) result = 'NEEDS USER'
-return { result, change, plan, notes, reviews, build }
+return { result, change, plan, notes, reviews, tests, build }

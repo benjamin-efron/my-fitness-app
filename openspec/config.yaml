@@ -19,6 +19,10 @@ rules:
       starting point, and that whoever builds the change should look further.
   tasks:
     - >-
+      Where it's practical, a task starts with the tests to write and see fail, then the code
+      that makes them pass. Name each case, not just the area. Where test-first doesn't fit,
+      put the tests in their own task after the code.
+    - >-
       Always include one task, after the code is written, to compare the app with the maps in
       design/. It ends in one of two ways: the maps are updated, or they're confirmed to still
       match. Don't decide which while planning. Follow .claude/skills/maps/SKILL.md.
