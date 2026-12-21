@@ -99,10 +99,6 @@ A search bar on Calibration's muscle group page. Calibration's first screen can 
 
 The user wants to be there for these. Don't start one unless they ask.
 
-### Tidy each area
-
-Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools, History, muscle group tiers and Calibration are done, and This week was removed. Home is last.
-
 ### Adjust the week as it goes
 
 Support adjusting the program partway through a week, to vary how much work there is to do. Flexibility is an important part of how the program is meant to work, so this is a core feature, but it isn't needed yet and a lot comes before it.
@@ -122,10 +118,3 @@ Everything lives only on the phone, so deleting the app could erase it. Backup a
 ## Ready for review
 
 Built, and waiting for the user to go through it with an agent.
-
-### What's next on the home screen
-
-Have the home screen show what's next, such as "Day 2 is next", instead of only a list of links.
-
-**Log:**
-- Built: a card at the top of home says which day is next (the first of this week's days not done yet), or that one is in progress, or that the week's days are done, and opens the workout tracker (#35)
