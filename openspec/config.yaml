@@ -27,4 +27,15 @@ rules:
       design/. It ends in one of two ways: the maps are updated, or they're confirmed to still
       match. Don't decide which while planning. Follow .claude/skills/maps/SKILL.md.
 
+operations:
+  apply:
+    guidance:
+      - >-
+        The tests in the tasks cover the main behaviour, but they aren't the whole list. Add
+        tests for cases that only became clear once the code was written, and for corner cases
+        that matter. Don't dwell on it, or test what's trivial.
+      - >-
+        When every task is done, run `make coverage`, and test what matters among the changed
+        lines it lists. Not every line needs a test.
+
 skillsScope: project
