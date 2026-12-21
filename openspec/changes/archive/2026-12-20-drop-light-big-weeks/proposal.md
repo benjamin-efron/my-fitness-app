@@ -24,9 +24,9 @@ None.
 - `home-screen`: "When a day is done" loses its light-week exception and scenario, and becomes "A day is done once a workout of it is finished this week".
 - `workout-tracker`: "Any day with exercises can be started" loses its light or big week scenario, and becomes "Any of the program's days with exercises can be started".
 - `debug-tools`: "Each kind of data shows what's saved" loses the week and its scenario, and becomes "What's saved can be seen for each kind of data".
-- `muscle-group-tiers`: its purpose no longer mentions light and big weeks. Purposes aren't part of a delta, so it's edited in the spec directly.
+- `muscle-group-tiers`: its purpose no longer mentions light and big weeks or the bar, edited in the spec directly since purposes aren't part of a delta. Two requirements that described how the bars are drawn become "How far each group is through the tiers can be seen and compared" and "An exercise's share of a group's progress can be told apart", saying what the user can tell instead. The second leaves the tier preview to `program-builder`, which already promises it.
 
-OpenSpec won't drop a scenario from a modified requirement, so each of the three is removed and added again under the new title.
+OpenSpec won't drop a scenario from a modified requirement, so each of these is removed and added again under a new title.
 
 ## Impact
 

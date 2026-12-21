@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Answers "am I under- or over-building a muscle group?" for a week of training. Each muscle group reaches a tier from 1 to 5 based on its sets that week, shown as a bar and named for what it gives the user. Tiers are feedback: they don't recommend exercises or set a goal.
+Answers "am I under- or over-building a muscle group?" for a week of training. Each muscle group reaches a tier from 1 to 5 based on its sets that week, and each tier is named for what it gives the user. Tiers are feedback: they don't recommend exercises or set a goal.
 
 The program (`program-builder`) uses these tiers.
 
@@ -74,19 +74,19 @@ A group SHALL be at the highest tier whose effective sets it has reached. Effect
 - **WHEN** chest has 7 direct sets, and triceps have 1 direct and 6 indirect
 - **THEN** chest is at tier 3, and triceps are at tier 2, with 5.5 of the 6 effective sets tier 3 takes
 
-### Requirement: A longer bar always means a higher tier or more progress
+### Requirement: How far each group is through the tiers can be seen and compared
 
-A group's bar SHALL have five steps, one for each tier. The steps for tiers it has reached are full, and the next one fills as its effective sets go from this tier's number to the next tier's. The bar's color shows its tier, with gray for no tier yet.
+Each group SHALL show how far it is through the five tiers, so groups can be compared at a glance. Tiers it has reached count in full, and the next one counts in proportion to its effective sets between this tier's number and the next's. A group with no tier yet still shows its progress toward tier 1.
 
-#### Scenario: Muscle groups can be compared by their bars alone
+#### Scenario: Groups further along show as further along
 
 - **WHEN** chest has 8 direct sets and hamstrings have 3
-- **THEN** chest has four full steps, and hamstrings have one full and the second half full
+- **THEN** chest shows 4 of 5 tiers reached, and hamstrings show tier 1 and half of the way to tier 2
 
 #### Scenario: Progress shows before the first tier
 
 - **WHEN** a group has 1 direct set
-- **THEN** the first step of its bar is half full, in gray
+- **THEN** it shows as halfway to tier 1, with no tier yet
 
 ### Requirement: Exact numbers say what they count toward
 
@@ -97,16 +97,16 @@ The user SHALL be able to see a group's effective sets, out of the number the ne
 - **WHEN** quads have 5 indirect sets, which is tier 2
 - **THEN** they show 3.75 of 6 effective sets toward Baseline, from 5 indirect sets
 
-### Requirement: An exercise's share of the week stands out
+### Requirement: An exercise's share of a group's progress can be told apart
 
-While the user sets an exercise's weekly sets, the bar of each group it works SHALL show what those sets add as stripes, after a solid part for the rest of the program. The whole bar is in the color of the tier the group would be at. Where indirect sets count for less toward the next tier, an added set may not show until there are more.
+While the user sets an exercise's weekly sets, each group it works SHALL show how much of its progress comes from those sets, apart from the rest of the program. The tier it would reach is in `program-builder`. Where indirect sets count for less toward the next tier, an added set may not show until there are more.
 
-#### Scenario: Stripes cover every tier the exercise adds
+#### Scenario: The exercise's share covers every tier it adds
 
 - **WHEN** chest gets 2 direct sets from Dip, and the user sets Bench Press to 6, all direct
-- **THEN** the first step of chest's bar is solid and the next three are striped, in the tier 4 color
+- **THEN** chest shows tier 1 as coming from the rest of the program, and tiers 2 to 4 from Bench Press
 
 #### Scenario: Sets that don't reach a tier still show
 
 - **WHEN** nothing works calves yet, and the user sets 1 weekly set of Calf Raise
-- **THEN** half of the first step of calves' bar is striped, in gray
+- **THEN** calves show as halfway to tier 1, all of it from Calf Raise, with no tier yet

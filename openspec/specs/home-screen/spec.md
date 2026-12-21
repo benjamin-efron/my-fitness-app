@@ -35,11 +35,11 @@ The home screen SHALL show what's next above its links: the unfinished workout o
 - **WHEN** there is no program, none of its exercises are in the exercise database, or it isn't split into days
 - **THEN** home says what's missing and leads to where it can be fixed
 
-### Requirement: When a day is done
+### Requirement: A day is done once a workout of it is finished this week
 
-A day SHALL be done once a workout with its day number that started this week is finished, with weeks as `history` counts them. A light week's days are new, so only workouts started after it was saved count. A big week keeps the usual days, so every workout this week counts.
+A day SHALL be done once a workout with its day number that started this week is finished, with weeks as `history` counts them.
 
-#### Scenario: A light week after a workout
+#### Scenario: A workout from last week doesn't count
 
-- **WHEN** Day 1 was done on Monday, and a light week is saved on Tuesday
-- **THEN** the light week's Day 1 is next
+- **WHEN** Day 1 was finished last Sunday, and nothing has been finished since
+- **THEN** home says Day 1 is next
