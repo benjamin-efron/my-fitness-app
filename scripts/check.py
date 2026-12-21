@@ -15,7 +15,7 @@ CHECKS = {
     "Lint": "npm run lint",
     "Tests": "npm test -- --silent",
     "Specs": "npx openspec validate --all --strict",
-    "Maps": "python3 scripts/maps.py check",
+    "Maps": "make check-map",
     "iOS build": "npx expo export --platform ios --output-dir dist",
 }
 

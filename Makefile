@@ -1,4 +1,4 @@
-.PHONY: start test check screenshots prototype d2-check d2-render update
+.PHONY: start test check screenshots prototype check-map build-map render-map update
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
@@ -26,13 +26,19 @@ ideas := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 $(eval $(ideas):;@:)
 endif
 
-# Check that the maps of the app in design/ compile. `make check` does this too.
-d2-check: node_modules/.package-lock.json
+# Check that the maps in design/ compile. `make check` runs this, and it needs no browser.
+check-map: node_modules/.package-lock.json
 	python3 scripts/maps.py check
 
-# Draw the maps, next to their D2 files. GitHub posts changed ones on pull requests.
-d2-render: node_modules/.package-lock.json
-	python3 scripts/maps.py render
+# Check that the maps in design/ compile, and draw each one next to its D2 file.
+# GitHub posts changed ones on pull requests.
+build-map: node_modules/.package-lock.json
+	python3 scripts/maps.py build
+
+# Draw one map and open it in the browser, such as `make render-map MAP=program`.
+# Without MAP, it's the app map.
+render-map: node_modules/.package-lock.json
+	python3 scripts/maps.py render $(MAP)
 
 # Move to the newest Expo and OpenSpec, then check that everything still works.
 update:

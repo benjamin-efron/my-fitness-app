@@ -1,0 +1,127 @@
+export const meta = {
+  name: 'build',
+  description: 'Plan a roadmap item, review its spec until it passes, then build it. Leaves the work uncommitted.',
+  whenToUse: 'To build something without the user. Pass the name of a roadmap item, or describe the change. Start on a fresh branch.',
+  phases: [
+    { title: 'Plan', detail: 'One agent explores the app and writes an OpenSpec change' },
+    { title: 'Review', detail: 'review-spec checks the spec and another agent fixes it, for up to three reviews' },
+    { title: 'Build', detail: 'One agent builds the change, updates the maps and runs make check' },
+  ],
+}
+
+const MAX_REVIEWS = 3
+
+const strings = description => ({ type: 'array', items: { type: 'string' }, description })
+
+const NEEDS_USER = {
+  type: 'string',
+  description: 'What you need from the user, and why you had to stop. Empty if you did not have to stop.',
+}
+
+const NOTES = strings(
+  'What the next agents should know and the files of the change do not say: surprises, and anything you are unsure about. Empty if there is nothing.'
+)
+
+const BUGS = strings('Bugs you noticed in the app that are not part of this change. Say which you confirmed. Empty if none.')
+
+const PLAN = {
+  type: 'object',
+  properties: {
+    change: { type: 'string', description: 'The name of the OpenSpec change, which is its folder in openspec/changes/. Empty if you did not write one.' },
+    summary: { type: 'string', description: 'What will be different for the user, in a sentence or two' },
+    leftOut: strings('Parts of the request this change does not cover, and why. Empty if it covers everything.'),
+    notes: NOTES,
+    bugs: BUGS,
+    needsUser: NEEDS_USER,
+  },
+  required: ['change', 'summary', 'leftOut', 'notes', 'bugs', 'needsUser'],
+}
+
+const FIX = {
+  type: 'object',
+  properties: {
+    notFixed: strings('Each blocking problem you did not fix, and why. Empty if you fixed them all.'),
+    notes: NOTES,
+  },
+  required: ['notFixed', 'notes'],
+}
+
+const BUILD = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string', description: 'What now works, and how to try it' },
+    checkPassed: { type: 'boolean', description: 'Whether make check passed on the final code. False if you did not run it.' },
+    unfinished: strings('Anything in the spec or tasks that is not done, and why. Empty if everything is done.'),
+    maps: { type: 'string', description: 'What you changed in the maps, or that you compared them and they still match' },
+    guesses: strings('Anything you had to guess because the plan did not say. Empty if none.'),
+    bugs: BUGS,
+    needsUser: NEEDS_USER,
+  },
+  required: ['summary', 'checkPassed', 'unfinished', 'maps', 'guesses', 'bugs', 'needsUser'],
+}
+
+const list = items => items.map(item => `- ${typeof item === 'string' ? item : JSON.stringify(item)}`).join('\n') || '- None'
+
+if (!args) return { result: 'NOT STARTED', reason: 'Pass the name of a roadmap item, or describe the change.' }
+const task = typeof args === 'string' ? args : JSON.stringify(args)
+
+// Plan
+
+phase('Plan')
+const plan = await agent(`Plan this change to the app. If it names a roadmap item, the item in openspec/roadmap.md is the full request.\n\n${task}`, {
+  agentType: 'spec-writer',
+  label: 'plan',
+  schema: PLAN,
+})
+if (!plan) return { result: 'NOT PLANNED', reason: 'The planning agent failed or was stopped.' }
+if (plan.needsUser) return { result: 'NEEDS USER', reason: plan.needsUser, plan }
+if (!plan.change) return { result: 'NOT PLANNED', reason: 'The planning agent did not write a change.', plan }
+
+// Review. Only a review that passed gets past this loop.
+
+const { change } = plan
+const notes = [...plan.notes]
+const reviews = []
+
+while (true) {
+  phase('Review')
+  const review = await workflow('review-spec', change)
+  reviews.push(review)
+  log(`Review ${reviews.length} of ${MAX_REVIEWS}: ${review.result}, ${review.blocking.length} blocking`)
+
+  if (review.result === 'PASSED') break
+  if (review.result !== 'BLOCKED') return { result: 'SPEC NOT REVIEWED', reason: 'The review did not cover every spec file.', plan, notes, reviews }
+  if (reviews.length === MAX_REVIEWS) return { result: 'SPEC BLOCKED', reason: `Blocking problems remain after ${MAX_REVIEWS} reviews.`, plan, notes, reviews }
+
+  const fix = await agent(
+    `Fix the spec of the OpenSpec change ${change}.
+
+Blocking problems:
+${list(review.blocking)}
+
+Suggestions:
+${list(review.suggestions)}
+
+Notes from the agents before you:
+${list(notes)}`,
+    { agentType: 'spec-fixer', label: `fix ${reviews.length}`, phase: 'Review', schema: FIX }
+  )
+  if (!fix) return { result: 'SPEC BLOCKED', reason: 'The fixing agent failed or was stopped.', plan, notes, reviews }
+  notes.push(...fix.notes, ...fix.notFixed.map(problem => `Left as it was after review ${reviews.length}: ${problem}`))
+}
+
+// Build
+
+phase('Build')
+const build = await agent(
+  `Build the OpenSpec change ${change}. Its spec has passed review.
+
+Notes from the agents before you:
+${list(notes)}`,
+  { agentType: 'builder', label: 'build', schema: BUILD }
+)
+
+let result = 'BUILT'
+if (!build || !build.checkPassed || build.unfinished.length) result = 'UNFINISHED'
+if (build?.needsUser) result = 'NEEDS USER'
+return { result, change, plan, notes, reviews, build }

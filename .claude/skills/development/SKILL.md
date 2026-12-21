@@ -42,29 +42,20 @@ Being asked to build something covers everything through merging, unless the use
 - Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Work that doesn't change behavior doesn't need one. Run it as `npx openspec`.
 - After writing or tidying a spec, run the `review-spec` workflow until it passes. Fix everything blocking, and use your judgment on its suggestions.
 - Squash-merge into `main` yourself once the checks below are done. Unfinished features on `main` are fine for now.
-- **Wait for the user's approval** before adding networking, credentials or a package from outside Expo, or changing a GitHub workflow. Open a draft PR that says in plain language what could go wrong.
+- Every change to the app starts from the maps in `design/`. Follow the `maps` skill.
+- If something needs the user's approval, as `CLAUDE.md` lists, open a draft PR that says in plain language what could go wrong, and wait.
 - Saved data can change freely for now, since the user isn't logging real workouts yet. Old data just can't crash the app.
 
 Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and don't fix, and keep what you confirmed apart from what you're guessing.
 
-## The maps
+### Building without the user
 
-The maps in `design/` show the app's screens, what each one is for, and how the user gets between them. They're how the user sees and approves the way the app is organized. Specs describe screens one at a time, so they don't show whether the screens make sense together, and the app became confusing as features each added their own screens and links without anyone seeing the whole.
+The `build` workflow takes one roadmap item from idea to working code. Separate agents plan it, fix its spec until `review-spec` passes, and build it. Everything around that is yours:
 
-**How they're organized.** `map.d2` is the whole app. An area with many screens of its own is a single box there, and has its own map: `program.d2` is inside Program, and `workout.d2` inside Workout. Each screen is on one map only. The app map still has an arrow for every way into an area, saying where it lands if that isn't the area's first screen. The notes at the top of `map.d2` say how to read the boxes and arrows.
-
-**Every change starts from them,** even one that seems to have nothing to do with them. Adding a link, moving a button to another screen or changing where Back goes all change the map, and that should never be a side effect. Know where your change sits, what leads there and where the user goes next. If the map has to change, decide that first, then build it.
-
-**Fit the change to the map.** Use an existing screen if one has that purpose. A new screen needs a purpose you can say in one short sentence, and one obvious place to live. If it needs links from several places, or you can't write the sentence, rethink it.
-
-**Changing them is your job,** with or without the user there. Change the map in the same pull request as the app, so it always shows the app as it is, and say in the PR what changed and why. The exception is reorganizing: move an area, or change what the home screen leads to, only when the roadmap or the user asks. Linking a finished feature from home, as the roadmap says to, is fine.
-
-- Keep them to screens and the taps between them. What happens on a screen belongs in its spec.
-- Name screens and label arrows in the words the user sees.
-- Back, Save and Done should return to the screen that opened this one, and then they need no arrow. Where they don't, draw it with the `surprise` class. Don't add new ones.
-- Give an area its own map when its screens start to crowd the app map.
-- After a change, run `make d2-render` and look at the pictures. Crossing lines and screens with many ways in usually mean the app got harder to follow, not just the drawing.
-- Nothing checks that the maps match the app, so compare them with the code yourself.
+1. Pick the item, and start a fresh branch. The agents leave their work uncommitted in your checkout.
+2. Run `build`, with the item's name.
+3. Read what it returns. `BUILT` means the builder says it's finished, so check that yourself. Anything else stopped early, and the result says where and why. Finish it yourself if you can, or log the item as blocked if only the user can settle it.
+4. Do "Before merging" below, log any bugs it found, update the roadmap, archive the change, and merge.
 
 ## Before merging
 

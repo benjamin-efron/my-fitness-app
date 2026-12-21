@@ -2,17 +2,25 @@ schema: spec-driven
 
 context: |
   Personal iOS workout app: Expo, React Native, TypeScript. All data stays on the device.
-  Follow .claude/skills/development/SKILL.md. openspec/roadmap.md is what we want next;
-  openspec/specs/ is what the app does now.
+  openspec/roadmap.md is what we want next; openspec/specs/ is what the app does now.
 
 rules:
   specs:
     - Follow .claude/skills/spec-guidelines/SKILL.md.
+  design:
+    - >-
+      Always write design.md, even for a small change. The agent that builds the change may
+      not be the one that planned it, and only knows what these files say.
+    - >-
+      Record each decision with its reason, and what was ruled out and why.
+    - >-
+      Include a "Where to look" section: the files that matter to this change, and why each
+      one does. Include files that look relevant but shouldn't change. Say that it's a
+      starting point, and that whoever builds the change should look further.
   tasks:
     - >-
       Always include one task, after the code is written, to compare the app with the maps in
       design/. It ends in one of two ways: the maps are updated, or they're confirmed to still
-      match. Don't decide which while planning. Follow "The maps" in
-      .claude/skills/development/SKILL.md.
+      match. Don't decide which while planning. Follow .claude/skills/maps/SKILL.md.
 
 skillsScope: project
