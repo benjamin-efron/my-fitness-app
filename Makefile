@@ -1,4 +1,4 @@
-.PHONY: start test check screenshots prototype build-map render-map update
+.PHONY: start test check screenshots prototype check-map build-map render-map update
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
@@ -25,6 +25,10 @@ ifeq (prototype,$(firstword $(MAKECMDGOALS)))
 ideas := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 $(eval $(ideas):;@:)
 endif
+
+# Check that the maps in design/ compile. `make check` runs this, and it needs no browser.
+check-map: node_modules/.package-lock.json
+	python3 scripts/maps.py check
 
 # Check that the maps in design/ compile, and draw each one next to its D2 file.
 # GitHub posts changed ones on pull requests.

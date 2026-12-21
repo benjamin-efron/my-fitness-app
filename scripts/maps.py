@@ -1,11 +1,10 @@
 """Check and draw the maps of the app: the D2 files in design/.
 
+    make check-map               Check that every map compiles. `make check` runs this
     make build-map               Check that every map compiles, and draw each one as an
                                  SVG and a PNG, next to its D2 file
     make render-map MAP=program  Draw one map and open it in the browser. Without MAP,
                                  it's the app map
-
-`make check` only checks that the maps compile, so it doesn't need a browser.
 """
 
 import re
