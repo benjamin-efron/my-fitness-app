@@ -15,4 +15,7 @@ config.resolver.blockList = Array.isArray(existingBlockList)
     ? [existingBlockList, testFilePattern]
     : [testFilePattern];
 
+// expo-sqlite runs on web (screenshots, prototypes) from a WebAssembly file.
+config.resolver.assetExts.push('wasm');
+
 module.exports = config;

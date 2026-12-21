@@ -95,6 +95,30 @@ Improve how exercises are organized around muscle groups. Calibration puts exerc
 
 A search bar on Calibration's muscle group page. Calibration's first screen can search every exercise, but a muscle group's page can't.
 
+### Saved data in SQLite
+
+Move everything the app saves out of AsyncStorage's JSON blobs and into tables in an on-device SQLite database, using `expo-sqlite` (already installed). It's a start on a real data model, and a step toward a real backend on Postgres later.
+
+**Constraints:**
+- `expo-sqlite` with plain SQL, no ORM.
+- Write SQL that Postgres would also accept, so the tables can move to a server later: times as ISO 8601 text, whole numbers as integers, and nothing only SQLite has.
+- The tables follow today's saved data closely, without reorganizing it:
+  - `gym`, one row with its update time, so "no gym saved yet" stays different from "a gym with no equipment". Its equipment goes in `gym_equipment`.
+  - `calibration`, one row per exercise. Time taken is stored as its kind plus either seconds or a bucket, never both.
+  - `program`, one row, with `program_exercise`, `program_day`, `program_day_exercise` and `program_warmup`.
+  - `workout`, `workout_exercise` and `workout_set`. Unfinished and finished workouts share one `workout` table, and the finish time is empty until the workout is finished.
+- No migrations. If the tables change, the user wipes the database from the debug tools. Old data still must not crash the app.
+- Nothing saved in AsyncStorage today is carried over, and the app stops using AsyncStorage.
+- Each screen works as it does today.
+- The debug tools work on the tables, and clearing everything empties the database.
+- Update CLAUDE.md's Tech Stack and Data & Storage sections, which say everything is saved in AsyncStorage.
+
+**Reasoning:** The user wants to start logging real workouts, and an RDBMS felt like a safe place to start. They asked for Postgres, but it can't run on the phone (PGlite still didn't work in React Native as of December 2026), so this uses SQLite, written so it can move to Postgres. A backend and security were considered and left out for now: a simple setup would take a lot of time for little gain, and the user would rather build a sturdier one later, with its infrastructure in their `personal-infra` repo. Until then, losing saved data is acceptable. Backups and migrations come with the backend.
+
+Found while planning, in December 2026:
+- Jest can't load `expo-sqlite`'s native code. Node 22's built-in `node:sqlite` could stand in for it in tests without a new package.
+- Screenshots and prototypes run the app in a browser. Metro now bundles `expo-sqlite`'s WebAssembly file for web (`metro.config.js`), but nothing has run it in a browser yet. Expo's docs say it may also need cross-origin isolation headers (COOP and COEP) from `expo serve` and the prototype server.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
