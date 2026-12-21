@@ -119,6 +119,12 @@ Found while planning, in December 2026:
 - Jest can't load `expo-sqlite`'s native code. Node 22's built-in `node:sqlite` could stand in for it in tests without a new package.
 - Screenshots and prototypes run the app in a browser. Metro now bundles `expo-sqlite`'s WebAssembly file for web (`metro.config.js`), but nothing has run it in a browser yet. Expo's docs say it may also need cross-origin isolation headers (COOP and COEP) from `expo serve` and the prototype server.
 
+### More comprehensive seed data
+
+Build out more comprehensive seed data.
+
+**Constraints:** Comes after "Saved data in SQLite", as its own change, not bundled with it.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
