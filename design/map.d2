@@ -28,7 +28,6 @@ classes: {
 home: "Home\nSee what's next and get to everything else" # src/app/index.tsx
 
 history: "History\nSee how often I work out, and what I did" # src/app/history/index.tsx
-week: "This week\nMake this week lighter or bigger" # src/app/week/index.tsx
 
 # An area with its own map is one box here. Every way into it from elsewhere is
 # still an arrow, saying where it lands if that isn't the area's first screen.
@@ -52,7 +51,6 @@ debug: "Debug tools\nClear saved data" # src/app/debug/index.tsx
 
 home -> workout: "Start workout, or what's next.\nStraight to logging with one unfinished"
 home -> history: History
-home -> week: This week
 home -> program: Program, or what's next with no program
 home -> program: What's next if not split, to Days
 home -> setup.calibrate: Start Exercise Calibration
@@ -61,6 +59,4 @@ home -> debug: Debug tools
 
 workout -> program: Program, with none yet
 workout -> program: Plan days if not split, to Days
-week -> program: Program, with none yet
-week -> program: Plan days if not split, to Days
 history -> workout: "Start workout, with none yet.\nStraight to logging with one unfinished"

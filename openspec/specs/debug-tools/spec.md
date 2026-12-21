@@ -6,9 +6,9 @@ Lets one part of the app be started over while trying it out, without deleting t
 
 ## Requirements
 
-### Requirement: Each kind of data shows what's saved
+### Requirement: What's saved can be seen for each kind of data
 
-The debug tools SHALL say what's saved for each of these: the unfinished workout, workout history, this week's light or big week, calibration, the program, and My Gym.
+The debug tools SHALL say what's saved for each of these: the unfinished workout, workout history, calibration, the program, and My Gym. Saved data the app can't read still shows as saved and can be cleared, and a kind with nothing saved can't be.
 
 #### Scenario: Calibration shows how many exercises are calibrated
 
@@ -19,11 +19,6 @@ The debug tools SHALL say what's saved for each of these: the unfinished workout
 
 - **WHEN** the saved program is damaged
 - **THEN** the program shows as saved but unreadable, and clearing it works
-
-#### Scenario: A light week that's over still shows as saved
-
-- **WHEN** the saved light week was for an earlier week
-- **THEN** it shows as saved but not in use
 
 ### Requirement: Clearing one kind leaves the rest alone
 

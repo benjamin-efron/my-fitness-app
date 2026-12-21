@@ -7,7 +7,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
-const ROW_LABELS = ['Unfinished workout', 'Workout history', 'This week', 'Calibration', 'Program', 'My Gym'];
+const ROW_LABELS = ['Unfinished workout', 'Workout history', 'Calibration', 'Program', 'My Gym'];
 
 const calibration = (exerciseId: string) => ({
   exerciseId,

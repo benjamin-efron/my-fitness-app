@@ -134,25 +134,6 @@ describe('Index', () => {
       expect(mockPush).toHaveBeenCalledWith('/program?tab=days');
     });
 
-    it('shows the light week in use', async () => {
-      await AsyncStorage.setItem('program', JSON.stringify(program));
-      await AsyncStorage.setItem(
-        'week',
-        JSON.stringify({
-          weekStart: '2026-12-07',
-          kind: 'light',
-          days: [{ exercises: [{ exerciseId: 'squat', sets: 2 }] }],
-          sessions: 1,
-          updatedAt: new Date(2026, 11, 8, 12).toISOString(),
-        })
-      );
-      await render(<Index />);
-
-      expect(await screen.findByText('Day 1 is next')).toBeOnTheScreen();
-      expect(screen.getByText('Light week: 1 session')).toBeOnTheScreen();
-      expect(screen.getByText('Squat · 2 sets')).toBeOnTheScreen();
-    });
-
     it('is read again when home comes back into view', async () => {
       await AsyncStorage.setItem('program', JSON.stringify(program));
       await render(<Index />);
@@ -210,13 +191,12 @@ describe('Index', () => {
     expect(mockPush).toHaveBeenCalledWith('/workout');
   });
 
-  it('lists History right below Start workout, then This week, above calibration, the program and My Gym, with Debug tools last', async () => {
+  it('lists History right below Start workout, above calibration, the program and My Gym, with Debug tools last', async () => {
     await render(<Index />);
 
     expect(screen.getAllByRole('link').map((link) => link.props.children)).toEqual([
       'Start workout',
       'History',
-      'This week',
       'Start Exercise Calibration',
       'Program',
       'My Gym',
@@ -238,14 +218,6 @@ describe('Index', () => {
     await fireEvent.press(screen.getByText('My Gym'));
 
     expect(mockPush).toHaveBeenCalledWith('/gym');
-  });
-
-  it('navigates to /week when This week is pressed', async () => {
-    await render(<Index />);
-
-    await fireEvent.press(screen.getByText('This week'));
-
-    expect(mockPush).toHaveBeenCalledWith('/week');
   });
 
   it('navigates to /history when History is pressed', async () => {

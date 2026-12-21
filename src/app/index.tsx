@@ -5,9 +5,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { colors, typography } from '@/constants/theme';
 import { currentTime } from '@/data/clock';
 import { loadExercises } from '@/data/exercises';
-import { weekLine } from '@/data/flexibleWeek';
 import { getProgram } from '@/data/programStorage';
-import { getWeek } from '@/data/weekStorage';
 import { countSets } from '@/data/workout';
 import { getCurrentWorkout, getFinishedWorkouts } from '@/data/workoutStorage';
 import { whatsNext } from '@/data/whatsNext';
@@ -31,17 +29,14 @@ function cardFor(next: WhatsNext): Card {
     case 'next':
       return {
         title: `Day ${next.dayNumber} is next`,
-        lines: [
-          ...(next.week ? [weekLine(next.week)] : []),
-          ...next.exercises.map((exercise) => `${exercise.name} · ${countSets(exercise.sets)}`),
-        ],
+        lines: next.exercises.map((exercise) => `${exercise.name} · ${countSets(exercise.sets)}`),
         total: countSets(next.totalSets),
         href: '/workout',
       };
     case 'week-done':
       return {
         title: "This week's days are done",
-        lines: [...(next.week ? [weekLine(next.week)] : []), `Day ${next.nextWeekDayNumber} is next on Monday.`],
+        lines: [`Day ${next.nextWeekDayNumber} is next on Monday.`],
         href: '/workout',
       };
     case 'no-program':
@@ -58,13 +53,13 @@ function cardFor(next: WhatsNext): Card {
  * or the app comes back to the foreground, so finishing a workout or a new
  * week moves it on.
  *
- * Below it are links into the Workout Tracker, History, This week, Exercise
+ * Below it are links into the Workout Tracker, History, Exercise
  * Calibration, Program, My Gym and the debug tools.
  * "Start workout" comes first because it's the one used most; it also
  * resumes an unfinished workout, since `/workout` opens straight into one
- * when it's saved. History comes next, for checking how the week is going,
- * then This week, for making it a light or big one. My Gym comes next: it's
- * set up once and rarely changed. Debug tools come last, for clearing one
+ * when it's saved. History comes next, for checking how the week is going.
+ * My Gym comes after calibration and the program: it's set up once and
+ * rarely changed. Debug tools come last, for clearing one
  * kind of saved data while trying the app.
  */
 export default function Index() {
@@ -77,14 +72,13 @@ export default function Index() {
 
       async function load() {
         const now = currentTime();
-        const [program, week, current, finished] = await Promise.all([
+        const [program, current, finished] = await Promise.all([
           orElse(getProgram, null),
-          orElse(() => getWeek(now), null),
           orElse(getCurrentWorkout, null),
           orElse(getFinishedWorkouts, []),
         ]);
         if (!cancelled) {
-          setNext(whatsNext({ program, week, current, finished, exercisesById, now }));
+          setNext(whatsNext({ program, current, finished, exercisesById, now }));
         }
       }
 
@@ -132,9 +126,6 @@ export default function Index() {
         </Link>
         <Link href="/history" style={styles.link}>
           History
-        </Link>
-        <Link href="/week" style={styles.link}>
-          This week
         </Link>
         <Link href="/calibrate" style={styles.link}>
           Start Exercise Calibration

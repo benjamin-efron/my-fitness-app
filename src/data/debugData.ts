@@ -3,11 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { readCalibration } from './calibrationStorage';
 import { getGym } from './gymStorage';
 import { getProgram } from './programStorage';
-import { clearWeek, getWeek } from './weekStorage';
 import { clearFinishedWorkouts, discardCurrentWorkout, getCurrentWorkout, getFinishedWorkouts } from './workoutStorage';
 
 /** One kind of saved data the debug screen can clear on its own. */
-export type DataKind = 'currentWorkout' | 'workouts' | 'week' | 'calibration' | 'program' | 'gym';
+export type DataKind = 'currentWorkout' | 'workouts' | 'calibration' | 'program' | 'gym';
 
 export type DataKindInfo = {
   kind: DataKind;
@@ -21,7 +20,6 @@ export type DataKindInfo = {
 export const DATA_KINDS: readonly DataKindInfo[] = [
   { kind: 'currentWorkout', label: 'Unfinished workout', what: 'the unfinished workout' },
   { kind: 'workouts', label: 'Workout history', what: 'every finished workout' },
-  { kind: 'week', label: 'This week', what: "this week's light or big week" },
   { kind: 'calibration', label: 'Calibration', what: 'every calibration' },
   { kind: 'program', label: 'Program', what: 'the program, with its days and warmups' },
   { kind: 'gym', label: 'My Gym', what: 'the saved gym' },
@@ -36,7 +34,6 @@ const UNREADABLE = "Saved, but can't be read";
 const SINGLE_KEYS: Record<Exclude<DataKind, 'calibration'>, string> = {
   currentWorkout: 'currentWorkout',
   workouts: 'workouts',
-  week: 'week',
   program: 'program',
   gym: 'gym',
 };
@@ -121,22 +118,14 @@ function summarizeCalibrations(values: (string | null)[]): string | null {
   return unreadable > 0 ? `${calibrated}, ${unreadable} can't be read` : calibrated;
 }
 
-async function describeWeek(now: Date): Promise<string> {
-  const week = await getWeek(now);
-  if (!week) {
-    return 'Saved, but not in use this week';
-  }
-  return week.kind === 'light' ? 'Light week, for this week' : 'Big week, for this week';
-}
-
 /**
  * What each kind has saved: `null` when it has no key at all, otherwise a
  * few words on what the app reads from it, or that it can't be read. A key
  * that exists but can't be read still counts as saved, since that's the
- * kind of leftover a debug tool is for. `now` decides which week is this
- * week. Never throws for anything a key holds.
+ * kind of leftover a debug tool is for. Never throws for anything a key
+ * holds.
  */
-export async function summarizeSavedData(now: Date): Promise<DataSummary> {
+export async function summarizeSavedData(): Promise<DataSummary> {
   const keys = new Set(await AsyncStorage.getAllKeys());
   const has = (kind: Exclude<DataKind, 'calibration'>) => keys.has(SINGLE_KEYS[kind]);
   const calibrationEntries = await AsyncStorage.multiGet([...keys].filter((key) => key.startsWith(CALIBRATION_PREFIX)));
@@ -144,7 +133,6 @@ export async function summarizeSavedData(now: Date): Promise<DataSummary> {
   return {
     currentWorkout: has('currentWorkout') ? await summarizeWith(describeWorkout) : null,
     workouts: has('workouts') ? await summarizeWith(describeHistory) : null,
-    week: has('week') ? await summarizeWith(() => describeWeek(now)) : null,
     calibration: summarizeCalibrations(calibrationEntries.map(([, value]) => value)),
     program: has('program') ? await summarizeWith(describeProgram) : null,
     gym: has('gym') ? await summarizeWith(describeGym) : null,
@@ -162,8 +150,6 @@ export async function clearSavedData(kind: DataKind): Promise<void> {
       return discardCurrentWorkout();
     case 'workouts':
       return clearFinishedWorkouts();
-    case 'week':
-      return clearWeek();
     case 'calibration': {
       const keys = await calibrationKeys();
       if (keys.length > 0) {

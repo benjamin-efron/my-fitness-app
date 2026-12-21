@@ -6,24 +6,19 @@ Logs a workout while it's being done. It should take almost no effort mid-workou
 
 ## Requirements
 
-### Requirement: Any day with exercises can be started
+### Requirement: Any of the program's days with exercises can be started
 
-The user SHALL be able to start a workout from the home screen by picking any day with exercises on it, after seeing each day's exercises and sets. The days are the program's, or this week's when a light or big week is in use (see `flexible-weeks`).
+The user SHALL be able to start a workout of any of the program's days with exercises on it, after seeing each day's exercises and sets. Without a program split into days, the user is told what's missing and how to fix it.
 
 #### Scenario: A day with no exercises can't be started
 
 - **WHEN** the program has exercises on Day 1 and none on Day 2
 - **THEN** Day 1 can be started and Day 2 can't
 
-#### Scenario: A light or big week replaces the program's days
-
-- **WHEN** a light or big week is in use, with at least one exercise that's still in the program
-- **THEN** that week's days are offered instead of the program's, and the user is told which kind of week it is
-
 #### Scenario: With no days to pick, the way to fix it is offered
 
 - **WHEN** there is no program, or it isn't split into days yet
-- **THEN** the user is told what's missing and led to where they can fix it
+- **THEN** the user is told what's missing and how to fix it
 
 ### Requirement: A workout starts from a copy of the plan
 
@@ -55,21 +50,21 @@ The workout SHALL show how many sets are logged out of those planned, for each e
 
 ### Requirement: Nothing is logged until the user completes it
 
-A set SHALL be logged only when the user completes it, and its reps and weight can be changed freely until then. Sets can be completed in any order. A logged set looks different from one still to do.
+A set SHALL be logged only when the user completes it, and its reps and weight can be changed freely until then. Sets can be completed in any order. Logged sets can be told apart from the ones still to do.
 
 #### Scenario: Changing a set doesn't log it
 
 - **WHEN** the user changes a set to 9 reps without completing it
 - **THEN** nothing is logged until they complete it, and then it's logged at 9 reps
 
-### Requirement: Small changes take one tap
+### Requirement: Small changes don't need typing
 
-Reps close to the plan SHALL be one tap away, and weight SHALL go up or down 5 lbs at a time. Other values can be typed, and a weight can be cleared. The keyboard appears only when the user asks to type.
+Reps close to the plan SHALL be pickable without typing, and weight SHALL go up or down 5 lbs at a time. Other values can be typed, and a weight can be cleared.
 
-#### Scenario: Being a rep short takes one tap to record
+#### Scenario: Being a rep short doesn't need typing
 
 - **WHEN** a set is planned at 10 reps and the user did 9
-- **THEN** one tap changes it to 9
+- **THEN** 9 can be picked without typing
 
 ### Requirement: A typed value counts without being set
 

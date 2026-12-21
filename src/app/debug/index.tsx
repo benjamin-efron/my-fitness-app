@@ -35,7 +35,7 @@ export default function DebugScreen() {
 
   useEffect(() => {
     mounted.current = true;
-    summarizeSavedData(new Date()).then(
+    summarizeSavedData().then(
       (read) => {
         if (mounted.current) {
           setSummary(read);
@@ -77,7 +77,7 @@ export default function DebugScreen() {
     }
     let read: DataSummary | null = null;
     try {
-      read = await summarizeSavedData(new Date());
+      read = await summarizeSavedData();
     } catch {
       outcome = READ_FAILED;
     }

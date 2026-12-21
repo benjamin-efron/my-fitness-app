@@ -30,12 +30,6 @@ const MONTHS = [
   'December',
 ] as const;
 
-/** One exercise's logged sets in a week, in the shape the muscle group tiers take as weekly sets. */
-export type LoggedExerciseSets = {
-  exerciseId: string;
-  weeklySets: number;
-};
-
 export type HistoryDay = {
   /** Midnight, local time. */
   date: Date;
@@ -114,17 +108,6 @@ export function workoutsInWeek(workouts: FinishedWorkout[], date: Date): Finishe
   return inOrder(workouts)
     .filter(({ startedAt }) => startOfWeek(startedAt).getTime() === start)
     .map(({ workout }) => workout);
-}
-
-/** Each exercise's logged sets in the week `date` falls in, in the order each was first done. */
-export function loggedSetsInWeek(workouts: FinishedWorkout[], date: Date): LoggedExerciseSets[] {
-  const setsById = new Map<string, number>();
-  for (const { exerciseId, sets } of workoutsInWeek(workouts, date).flatMap((workout) => workout.exercises)) {
-    if (sets.length > 0) {
-      setsById.set(exerciseId, (setsById.get(exerciseId) ?? 0) + sets.length);
-    }
-  }
-  return [...setsById].map(([exerciseId, weeklySets]) => ({ exerciseId, weeklySets }));
 }
 
 /** The calendar rows of the month starting at `month`: whole weeks, so the first and last can reach into the months either side. */
