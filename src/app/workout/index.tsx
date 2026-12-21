@@ -5,17 +5,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FinishedWorkoutExercises } from '@/components/FinishedWorkoutExercises';
 import { WorkoutLog } from '@/components/WorkoutLog';
 import { colors, typography } from '@/constants/theme';
-import { currentTime } from '@/data/clock';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
-import { weekLine } from '@/data/flexibleWeek';
-import type { WeekAdjustment } from '@/data/flexibleWeek';
 import { loggedSets } from '@/data/history';
 import { getProgram } from '@/data/programStorage';
 import type { Program, ProgramDay } from '@/data/programStorage';
 import { countSets, startWorkout } from '@/data/workout';
 import type { FinishedWorkout, Workout } from '@/data/workout';
-import { getWeek } from '@/data/weekStorage';
 import { discardCurrentWorkout, finishWorkout, getCurrentWorkout, saveCurrentWorkout } from '@/data/workoutStorage';
 
 /** The stored program, or `null` when there is none or it can't be read, so broken saved data can't crash this screen. */
@@ -32,9 +28,7 @@ async function readProgram(): Promise<Program | null> {
  * states, so Back always goes home:
  *
  * - With no unfinished workout, it asks which of the program's days to do,
- *   or this week's days when a light or big week is saved (see `/week`),
- *   or points to Program, or its days, when there are no days
- *   to pick.
+ *   or points to Program, or its days, when there are no days to pick.
  * - Starting a day copies its plan into a new unfinished workout, saved at
  *   once and after every tap, so closing the app loses nothing. Opening the
  *   screen with one saved goes straight back to it. `WorkoutLog` logs it.
@@ -45,7 +39,6 @@ export default function WorkoutScreen() {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
   const [loaded, setLoaded] = useState(false);
   const [program, setProgram] = useState<Program | null>(null);
-  const [week, setWeek] = useState<WeekAdjustment | null>(null);
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [saved, setSaved] = useState<FinishedWorkout | null>(null);
   // A second tap on Save or Discard while the first is still being stored
@@ -60,12 +53,11 @@ export default function WorkoutScreen() {
       let cancelled = false;
 
       async function load() {
-        const [current, stored, thisWeek] = await Promise.all([getCurrentWorkout(), readProgram(), getWeek(currentTime())]);
+        const [current, stored] = await Promise.all([getCurrentWorkout(), readProgram()]);
         if (cancelled) {
           return;
         }
         setProgram(stored);
-        setWeek(thisWeek);
         setWorkout(current);
         setLoaded(true);
       }
@@ -98,13 +90,6 @@ export default function WorkoutScreen() {
   );
   const programDays = useMemo(() => listDays(program?.days ?? []), [listDays, program]);
   const isSplit = programDays.some((entries) => entries.length > 0);
-  // This week's light or big week, when one is saved and still has something
-  // in the program to do; otherwise the program's own days.
-  const weekDays = useMemo(() => (week ? listDays(week.days) : null), [listDays, week]);
-  const usesWeek = isSplit && weekDays !== null && weekDays.some((entries) => entries.length > 0);
-  const pickDays = usesWeek && weekDays ? weekDays : programDays;
-  const sourceDays: ProgramDay[] = usesWeek && week ? week.days : (program?.days ?? []);
-
   /** Shows a changed workout and saves it. Saves are queued in order, so nothing waits for them. */
   function apply(next: Workout) {
     // A tap while Save or Discard is being stored would queue a save behind
@@ -120,7 +105,7 @@ export default function WorkoutScreen() {
     if (!program) {
       return;
     }
-    const next = startWorkout({ ...program, days: sourceDays }, dayIndex, exercisesById, new Date().toISOString());
+    const next = startWorkout(program, dayIndex, exercisesById, new Date().toISOString());
     if (next.exercises.length === 0) {
       return;
     }
@@ -230,12 +215,7 @@ export default function WorkoutScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Pick a day' }} />
-      {usesWeek && week && (
-        <Text style={styles.weekLine} testID="pick-day-week">
-          {weekLine(week)}
-        </Text>
-      )}
-      {pickDays.map((entries, index) => {
+      {programDays.map((entries, index) => {
         const number = index + 1;
         const empty = entries.length === 0;
         const total = entries.reduce((sum, entry) => sum + entry.sets, 0);
@@ -281,11 +261,6 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     gap: 12,
-  },
-  weekLine: {
-    ...typography.label,
-    color: colors.text,
-    fontWeight: '600',
   },
   body: {
     ...typography.label,

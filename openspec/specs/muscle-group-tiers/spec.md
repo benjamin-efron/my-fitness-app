@@ -4,7 +4,7 @@
 
 Answers "am I under- or over-building a muscle group?" for a week of training. Each muscle group reaches a tier from 1 to 5 based on its sets that week, shown as a bar and named for what it gives the user. Tiers are feedback: they don't recommend exercises or set a goal.
 
-The program (`program-builder`) and a light or big week (`flexible-weeks`) both use these tiers.
+The program (`program-builder`) uses these tiers.
 
 ## Requirements
 

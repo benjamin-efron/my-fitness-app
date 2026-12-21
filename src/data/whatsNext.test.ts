@@ -1,5 +1,3 @@
-import { weekStartOf } from './flexibleWeek';
-import type { WeekAdjustment } from './flexibleWeek';
 import type { Program, ProgramDay } from './programStorage';
 import type { FinishedWorkout, Workout } from './workout';
 import { whatsNext } from './whatsNext';
@@ -41,7 +39,7 @@ function finished(dayNumber: number, date: number): FinishedWorkout {
 }
 
 function next(overrides: Partial<Parameters<typeof whatsNext>[0]> = {}) {
-  return whatsNext({ program: program(), week: null, current: null, finished: [], exercisesById, now, ...overrides });
+  return whatsNext({ program: program(), current: null, finished: [], exercisesById, now, ...overrides });
 }
 
 describe('whatsNext', () => {
@@ -54,7 +52,6 @@ describe('whatsNext', () => {
         { name: 'Squat', sets: 2 },
       ],
       totalSets: 5,
-      week: null,
     });
   });
 
@@ -70,6 +67,12 @@ describe('whatsNext', () => {
     expect(next({ finished: [finished(1, 1), finished(2, 3), finished(3, 5)] })).toMatchObject({ kind: 'next', dayNumber: 1 });
   });
 
+  it('ignores a workout finished late last Sunday', () => {
+    const lateSunday = new Date(2026, 11, 6, 23, 30).toISOString();
+    const workout = { dayNumber: 1, startedAt: lateSunday, finishedAt: lateSunday, exercises: [] };
+    expect(next({ finished: [workout] })).toMatchObject({ kind: 'next', dayNumber: 1 });
+  });
+
   it('skips days with nothing on them', () => {
     const days = [threeDays[0], { exercises: [] }, threeDays[2]];
     expect(next({ program: program(days), finished: [finished(1, 7)] })).toMatchObject({ kind: 'next', dayNumber: 3 });
@@ -78,7 +81,6 @@ describe('whatsNext', () => {
   it('says the week is done once every day with exercises is done', () => {
     expect(next({ finished: [finished(1, 7), finished(3, 8), finished(2, 9)] })).toEqual({
       kind: 'week-done',
-      week: null,
       nextWeekDayNumber: 1,
     });
   });
@@ -116,61 +118,5 @@ describe('whatsNext', () => {
   it('leaves out exercises that are no longer in the program or the exercise database', () => {
     const days = [{ exercises: [{ exerciseId: 'gone', sets: 2 }, { exerciseId: 'squat', sets: 2 }] }];
     expect(next({ program: program(days) })).toMatchObject({ exercises: [{ name: 'Squat', sets: 2 }], totalSets: 2 });
-  });
-
-  describe('with a light or big week', () => {
-    const lightWeek: WeekAdjustment = {
-      weekStart: weekStartOf(now),
-      kind: 'light',
-      days: [
-        { exercises: [{ exerciseId: 'pull-up', sets: 3 }] },
-        { exercises: [{ exerciseId: 'squat', sets: 2 }] },
-      ],
-      sessions: 2,
-      // Tuesday, December 8, noon.
-      updatedAt: new Date(2026, 11, 8, 12).toISOString(),
-    };
-
-    it("uses that week's days", () => {
-      expect(next({ week: lightWeek })).toEqual({
-        kind: 'next',
-        dayNumber: 1,
-        exercises: [{ name: 'Pull-Up', sets: 3 }],
-        totalSets: 3,
-        week: lightWeek,
-      });
-    });
-
-    it('counts only workouts started after it was saved', () => {
-      expect(next({ week: lightWeek, finished: [finished(1, 7)] })).toMatchObject({ kind: 'next', dayNumber: 1 });
-      expect(next({ week: lightWeek, finished: [finished(1, 9)] })).toMatchObject({ kind: 'next', dayNumber: 2 });
-      expect(next({ week: lightWeek, finished: [finished(1, 9), finished(2, 10)] })).toEqual({
-        kind: 'week-done',
-        week: lightWeek,
-        nextWeekDayNumber: 1,
-      });
-    });
-
-    it('counts workouts from before a big week was saved, since its days are the usual ones with extra sets', () => {
-      const bigWeek: WeekAdjustment = {
-        weekStart: weekStartOf(now),
-        kind: 'big',
-        days: threeDays.map((day) => ({ exercises: day.exercises.map((entry) => ({ ...entry, sets: entry.sets + 1 })) })),
-        pushedGroups: ['chest'],
-        // Wednesday, December 9, noon.
-        updatedAt: new Date(2026, 11, 9, 12).toISOString(),
-      };
-      expect(next({ week: bigWeek, finished: [finished(1, 7), finished(2, 8)] })).toMatchObject({
-        kind: 'next',
-        dayNumber: 3,
-        totalSets: 4,
-        week: bigWeek,
-      });
-    });
-
-    it('falls back to the program when nothing in it is still in the program', () => {
-      const stale = { ...lightWeek, days: [{ exercises: [{ exerciseId: 'gone', sets: 3 }] }] };
-      expect(next({ week: stale })).toMatchObject({ kind: 'next', dayNumber: 1, totalSets: 5, week: null });
-    });
   });
 });

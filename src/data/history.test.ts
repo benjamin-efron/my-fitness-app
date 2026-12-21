@@ -3,7 +3,6 @@ import {
   dayTitle,
   dayToShow,
   formatDate,
-  loggedSetsInWeek,
   monthRange,
   monthTitle,
   monthWeeks,
@@ -195,27 +194,6 @@ describe('workoutsInWeek', () => {
     const wednesday = finished(local(2026, 12, 9));
 
     expect(workoutsInWeek([wednesday, finished(local(2026, 12, 6)), monday], NOW)).toEqual([monday, wednesday]);
-  });
-});
-
-describe('loggedSetsInWeek', () => {
-  it('adds up logged sets per exercise across the week, in the order each was first done, ignoring planned sets', () => {
-    const workouts = [
-      finished(local(2026, 12, 9), [
-        { exerciseId: 'bench', plannedSets: 3, sets: 3 },
-        { exerciseId: 'pull-up', plannedSets: 4, sets: 0 },
-      ]),
-      finished(local(2026, 12, 7), [
-        { exerciseId: 'squat', plannedSets: 4, sets: 1 },
-        { exerciseId: 'bench', plannedSets: 3, sets: 2 },
-      ]),
-      finished(local(2026, 12, 1), [{ exerciseId: 'bench', sets: 3 }]),
-    ];
-
-    expect(loggedSetsInWeek(workouts, NOW)).toEqual([
-      { exerciseId: 'squat', weeklySets: 1 },
-      { exerciseId: 'bench', weeklySets: 5 },
-    ]);
   });
 });
 

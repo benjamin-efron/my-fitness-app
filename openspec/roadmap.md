@@ -101,14 +101,7 @@ The user wants to be there for these. Don't start one unless they ask.
 
 ### Tidy each area
 
-Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools, History, muscle group tiers and Calibration are done. Next, in order:
-
-1. This week: being removed, in "Drop light and big weeks"
-2. Home, last
-
-### Drop light and big weeks
-
-Remove light and big weeks, and the This week screen, for now. The idea is still good: a smaller week to keep some progress while away, or a bigger one with more time and energy. But the app isn't in a position to make much use of it yet, and adding extra sets during a workout is enough for now. Flexibility comes back later in "Adjust the week as it goes".
+Go through the app one area at a time, simplest first: fix its structure and flow, clean up its spec, and check its map. Program, Workout, My Gym, Debug tools, History, muscle group tiers and Calibration are done, and This week was removed. Home is last.
 
 ### Adjust the week as it goes
 

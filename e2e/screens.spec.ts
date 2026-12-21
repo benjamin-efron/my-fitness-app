@@ -11,7 +11,6 @@ import {
   historySampleData,
   sampleData,
   splitSampleData,
-  weekSampleData,
   workoutSampleData,
 } from './sample-data';
 
@@ -480,59 +479,6 @@ const screens: Screen[] = [
     },
   },
   {
-    name: 'week-choose',
-    path: '/week',
-    data: weekSampleData,
-    now: historyNow,
-    steps: async (page) => {
-      await expect(page.getByRole('button', { name: 'Light week', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Big week', exact: true })).toBeVisible();
-      await expect(page.getByText('Change this week only.', { exact: false })).toBeVisible();
-    },
-  },
-  {
-    name: 'week-light',
-    path: '/week',
-    data: weekSampleData,
-    now: historyNow,
-    steps: async (page) => {
-      await page.getByRole('button', { name: 'Light week', exact: true }).click();
-      await expect(page.getByText('17 sets in 2 sessions, down from 18.')).toBeVisible();
-      await expect(page.getByTestId('week-day-2')).toContainText('Romanian Deadlift · 3 sets');
-      await page.getByTestId('week-day-1').scrollIntoViewIfNeeded();
-    },
-  },
-  {
-    name: 'week-big',
-    path: '/week',
-    data: weekSampleData,
-    now: historyNow,
-    steps: async (page) => {
-      await page.getByRole('button', { name: 'Big week', exact: true }).click();
-      await expect(page.getByTestId('push-row-chest')).toContainText('Tier 4 now');
-      await page.getByRole('checkbox', { name: 'Lats', exact: true }).click();
-      await page.getByRole('checkbox', { name: 'Hamstrings', exact: true }).click();
-      await expect(page.getByRole('checkbox', { name: 'Hamstrings', exact: true })).toBeChecked();
-      await expect(page.getByText('3 extra sets this week.')).toBeVisible();
-      await expect(page.getByTestId('week-day-2')).toContainText('Pull-Up · 6 sets · +2');
-      await page.getByTestId('week-day-2').scrollIntoViewIfNeeded();
-    },
-  },
-  {
-    name: 'workout-pick-light-week',
-    path: '/week',
-    data: weekSampleData,
-    now: historyNow,
-    steps: async (page) => {
-      await page.getByRole('button', { name: 'Light week', exact: true }).click();
-      await page.getByRole('button', { name: 'Use this light week', exact: true }).click();
-      await page.getByText('Start workout', { exact: true }).click();
-      await expect(page.getByTestId('pick-day-week')).toHaveText('Light week: 2 sessions');
-      await expect(page.getByRole('button', { name: 'Start Day 2' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Start Day 3' })).toBeHidden();
-    },
-  },
-  {
     name: 'debug',
     path: '/',
     data: debugSampleData,
@@ -542,7 +488,6 @@ const screens: Screen[] = [
       await expect(page.getByText('4 exercises calibrated')).toBeVisible();
       await expect(page.getByText('9 finished workouts')).toBeVisible();
       await expect(page.getByText('Day 1, not finished')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Clear This week' })).toBeDisabled();
     },
   },
   {
