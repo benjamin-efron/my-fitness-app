@@ -46,19 +46,6 @@ const screens: Screen[] = [
     },
   },
   {
-    name: 'home-next-day',
-    path: '/',
-    data: historySampleData,
-    now: historyNow,
-    steps: (page) => expect(page.getByText('Day 3 is next')).toBeVisible(),
-  },
-  {
-    name: 'home-workout-in-progress',
-    path: '/',
-    data: workoutSampleData,
-    steps: (page) => expect(page.getByText('Day 1 in progress')).toBeVisible(),
-  },
-  {
     name: 'calibrate-first-time',
     path: '/calibrate',
     steps: (page) => expect(page.getByText('Not covered yet (12)')).toBeVisible(),

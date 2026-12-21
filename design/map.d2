@@ -25,7 +25,7 @@ classes: {
   }
 }
 
-home: "Home\nSee what's next and get to everything else" # src/app/index.tsx
+home: "Home\nGet to everything else" # src/app/index.tsx
 
 history: "History\nSee how often I work out, and what I did" # src/app/history/index.tsx
 
@@ -49,11 +49,10 @@ setup: Setup {
 
 debug: "Debug tools\nClear saved data" # src/app/debug/index.tsx
 
-home -> workout: "Start workout, or what's next.\nStraight to logging with one unfinished"
+home -> workout: "Start workout.\nStraight to logging with one unfinished"
 home -> history: History
-home -> program: Program, or what's next with no program
-home -> program: What's next if not split, to Days
-home -> setup.calibrate: Start Exercise Calibration
+home -> program: Program
+home -> setup.calibrate: Calibration
 home -> setup.gym: My Gym
 home -> debug: Debug tools
 
