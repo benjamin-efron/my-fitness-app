@@ -1,13 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { dropEveryTable, withDatabase } from './database';
 import { saveProgram, getProgram } from './programStorage';
-import type { Program } from './programStorage';
-
-// jest.mock calls are hoisted above imports by the babel-jest transform,
-// so this runs before `./programStorage` (and its AsyncStorage import)
-// is evaluated despite the source-order position here.
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+import type { Program, ProgramExerciseTarget } from './programStorage';
 
 const program: Program = {
   exercises: [
@@ -25,9 +18,22 @@ const program: Program = {
 };
 
 afterEach(async () => {
-  await AsyncStorage.clear();
+  await withDatabase(dropEveryTable);
   jest.restoreAllMocks();
+  jest.useRealTimers();
 });
+
+const bench: ProgramExerciseTarget = { exerciseId: 'bench', weeklySets: 4, reps: 8, weight: 135, restSeconds: 90 };
+const squat: ProgramExerciseTarget = { exerciseId: 'squat', weeklySets: 4, reps: 5, weight: 225, restSeconds: 120 };
+
+function saved(overrides: Partial<Program>): Program {
+  return { exercises: [], days: [], warmupExerciseIds: [], updatedAt: '2020-01-01T00:00:00.000Z', ...overrides };
+}
+
+/** Runs raw SQL, for programs the app would never save itself. */
+function sql(source: string) {
+  return withDatabase((db) => db.execAsync(source));
+}
 
 describe('saveProgram / getProgram', () => {
   it('round-trips a program with a non-empty exercises list', async () => {
@@ -69,63 +75,74 @@ describe('saveProgram / getProgram', () => {
     expect(stored?.warmupExerciseIds).toEqual([]);
   });
 
-  it('drops a repeated exercise from a stored program, keeping the first entry and the order', async () => {
-    await AsyncStorage.setItem(
-      'program',
-      JSON.stringify({
-        exercises: [
-          { exerciseId: 'squat', weeklySets: 6, reps: 5, weight: 225, restSeconds: 120 },
-          { exerciseId: 'bench', weeklySets: 4, reps: 8, weight: 135, restSeconds: 90 },
-          { exerciseId: 'squat', weeklySets: 2, reps: 10, weight: 135, restSeconds: 60 },
-        ],
-        warmupExerciseIds: [],
-        updatedAt: '2020-01-01T00:00:00.000Z',
+  it('reads back days and warmups in their order, keeping a day with no exercises', async () => {
+    const split = saved({
+      exercises: [squat, bench],
+      days: [
+        { exercises: [{ exerciseId: 'squat', sets: 2 }, { exerciseId: 'bench', sets: 1 }] },
+        { exercises: [] },
+        { exercises: [{ exerciseId: 'bench', sets: 3 }, { exerciseId: 'squat', sets: 2 }] },
+      ],
+      warmupExerciseIds: ['jumping_jacks', 'cat_cow', 'hip_circles'],
+    });
+
+    await saveProgram(split);
+
+    expect(await getProgram()).toEqual({ ...split, updatedAt: expect.any(String) });
+  });
+
+  it('keeps a weight with decimals and targets with no reps or weight', async () => {
+    const targets = [{ ...bench, weight: 47.5 }, { ...squat, reps: null, weight: null }];
+
+    await saveProgram(saved({ exercises: targets }));
+
+    expect((await getProgram())?.exercises).toEqual(targets);
+  });
+
+  it('replaces the days and warmups too on a second save', async () => {
+    await saveProgram(
+      saved({
+        exercises: [bench, squat],
+        days: [{ exercises: [{ exerciseId: 'bench', sets: 2 }] }, { exercises: [{ exerciseId: 'squat', sets: 2 }] }],
+        warmupExerciseIds: ['cat_cow', 'hip_circles'],
       })
     );
+
+    await saveProgram(saved({ exercises: [squat], days: [{ exercises: [{ exerciseId: 'squat', sets: 4 }] }], warmupExerciseIds: ['arm_circles'] }));
+
+    expect(await getProgram()).toMatchObject({
+      exercises: [squat],
+      days: [{ exercises: [{ exerciseId: 'squat', sets: 4 }] }],
+      warmupExerciseIds: ['arm_circles'],
+    });
+    const counts = await withDatabase((db) =>
+      db.getFirstAsync(
+        `SELECT (SELECT COUNT(*) FROM program_exercise) AS exercises, (SELECT COUNT(*) FROM program_day) AS days,
+          (SELECT COUNT(*) FROM program_day_exercise) AS entries, (SELECT COUNT(*) FROM program_warmup) AS warmups`
+      )
+    );
+    expect(counts).toEqual({ exercises: 1, days: 1, entries: 1, warmups: 1 });
+  });
+
+  it('saves a program with a repeated exercise without it, keeping the first entry and the order', async () => {
+    await saveProgram(saved({ exercises: [squat, bench, { ...squat, weeklySets: 2 }] }));
 
     const stored = await getProgram();
 
     expect(stored?.exercises.map((target) => target.exerciseId)).toEqual(['squat', 'bench']);
-    expect(stored?.exercises[0].weeklySets).toBe(6);
+    expect(stored?.exercises[0].weeklySets).toBe(4);
   });
 
-  it('reads a program saved before there were days as having no days', async () => {
-    await AsyncStorage.setItem(
-      'program',
-      JSON.stringify({
-        exercises: [{ exerciseId: 'bench', weeklySets: 4, reps: 8, weight: 135, restSeconds: 90 }],
-        warmupExerciseIds: [],
-        updatedAt: '2020-01-01T00:00:00.000Z',
-      })
-    );
-
-    const stored = await getProgram();
-
-    expect(stored?.days).toEqual([]);
-  });
-
-  it('keeps at most seven days', async () => {
-    await AsyncStorage.setItem(
-      'program',
-      JSON.stringify({
-        exercises: [],
-        days: Array.from({ length: 9 }, () => ({ exercises: [] })),
-        warmupExerciseIds: [],
-        updatedAt: '2020-01-01T00:00:00.000Z',
-      })
-    );
+  it('saves at most seven days', async () => {
+    await saveProgram(saved({ days: Array.from({ length: 9 }, () => ({ exercises: [] })) }));
 
     expect((await getProgram())?.days).toHaveLength(7);
   });
 
-  it("drops day entries that don't fit instead of failing", async () => {
-    await AsyncStorage.setItem(
-      'program',
-      JSON.stringify({
-        exercises: [
-          { exerciseId: 'bench', weeklySets: 4, reps: 8, weight: 135, restSeconds: 90 },
-          { exerciseId: 'squat', weeklySets: 4, reps: 5, weight: 225, restSeconds: 120 },
-        ],
+  it("saves a program without the day entries that don't fit, instead of failing", async () => {
+    await saveProgram(
+      saved({
+        exercises: [bench, squat],
         days: [
           {
             exercises: [
@@ -133,22 +150,18 @@ describe('saveProgram / getProgram', () => {
               { exerciseId: 'bench', sets: 5 }, // same exercise twice on one day
               { exerciseId: 'deadlift', sets: 3 }, // not in the weekly targets
               { exerciseId: 'squat', sets: 0 }, // not a positive number of sets
-              { exerciseId: 'squat', sets: 'three' },
+              { exerciseId: 'squat', sets: 'three' as unknown as number },
               { exerciseId: 'squat', sets: 1.5 }, // not a whole number
             ],
           },
-          { exercises: 'not a list' },
-          null,
+          { exercises: 'not a list' as unknown as [] },
+          null as unknown as { exercises: [] },
           { exercises: [{ exerciseId: 'squat', sets: 4 }] },
         ],
-        warmupExerciseIds: [],
-        updatedAt: '2020-01-01T00:00:00.000Z',
       })
     );
 
-    const stored = await getProgram();
-
-    expect(stored?.days).toEqual([
+    expect((await getProgram())?.days).toEqual([
       { exercises: [{ exerciseId: 'bench', sets: 2 }] },
       { exercises: [] },
       { exercises: [] },
@@ -156,16 +169,46 @@ describe('saveProgram / getProgram', () => {
     ]);
   });
 
-  it('reads a damaged program as none, so a new one can be started', async () => {
-    for (const damaged of ['{not json', 'null', '"text"']) {
-      await AsyncStorage.setItem('program', damaged);
-      expect(await getProgram()).toBeNull();
-    }
+  it("drops saved day entries that don't fit when reading", async () => {
+    await saveProgram(saved({ exercises: [bench, squat], days: [{ exercises: [] }, { exercises: [] }] }));
+    await sql(`INSERT INTO program_day_exercise (program_id, day_number, exercise_id, position, sets) VALUES
+      (1, 1, 'bench', 0, 0), (1, 1, 'squat', 1, 'three'), (1, 2, 'squat', 0, 1.5), (1, 2, 'bench', 1, 3)`);
+
+    expect((await getProgram())?.days).toEqual([{ exercises: [] }, { exercises: [{ exerciseId: 'bench', sets: 3 }] }]);
   });
 
-  it('reads a program with no list of warmups as having none', async () => {
-    await AsyncStorage.setItem('program', JSON.stringify({ exercises: [], days: [] }));
+  it('keeps at most seven of the days saved', async () => {
+    await saveProgram(saved({}));
+    await sql(`INSERT INTO program_day (program_id, day_number) VALUES (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8)`);
 
-    expect((await getProgram())?.warmupExerciseIds).toEqual([]);
+    expect((await getProgram())?.days).toHaveLength(7);
+  });
+
+  it('throws when the program table has an older shape, so the program is never read as none and replaced', async () => {
+    await sql(
+      `DROP TABLE program_day_exercise; DROP TABLE program_warmup; DROP TABLE program_day; DROP TABLE program_exercise; DROP TABLE program;
+      CREATE TABLE program (data TEXT); INSERT INTO program VALUES ('{"exercises":[]}')`
+    );
+
+    await expect(getProgram()).rejects.toThrow();
+  });
+
+  it('saves the same exercise twice on one day once, keeping the first', async () => {
+    await saveProgram(
+      saved({
+        exercises: [bench],
+        days: [{ exercises: [{ exerciseId: 'bench', sets: 2 }, { exerciseId: 'bench', sets: 3 }] }],
+      })
+    );
+
+    expect((await getProgram())?.days).toEqual([{ exercises: [{ exerciseId: 'bench', sets: 2 }] }]);
+  });
+
+  it('applies two saves started one after the other without waiting, and the second is what reads back', async () => {
+    const first = saveProgram(saved({ exercises: [bench] }));
+    const second = saveProgram(saved({ exercises: [squat], warmupExerciseIds: ['cat_cow'] }));
+
+    await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
+    expect(await getProgram()).toMatchObject({ exercises: [squat], warmupExerciseIds: ['cat_cow'] });
   });
 });

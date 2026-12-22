@@ -14,7 +14,8 @@ A prototype is any HTML page. Its <title> goes above its phone, and these are op
 
 It can load files from its own folder, and the app's data from /data/, such as
 /data/exercises.json. The sample program today's app starts with is at
-/prototypes/sample-data.json.
+/prototypes/sample-data.json. Every page is sent with the headers the app's database
+needs in a browser (see serve.py), so a page can't load files from other sites.
 
 This builds the app first, so "today" is the code you have now. Prototype changes
 only need the page reloaded. Ctrl+C stops it.
@@ -29,6 +30,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from screenshots import build
+from serve import AppHandler, find_page
 
 ROOT = Path(__file__).resolve().parent.parent
 PROTOTYPES = ROOT / "prototypes"
@@ -46,7 +48,7 @@ def find(paths):
     return files
 
 
-class Handler(SimpleHTTPRequestHandler):
+class Handler(AppHandler):
     prototypes = []
 
     def do_GET(self):
@@ -69,21 +71,14 @@ class Handler(SimpleHTTPRequestHandler):
         for prefix, folder in folders.items():
             if path.startswith(prefix):
                 self.directory = str(folder)
-                return super().translate_path(path[len(prefix) - 1:])
-        self.directory = str(ROOT / "dist")
-        file = Path(super().translate_path(path))
+                return SimpleHTTPRequestHandler.translate_path(self, path[len(prefix) - 1:])
         # The app's pages are files like program/pick.html, opened as /program/pick.
-        for page in (file, file.with_name(f"{file.name}.html"), file / "index.html"):
-            if page.is_file():
-                return str(page)
-        return str(ROOT / "dist" / "index.html")
+        self.directory = str(ROOT / "dist")
+        return find_page(self.directory, SimpleHTTPRequestHandler.translate_path(self, path))
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
-
-    def log_message(self, *args):
-        pass
 
 
 def main():

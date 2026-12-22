@@ -32,10 +32,10 @@ const WIDTH = 390, HEIGHT = 780;
 
 async function reset(phone) {
   if (phone.src === '/') {
-    // The app keeps its data in this browser's storage, under the same keys as on the phone.
-    const data = await (await fetch('/prototypes/sample-data.json')).json();
+    // The app loads this into its database when it starts, replacing what it had, then removes it.
+    const data = await (await fetch('/prototypes/sample-data.json')).text();
     localStorage.clear();
-    for (const [key, value] of Object.entries(data)) localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem('seed', data);
   }
   const frame = document.createElement('iframe');
   frame.title = phone.title;

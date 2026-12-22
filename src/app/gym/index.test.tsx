@@ -1,13 +1,12 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { clearAllData } from '@/data/debugData';
 import { equipmentDescription } from '@/data/equipmentDescriptions';
+import { getGym } from '@/data/gymStorage';
+import { seedSavedData } from '@/data/seed';
+import { sql } from '@/testing/database';
 
 import MyGymScreen from './index';
-
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -58,12 +57,11 @@ function tickedRows(): string[] {
 }
 
 async function storeGym(equipment: string[]) {
-  await AsyncStorage.setItem('gym', JSON.stringify({ equipment, updatedAt: '2026-12-01T00:00:00.000Z' }));
+  await seedSavedData({ gym: { equipment, updatedAt: '2026-12-01T00:00:00.000Z' } });
 }
 
-async function storedGym(): Promise<unknown> {
-  const raw = await AsyncStorage.getItem('gym');
-  return raw === null ? null : JSON.parse(raw);
+function storedGym() {
+  return getGym();
 }
 
 /** Renders the screen and waits for the saved gym to be read, which is when the rows appear. */
@@ -77,7 +75,7 @@ async function renderGym() {
 
 describe('MyGymScreen (/gym)', () => {
   afterEach(async () => {
-    await AsyncStorage.clear();
+    await clearAllData();
     mockBack.mockClear();
     mockReplace.mockClear();
     mockCanGoBack.mockReset();
@@ -137,7 +135,8 @@ describe('MyGymScreen (/gym)', () => {
   });
 
   it('treats a broken save as not set up', async () => {
-    await AsyncStorage.setItem('gym', '{"equipment":"dumbbell"}');
+    await storeGym(['dumbbell']);
+    await sql("UPDATE gym_equipment SET equipment = X'01'");
 
     await renderGym();
 
@@ -184,7 +183,7 @@ describe('MyGymScreen (/gym)', () => {
     await fireEvent.press(row('Dumbbell'));
     await view.unmount();
 
-    expect(await AsyncStorage.getItem('gym')).toBeNull();
+    expect(await storedGym()).toBeNull();
   });
 
   describe('equipment descriptions', () => {

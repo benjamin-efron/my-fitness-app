@@ -1,11 +1,11 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { ExercisePicker } from './ExercisePicker';
-
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+import type { CalibrationResult } from '@/data/calibrationStorage';
+import { clearAllData } from '@/data/debugData';
+import { saveGym } from '@/data/gymStorage';
+import { seedSavedData } from '@/data/seed';
+import { sql } from '@/testing/database';
 
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => [
@@ -28,7 +28,7 @@ jest.mock('@/data/exercises', () => ({
   ],
 }));
 
-const calibration = {
+const calibration: CalibrationResult = {
   exerciseId: 'calibrated-exercise',
   repsCompleted: 8,
   weightUsed: 50,
@@ -57,14 +57,13 @@ async function renderSettledPicker(
 }
 
 describe('ExercisePicker', () => {
-  beforeEach(() => AsyncStorage.setItem('calibration:calibrated-exercise', JSON.stringify(calibration)));
+  beforeEach(() => seedSavedData({ calibrations: [calibration] }));
 
-  afterEach(async () => {
-    await AsyncStorage.clear();
-  });
+  afterEach(() => clearAllData());
 
   it('lists every exercise when one saved calibration is damaged, marking only the readable one', async () => {
-    await AsyncStorage.setItem('calibration:uncalibrated-exercise', '{not json');
+    await seedSavedData({ calibrations: [calibration, { ...calibration, exerciseId: 'uncalibrated-exercise' }] });
+    await sql("UPDATE calibration SET weight_used = 'heavy' WHERE exercise_id = 'uncalibrated-exercise'");
     await renderSettledPicker();
 
     expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();
@@ -178,10 +177,7 @@ describe('ExercisePicker', () => {
   });
 
   it('with a gym saved, starts with "My gym only" on and leaves out what the gym lacks until it is turned off', async () => {
-    await AsyncStorage.setItem(
-      'gym',
-      JSON.stringify({ equipment: ['smith_machine'], updatedAt: '2026-12-11T00:00:00.000Z' })
-    );
+    await saveGym(['smith_machine']);
 
     await render(<ExercisePicker onSelect={jest.fn()} />);
 

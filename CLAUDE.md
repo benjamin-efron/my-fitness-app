@@ -9,7 +9,7 @@ Exact versions are in `package.json`.
 - **Expo** with Expo Router (file-based routing, `src/app/` directory)
 - **React Native** and **React**
 - **TypeScript**
-- **AsyncStorage** for all persistence (JSON blobs)
+- **SQLite** through `expo-sqlite` for everything the app saves
 - **react-native-reanimated** and **react-native-gesture-handler** already installed
 
 ## Commands
@@ -58,14 +58,13 @@ OpenSpec is one of this project's packages, not installed on the computer. Its s
 
 ## Data & Storage
 
-- **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data — not persisted via AsyncStorage.
-- **All app state** (calibration results, program, workout history) is stored via AsyncStorage as JSON blobs.
+- **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data, not saved in the database. The warmup list in `data/warmupExercises.json` is the same.
+- **Everything the app saves** is in one SQLite database on the device, `app.db`, through `expo-sqlite`. `src/data/database.ts` has the tables, and runs every read and write one at a time through a single queue. The tables follow the saved data: `gym` and `gym_equipment`; `calibration`; `program`, `program_exercise`, `program_day`, `program_day_exercise` and `program_warmup`; and `workout`, `workout_exercise` and `workout_set`, which hold the unfinished workout and the finished ones (`finished_at` is null until it's finished).
+- **Write SQL that Postgres would also accept**, so the tables can move to a server later: no JSON columns, `AUTOINCREMENT`, `STRICT` tables or `INSERT OR REPLACE`. Bind `null`, never `undefined`, and booleans as 1 or 0. `PRAGMA` and `sqlite_master` are fine for housekeeping.
+- **There are no migrations.** A table an older version made with other columns is left as it is, and what's in it shows as saved but unreadable in the debug tools, which clear it. Nothing saved in AsyncStorage by older versions is read.
+- **Tests** run the real SQL against Node's built-in `node:sqlite`, through `src/testing/expoSqlite.ts`, which Jest uses in place of `expo-sqlite`. Set up saved data with `seedSavedData` from `src/data/seed.ts`, and damaged rows with raw SQL from `src/testing/database.ts`.
+- **On web** (screenshots and prototypes), `expo-sqlite` needs the cross-origin isolation headers `scripts/serve.py` and `metro.config.js` send. Sample data is left in the browser's `localStorage` under `seed`, and the app loads it when it starts.
 - No backend, no networking, no auth.
-
-Install AsyncStorage when needed:
-```bash
-npx expo install @react-native-async-storage/async-storage
-```
 
 ## How Development Works
 

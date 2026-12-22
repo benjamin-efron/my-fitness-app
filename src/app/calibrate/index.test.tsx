@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -8,13 +7,14 @@ import RootLayout from '@/app/_layout';
 import CalibrationForm from '@/app/calibrate/[id]';
 import CalibrationGroupScreen from '@/app/calibrate/group/[group]';
 import CalibrationScreen from '@/app/calibrate';
+import type { CalibrationResult } from '@/data/calibrationStorage';
+import { clearAllData } from '@/data/debugData';
+import { seedSavedData } from '@/data/seed';
+import { sql } from '@/testing/database';
 
 // Runs Calibration's screens together, with the real router and the real
 // storage code, so the tests can follow the user from screen to screen.
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 
 jest.mock('@/data/exercises', () => {
   const exercise = (name: string, primaryMuscles: string[], secondaryMuscles: string[], equipment: string) => ({
@@ -40,7 +40,7 @@ jest.mock('@/data/exercises', () => {
   return { loadExercises: () => exercises };
 });
 
-function calibration(exerciseId: string, overrides = {}) {
+function calibration(exerciseId: string, overrides = {}): CalibrationResult {
   return {
     exerciseId,
     repsCompleted: 12,
@@ -54,12 +54,13 @@ function calibration(exerciseId: string, overrides = {}) {
 }
 
 /** Opens Calibration from home, with these exercises calibrated and, if given, a gym with `gym` saved. */
-async function openCalibration(calibrated: string[] = [], gym?: string[]) {
-  for (const id of calibrated) {
-    await AsyncStorage.setItem(`calibration:${id}`, JSON.stringify(calibration(id)));
-  }
-  if (gym) {
-    await AsyncStorage.setItem('gym', JSON.stringify({ equipment: gym, updatedAt: '2026-01-01T00:00:00.000Z' }));
+async function openCalibration(calibrated: string[] = [], gym?: string[], damaged: string[] = []) {
+  await seedSavedData({
+    calibrations: [...calibrated, ...damaged].map((id) => calibration(id)),
+    gym: gym ? { equipment: gym, updatedAt: '2026-01-01T00:00:00.000Z' } : undefined,
+  });
+  for (const id of damaged) {
+    await sql(`UPDATE calibration SET weight_used = 'heavy' WHERE exercise_id = '${id}'`);
   }
   await renderRouter(
     {
@@ -118,9 +119,7 @@ async function calibrate({ weight }: { weight?: string } = {}) {
   await press('Save');
 }
 
-afterEach(async () => {
-  await AsyncStorage.clear();
-});
+afterEach(() => clearAllData());
 
 describe('muscle groups', () => {
   it('sets every group apart as not covered with nothing calibrated', async () => {
@@ -161,8 +160,7 @@ describe('muscle groups', () => {
   });
 
   it("counts an exercise the gym can't do, and ignores a damaged calibration", async () => {
-    await AsyncStorage.setItem('calibration:pull-up', '{not json');
-    await openCalibration(['bench-press'], ['dumbbell']);
+    await openCalibration(['bench-press'], ['dumbbell'], ['pull-up']);
 
     expect(groupsIn('covered-groups')).toEqual(['chest', 'triceps']);
   });

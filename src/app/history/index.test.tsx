@@ -1,13 +1,13 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import HistoryScreen from './index';
+import { clearAllData } from '@/data/debugData';
+import { seedSavedData } from '@/data/seed';
 import type { FinishedWorkout, LoggedExercise } from '@/data/workout';
+import { getFinishedWorkouts } from '@/data/workoutStorage';
+import { openedDatabase, replaceWithOlderShape } from '@/testing/database';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 
 // "Now" is Thursday, December 10, 2026, around midday local time, unless a
 // test moves it, through the one place the screen reads the time from.
@@ -70,8 +70,8 @@ function finished(startedAt: string, logged: Logged[] = [{ exerciseId: 'bench-pr
   return { dayNumber: 1, startedAt, finishedAt: startedAt, exercises: logged.map(exercise) };
 }
 
-async function storeFinished(workouts: unknown) {
-  await AsyncStorage.setItem('workouts', JSON.stringify(workouts));
+async function storeFinished(workouts: FinishedWorkout[]) {
+  await seedSavedData({ workouts });
 }
 
 async function renderHistory() {
@@ -113,7 +113,7 @@ describe('HistoryScreen (/history)', () => {
   });
 
   afterEach(async () => {
-    await AsyncStorage.clear();
+    await clearAllData();
     jest.clearAllMocks();
   });
 
@@ -127,11 +127,14 @@ describe('HistoryScreen (/history)', () => {
       expect(screen.queryByText('December 2026')).not.toBeOnTheScreen();
     });
 
-    it.each([
-      ['the saved list is not a list', { not: 'a list' }],
-      ['no workout has a readable start', [finished('not a date')]],
-    ])('shows the same when %s', async (_what, stored) => {
-      await storeFinished(stored);
+    it('shows the same when no workout has a readable start', async () => {
+      await storeFinished([finished('not a date')]);
+
+      await renderEmpty();
+    });
+
+    it('shows the same when the workout table has an older shape', async () => {
+      await replaceWithOlderShape('workout');
 
       await renderEmpty();
     });
@@ -139,16 +142,19 @@ describe('HistoryScreen (/history)', () => {
 
   it('changes no saved data while looking around', async () => {
     await storeFinished([finished(local(11, 17)), finished(local(12, 7)), finished(local(12, 9))]);
-    const before = await AsyncStorage.getItem('workouts');
-    jest.mocked(AsyncStorage.setItem).mockClear();
+    const before = await getFinishedWorkouts();
+    const db = await openedDatabase();
+    const writes = [jest.spyOn(db, 'runAsync'), jest.spyOn(db, 'execAsync'), jest.spyOn(db, 'withTransactionAsync')];
 
     await renderHistory();
     await press('Monday, Dec 7: worked out');
     await press('Previous month');
 
-    expect(await AsyncStorage.getItem('workouts')).toBe(before);
-    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
-    expect(AsyncStorage.removeItem).not.toHaveBeenCalled();
+    for (const write of writes) {
+      expect(write).not.toHaveBeenCalled();
+      write.mockRestore();
+    }
+    expect(await getFinishedWorkouts()).toEqual(before);
   });
 
   it('shows a workout finished since, when the screen comes back into view', async () => {

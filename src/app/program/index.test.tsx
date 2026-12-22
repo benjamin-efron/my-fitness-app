@@ -1,12 +1,14 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { address, goBack, openProgram, program, savedProgram, target } from '@/testing/program';
+import type { CalibrationResult } from '@/data/calibrationStorage';
+import { clearAllData } from '@/data/debugData';
+import * as programStorage from '@/data/programStorage';
+import { saveProgram } from '@/data/programStorage';
+import type { SeedData } from '@/data/seed';
+import { holdNext, sql } from '@/testing/database';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
 }));
@@ -24,7 +26,8 @@ function onDays(...days: Record<string, number>[]) {
 const bench6 = target('bench-press', { weeklySets: 6 });
 const squat4 = target('squat', { weeklySets: 4 });
 
-beforeEach(() => AsyncStorage.clear());
+beforeEach(() => clearAllData());
+afterEach(() => jest.restoreAllMocks());
 
 describe('Program (/program)', () => {
   it('opens on the exercises, with the muscle groups and then the days after them', async () => {
@@ -63,22 +66,26 @@ describe('Program (/program)', () => {
     await openProgram(['/program?tab=days'], { program: program([squat4]) });
     await act(async () => router.push('/program/warmups'));
 
-    let finishReading = (_stored: string) => {};
-    jest.mocked(AsyncStorage.getItem).mockImplementationOnce(() => new Promise((resolve) => (finishReading = resolve)));
-    const setItem = jest.mocked(AsyncStorage.setItem).mockClear();
+    // Saved elsewhere while the Program screen is out of view, so it shows once read.
+    await saveProgram(program([bench6, squat4]));
+    const finishReading = await holdNext('getFirstAsync');
+    const save = jest.spyOn(programStorage, 'saveProgram');
     await goBack();
     await press('One more set of Squat on Day 1');
-    expect(setItem).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
 
-    await act(async () => finishReading(JSON.stringify(program([bench6, squat4]))));
+    await act(async () => finishReading());
     expect(screen.getByTestId('day-row-bench-press')).toBeOnTheScreen();
+    expect((await savedProgram())?.exercises).toEqual([bench6, squat4]);
   });
 
-  it("starts empty when the saved program can't be read", async () => {
-    await AsyncStorage.setItem('program', '{not json');
-    await openProgram(['/program']);
+  it("leaves out the day entries it can't use, instead of failing", async () => {
+    await saveProgram(program([bench6, squat4], { days: onDays({ squat: 2 }) }));
+    await sql(`INSERT INTO program_day_exercise (program_id, day_number, exercise_id, position, sets) VALUES (1, 1, 'bench-press', 1, 'two')`);
+    await openProgram(['/program?tab=days'], null);
 
-    expect(screen.getByText('No exercises yet.')).toBeOnTheScreen();
+    expect(screen.getByTestId('day-sets-squat')).toHaveTextContent('2');
+    expect(screen.getByTestId('day-sets-bench-press')).toHaveTextContent('0');
   });
 });
 
@@ -200,14 +207,14 @@ describe('Exercises tab', () => {
 });
 
 describe('Days tab', () => {
-  async function openDays(days: Record<string, number>[] = [], data: Record<string, unknown> = {}) {
+  async function openDays(days: Record<string, number>[] = [], data: SeedData = {}) {
     await openProgram(['/program?tab=days'], {
       program: program([bench6, squat4], { days: onDays(...days), warmupExerciseIds: ['arm_circles'] }),
       ...data,
     });
   }
 
-  function calibration(exerciseId: string) {
+  function calibration(exerciseId: string): CalibrationResult {
     return {
       exerciseId,
       repsCompleted: 12,
@@ -273,7 +280,7 @@ describe('Days tab', () => {
   });
 
   it('shows how much work the day is', async () => {
-    await openDays([{ 'bench-press': 4 }], { 'calibration:bench-press': calibration('bench-press') });
+    await openDays([{ 'bench-press': 4 }], { calibrations: [calibration('bench-press')] });
 
     await waitFor(() => expect(screen.getByTestId('day-enjoyment')).toHaveTextContent('👍 ×1'));
     // 40 s for 12 reps to failure, scaled to 10 reps: 4 × (33 s + 90 s rest) = 493 s.

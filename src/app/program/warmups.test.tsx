@@ -1,17 +1,14 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen } from '@testing-library/react-native';
 
 import { goBack, openProgram, program, savedProgram, target } from '@/testing/program';
+import { clearAllData } from '@/data/debugData';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
 }));
 
 describe('Warmup (/program/warmups)', () => {
-  beforeEach(() => AsyncStorage.clear());
+  beforeEach(() => clearAllData());
 
   it('saves each warmup as it is turned on or off, leaving the rest of the program alone', async () => {
     await openProgram(['/program', '/program/warmups'], {

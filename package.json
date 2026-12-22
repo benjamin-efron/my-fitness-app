@@ -3,7 +3,6 @@
   "main": "expo-router/entry",
   "version": "1.0.0",
   "dependencies": {
-    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
@@ -62,6 +61,9 @@
     "modulePathIgnorePatterns": [
       "<rootDir>/.claude/worktrees/"
     ],
-    "testTimeout": 15000
+    "testTimeout": 15000,
+    "moduleNameMapper": {
+      "^expo-sqlite$": "<rootDir>/src/testing/expoSqlite.ts"
+    }
   }
 }

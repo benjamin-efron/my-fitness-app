@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -11,12 +10,15 @@ import GroupScreen from '@/app/program/group/[group]';
 import PickScreen from '@/app/program/pick';
 import WarmupScreen from '@/app/program/warmups';
 import type { Exercise } from '@/data/exercises';
+import { getProgram } from '@/data/programStorage';
 import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
+import { seedSavedData } from '@/data/seed';
+import type { SeedData } from '@/data/seed';
 
 /**
  * Runs the Program screens together, with the real router and the real
- * storage code over an in-memory AsyncStorage, so tests can follow the user
- * from screen to screen. Each test file still has to mock AsyncStorage and
+ * storage code over the in-memory `expo-sqlite` stand-in, so tests can follow
+ * the user from screen to screen. Each test file still has to mock
  * `@/data/exercises` itself, since Jest only allows that in the test file.
  */
 
@@ -37,15 +39,17 @@ export function program(exercises: ProgramExerciseTarget[], overrides: Partial<P
 }
 
 /** The program as it's saved right now, or null with none. */
-export async function savedProgram(): Promise<Program | null> {
-  const raw = await AsyncStorage.getItem('program');
-  return raw === null ? null : JSON.parse(raw);
+export function savedProgram(): Promise<Program | null> {
+  return getProgram();
 }
 
-/** Opens `paths` one on top of the other, starting from `first`, with `data` already saved. */
-export async function openProgram(paths: string[], data: Record<string, unknown> = {}, first = '/') {
-  for (const [key, value] of Object.entries(data)) {
-    await AsyncStorage.setItem(key, JSON.stringify(value));
+/**
+ * Opens `paths` one on top of the other, starting from `first`, with only
+ * `data` saved. With `data` null, what's saved already is kept.
+ */
+export async function openProgram(paths: string[], data: SeedData | null = {}, first = '/') {
+  if (data) {
+    await seedSavedData(data);
   }
   await renderRouter(
     {

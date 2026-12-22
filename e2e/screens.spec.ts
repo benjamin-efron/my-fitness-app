@@ -3,9 +3,12 @@ import path from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import type { SeedData } from '@/data/seed';
+
 import {
   coverageSampleData,
   debugSampleData,
+  gym,
   gymSampleData,
   historyNow,
   historySampleData,
@@ -24,7 +27,7 @@ type Screen = {
   name: string;
   path: string;
   /** Saved data to start with. Defaults to none, as if the app was just installed. */
-  data?: Record<string, unknown>;
+  data?: SeedData;
   /** The time the browser's clock reads, as ISO 8601, for screens that show dates. Defaults to the real time. */
   now?: string;
   /** Gets to the right place, and checks it arrived. */
@@ -62,7 +65,7 @@ const screens: Screen[] = [
   {
     name: 'calibrate-search',
     path: '/calibrate',
-    data: { ...sampleData, ...gymSampleData },
+    data: gymSampleData,
     steps: async (page) => {
       await page.getByPlaceholder('Search all exercises').fill('Barbell Bench Press');
       await expect(page.getByText("Needs equipment your gym doesn't have")).toBeVisible();
@@ -72,7 +75,7 @@ const screens: Screen[] = [
   {
     name: 'calibrate-group',
     path: '/calibrate',
-    data: { ...coverageSampleData, ...gymSampleData },
+    data: { ...coverageSampleData, gym },
     steps: async (page) => {
       await page.getByTestId('calibration-group-quads').click();
       await expect(page.getByRole('button', { name: 'Remove Dumbbell' })).toBeVisible();
@@ -524,10 +527,9 @@ for (const screen of screens) {
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
 
+    // The app loads this into its database when it starts, then removes it.
     await page.addInitScript((data) => {
-      for (const [key, value] of Object.entries(data)) {
-        localStorage.setItem(key, JSON.stringify(value));
-      }
+      localStorage.setItem('seed', JSON.stringify(data));
     }, screen.data ?? {});
 
     if (screen.now) {

@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createRef } from 'react';
 import { ScrollView } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
@@ -6,13 +5,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import WorkoutScreen from './index';
 import { colors } from '@/constants/theme';
+import { withDatabase } from '@/data/database';
+import { clearAllData } from '@/data/debugData';
+import { writeProgram } from '@/data/programStorage';
 import type { Program, ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
 import type { Workout, WorkoutExercise, WorkoutSet } from '@/data/workout';
-import { getCurrentWorkout, getFinishedWorkouts } from '@/data/workoutStorage';
-
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+import { getCurrentWorkout, getFinishedWorkouts, writeCurrentWorkout } from '@/data/workoutStorage';
+import { openedDatabase, replaceWithOlderShape, sql } from '@/testing/database';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -77,8 +76,9 @@ function seededProgram(days: ProgramDay[] = splitDays, exercises: ProgramExercis
   return { exercises, days, warmupExerciseIds: [], updatedAt: '2026-01-01T00:00:00.000Z' };
 }
 
+/** Saves the program exactly as given, leaving the rest of what's saved alone. */
 async function storeProgram(program: Program) {
-  await AsyncStorage.setItem('program', JSON.stringify(program));
+  await withDatabase((db) => db.withTransactionAsync(() => writeProgram(db, program)));
 }
 
 function workoutExercise(overrides: Partial<WorkoutExercise> & { exerciseId: string; name: string }): WorkoutExercise {
@@ -94,8 +94,9 @@ function logged(reps: number, weight: number | null): WorkoutSet {
   return { reps, weight, done: true };
 }
 
-async function storeWorkout(workout: unknown) {
-  await AsyncStorage.setItem('currentWorkout', JSON.stringify(workout));
+/** Saves the unfinished workout exactly as given, leaving the rest of what's saved alone. */
+async function storeWorkout(workout: Workout) {
+  await withDatabase((db) => db.withTransactionAsync(() => writeCurrentWorkout(db, workout)));
 }
 
 async function renderPicker() {
@@ -177,7 +178,7 @@ describe('WorkoutScreen (/workout)', () => {
     // Waits for any save still queued by the test before wiping storage, so
     // it can't land in the next test.
     await getCurrentWorkout();
-    await AsyncStorage.clear();
+    await clearAllData();
     jest.clearAllMocks();
   });
 
@@ -205,8 +206,8 @@ describe('WorkoutScreen (/workout)', () => {
       });
     });
 
-    it('treats a stored program that is not valid JSON as no program instead of crashing', async () => {
-      await AsyncStorage.setItem('program', '{broken');
+    it('treats a program table of an older shape as no program instead of crashing', async () => {
+      await replaceWithOlderShape('program');
 
       await render(<WorkoutScreen />);
 
@@ -1131,18 +1132,16 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it.each([
-      ['broken', '{"dayNumber": 1, "exercises": "no"}'],
-      [
-        'in the old format',
-        JSON.stringify({
-          dayNumber: 1,
-          startedAt: '2026-02-01T09:00:00.000Z',
-          exercises: [{ ...workoutExercise({ exerciseId: 'squat', name: 'Squat' }), sets: [], cards: [{ reps: 5, weight: 225 }] }],
-        }),
-      ],
-    ])('shows the day picker when the saved unfinished workout is %s', async (_what, saved) => {
+      ['broken', 'UPDATE workout_set SET done = 2'],
+      ['in an older format, with fewer sets than planned', 'DELETE FROM workout_set WHERE position > 0'],
+    ])('shows the day picker when the saved unfinished workout is %s', async (_what, change) => {
       await storeProgram(seededProgram());
-      await AsyncStorage.setItem('currentWorkout', saved);
+      await storeWorkout({
+        dayNumber: 1,
+        startedAt: '2026-02-01T09:00:00.000Z',
+        exercises: [workoutExercise({ exerciseId: 'squat', name: 'Squat' })],
+      });
+      await sql(change);
 
       await renderPicker();
 
@@ -1194,19 +1193,16 @@ describe('WorkoutScreen (/workout)', () => {
       const atHold = new Promise<void>((resolve) => {
         reachedHold = resolve;
       });
-      // The storage mock's setItem is already a jest.fn, so this wraps its own
-      // implementation and puts it back afterwards.
-      const setItem = jest.mocked(AsyncStorage.setItem);
-      const realSetItem = setItem.getMockImplementation();
-      if (!realSetItem) {
-        throw new Error('The AsyncStorage mock has no setItem implementation');
-      }
-      setItem.mockImplementation(async (key, value) => {
-        if (key === 'workouts') {
+      // Holds the insert of the finished workout, which only a finish makes.
+      const db = await openedDatabase();
+      const runAsync = db.runAsync.bind(db);
+      const write = jest.spyOn(db, 'runAsync').mockImplementation(async (...args: Parameters<typeof runAsync>) => {
+        const [source, params] = args as unknown as [string, unknown[]];
+        if (source.startsWith('INSERT INTO workout (') && params[3] !== null) {
           reachedHold();
           await held;
         }
-        return realSetItem(key, value);
+        return runAsync(...args);
       });
 
       try {
@@ -1226,10 +1222,10 @@ describe('WorkoutScreen (/workout)', () => {
           expect(screen.getByText('Workout saved')).toBeOnTheScreen();
         });
       } finally {
-        // Lets the held write through and restores setItem even when the test
-        // fails, so storage isn't left stuck for the tests after this one.
+        // Lets the held write through and restores the database even when the
+        // test fails, so it isn't left stuck for the tests after this one.
         release();
-        setItem.mockImplementation(realSetItem);
+        write.mockRestore();
       }
       expect(await getCurrentWorkout()).toBeNull();
       const finished = await getFinishedWorkouts();

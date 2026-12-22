@@ -1,13 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { dropEveryTable, withDatabase } from './database';
 import { saveCalibration, getCalibration, getCalibrations } from './calibrationStorage';
 import type { CalibrationResult } from './calibrationStorage';
-
-// jest.mock calls are hoisted above imports by the babel-jest transform,
-// so this runs before `./calibrationStorage` (and its AsyncStorage
-// import) is evaluated despite the source-order position here.
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 
 const precise: CalibrationResult = {
   exerciseId: 'barbell-bench-press',
@@ -30,9 +23,30 @@ const approximate: CalibrationResult = {
 };
 
 afterEach(async () => {
-  await AsyncStorage.clear();
+  await withDatabase(dropEveryTable);
   jest.restoreAllMocks();
+  jest.useRealTimers();
 });
+
+/** Saves `result` with some of its columns set to raw SQL, for rows the app would never save itself. */
+function storeRow(result: CalibrationResult, columns: Record<string, string> = {}) {
+  const time = result.time;
+  const values: Record<string, string> = {
+    exercise_id: `'${result.exerciseId}'`,
+    reps_completed: String(result.repsCompleted),
+    weight_used: result.weightUsed === null ? 'NULL' : String(result.weightUsed),
+    time_kind: `'${time.kind}'`,
+    time_seconds: time.kind === 'precise' ? String(time.seconds) : 'NULL',
+    time_bucket: time.kind === 'approximate' ? `'${time.bucket}'` : 'NULL',
+    effort: String(result.effort),
+    notes: `'${result.notes}'`,
+    calibrated_at: `'${result.calibratedAt}'`,
+    ...columns,
+  };
+  return withDatabase((db) =>
+    db.execAsync(`INSERT INTO calibration (${Object.keys(values).join(', ')}) VALUES (${Object.values(values).join(', ')})`)
+  );
+}
 
 describe('saveCalibration / getCalibration', () => {
   it('round-trips a result with a precise time value', async () => {
@@ -73,7 +87,7 @@ describe('saveCalibration / getCalibration', () => {
     expect(stored).toBeNull();
   });
 
-  it('overwrites the previous result on a second save (re-calibration)', async () => {
+  it('overwrites the previous result on a second save (re-calibration), keeping no history', async () => {
     await saveCalibration(precise);
     await saveCalibration({
       ...precise,
@@ -85,6 +99,13 @@ describe('saveCalibration / getCalibration', () => {
 
     expect(stored?.repsCompleted).toBe(12);
     expect(stored?.time).toEqual({ kind: 'approximate', bucket: 'long' });
+    expect(await withDatabase((db) => db.getAllAsync('SELECT * FROM calibration'))).toHaveLength(1);
+  });
+
+  it('keeps a weight and a time with decimals', async () => {
+    await saveCalibration({ ...precise, weightUsed: 22.5, time: { kind: 'precise', seconds: 41.3 } });
+
+    expect(await getCalibration(precise.exerciseId)).toMatchObject({ weightUsed: 22.5, time: { kind: 'precise', seconds: 41.3 } });
   });
 });
 
@@ -96,58 +117,58 @@ describe('no weight', () => {
   });
 
   it('is what an older calibration saved as 0 means', async () => {
-    await AsyncStorage.setItem(`calibration:${precise.exerciseId}`, JSON.stringify({ ...precise, weightUsed: 0 }));
+    await storeRow({ ...precise, weightUsed: 0 });
 
     expect(await getCalibration(precise.exerciseId)).toMatchObject({ weightUsed: null, repsCompleted: precise.repsCompleted });
   });
 });
 
 describe('damaged calibrations', () => {
-  const key = `calibration:${precise.exerciseId}`;
-
   it.each([
-    ['text that is not JSON', '{not json'],
-    ['JSON null', 'null'],
-    ['a number', '42'],
-    ['an array', '[]'],
-    ['an object missing fields', '{}'],
-    ['reps that are not a number', JSON.stringify({ ...precise, repsCompleted: '8' })],
-    ['weight that is not a number', JSON.stringify({ ...precise, weightUsed: '135' })],
-    ['effort outside 1 to 5', JSON.stringify({ ...precise, effort: 7 })],
-    ['notes that are not text', JSON.stringify({ ...precise, notes: 3 })],
-    ['no time', JSON.stringify({ ...precise, time: undefined })],
-    ['a precise time with no seconds', JSON.stringify({ ...precise, time: { kind: 'precise' } })],
-    ['an unknown time bucket', JSON.stringify({ ...precise, time: { kind: 'approximate', bucket: 'huge' } })],
-    ['an unknown kind of time', JSON.stringify({ ...precise, time: { kind: 'sundial', seconds: 4 } })],
-  ])('reads %s as not calibrated', async (_label, raw) => {
-    await AsyncStorage.setItem(key, raw);
+    ['reps that are not a number', { reps_completed: "'eight'" }],
+    ['weight that is not a number', { weight_used: "'heavy'" }],
+    ['effort outside 1 to 5', { effort: '7' }],
+    ['effort that is not a whole number', { effort: '2.5' }],
+    ['notes that are not text', { notes: "X'03'" }],
+    ['a precise time whose seconds are not a number', { time_seconds: "'fast'" }],
+    ['an unknown time bucket', { time_kind: "'approximate'", time_seconds: 'NULL', time_bucket: "'huge'" }],
+    ['a time of calibration that is not text', { calibrated_at: "X'00'" }],
+  ])('reads %s as not calibrated', async (_label, columns) => {
+    await storeRow(precise, columns);
 
     expect(await getCalibration(precise.exerciseId)).toBeNull();
   });
 
-  it('reads as not calibrated when storage itself fails', async () => {
-    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('disk error'));
+  it('reads as not calibrated, everywhere and without throwing, when the table has an older shape', async () => {
+    await withDatabase((db) =>
+      db.execAsync(
+        `DROP TABLE calibration; CREATE TABLE calibration (exercise_id TEXT, result TEXT);
+        INSERT INTO calibration VALUES ('${precise.exerciseId}', '${JSON.stringify(precise)}')`
+      )
+    );
 
     expect(await getCalibration(precise.exerciseId)).toBeNull();
+    expect(await getCalibrations([precise.exerciseId, approximate.exerciseId])).toEqual(new Map());
   });
 
   it('still reads a calibration with every field in order', async () => {
-    await AsyncStorage.setItem(key, JSON.stringify(precise));
+    await storeRow(precise);
 
     expect(await getCalibration(precise.exerciseId)).toEqual(precise);
   });
 
   it('leaves only the damaged one out when reading several', async () => {
-    await AsyncStorage.setItem(key, '{not json');
+    await storeRow(precise, { weight_used: "'heavy'" });
     await saveCalibration(approximate);
 
     const found = await getCalibrations([precise.exerciseId, approximate.exerciseId]);
 
     expect([...found.keys()]).toEqual([approximate.exerciseId]);
+    expect(await getCalibration(approximate.exerciseId)).toMatchObject({ repsCompleted: 10 });
   });
 
   it('can be replaced by calibrating again', async () => {
-    await AsyncStorage.setItem(key, '{not json');
+    await storeRow(precise, { weight_used: "'heavy'" });
     await saveCalibration(precise);
 
     expect(await getCalibration(precise.exerciseId)).toMatchObject({ repsCompleted: 8, weightUsed: 135 });
@@ -162,5 +183,15 @@ describe('getCalibrations', () => {
 
     expect([...found.keys()]).toEqual([precise.exerciseId]);
     expect(found.get(precise.exerciseId)?.repsCompleted).toBe(precise.repsCompleted);
+  });
+
+  it('returns only the exercises asked for, in the order asked for', async () => {
+    await saveCalibration(precise);
+    await saveCalibration(approximate);
+    await saveCalibration({ ...precise, exerciseId: 'squat' });
+
+    const found = await getCalibrations(['squat', precise.exerciseId]);
+
+    expect([...found.keys()]).toEqual(['squat', precise.exerciseId]);
   });
 });

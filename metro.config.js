@@ -18,4 +18,13 @@ config.resolver.blockList = Array.isArray(existingBlockList)
 // expo-sqlite runs on web (screenshots, prototypes) from a WebAssembly file.
 config.resolver.assetExts.push('wasm');
 
+// expo-sqlite's web build needs SharedArrayBuffer, which browsers only allow on
+// pages sent with these headers, so `npx expo start --web` works too. The built
+// app is served with the same ones by scripts/serve.py. It doesn't affect iOS.
+config.server.enhanceMiddleware = (middleware) => (req, res, next) => {
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+  return middleware(req, res, next);
+};
+
 module.exports = config;
