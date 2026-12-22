@@ -60,5 +60,8 @@ export class SQLiteDatabase {
 }
 
 export async function openDatabaseAsync(_databaseName: string): Promise<SQLiteDatabase> {
-  return new SQLiteDatabase(new Database(':memory:'));
+  // node:sqlite turns foreign keys on by default, but SQLite on the phone and
+  // on web starts with them off. Start the same way, so a test catches the
+  // app forgetting to turn them on.
+  return new SQLiteDatabase(new Database(':memory:', { enableForeignKeyConstraints: false }));
 }
