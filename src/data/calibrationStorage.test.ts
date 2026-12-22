@@ -1,6 +1,7 @@
 import { dropEveryTable, withDatabase } from './database';
 import { saveCalibration, getCalibration, getCalibrations } from './calibrationStorage';
 import type { CalibrationResult } from './calibrationStorage';
+import { replaceWithOlderShape } from '@/testing/database';
 
 const precise: CalibrationResult = {
   exerciseId: 'barbell-bench-press',
@@ -193,5 +194,15 @@ describe('getCalibrations', () => {
     const found = await getCalibrations(['squat', precise.exerciseId]);
 
     expect([...found.keys()]).toEqual(['squat', precise.exerciseId]);
+  });
+});
+
+describe('a calibration table of an older shape with no exercise_id column', () => {
+  it('reads as not calibrated, everywhere and without throwing', async () => {
+    await saveCalibration(precise);
+    await replaceWithOlderShape('calibration');
+
+    expect(await getCalibration(precise.exerciseId)).toBeNull();
+    expect(await getCalibrations([precise.exerciseId])).toEqual(new Map());
   });
 });

@@ -5,6 +5,7 @@ import { getProgram } from './programStorage';
 import type { Program } from './programStorage';
 import { seedSavedData } from './seed';
 import { applyWebSeed } from './webSeed';
+import { failNext } from '@/testing/database';
 
 const program: Program = {
   exercises: [{ exerciseId: 'bench', weeklySets: 6, reps: 10, weight: 135, restSeconds: 90 }],
@@ -12,6 +13,11 @@ const program: Program = {
   warmupExerciseIds: [],
   updatedAt: '2026-11-02T08:00:00.000Z',
 };
+
+/** Waits until every database task asked for so far has finished, failed or not. */
+function waitForQueue() {
+  return getProgram().catch(() => null);
+}
 
 /** A stand-in for the browser's localStorage, which Jest doesn't have. */
 function fakeLocalStorage(items: Record<string, string>) {
@@ -63,6 +69,19 @@ describe('applyWebSeed', () => {
 
     expect(await getProgram()).toEqual(program);
     expect(stored.has('seed')).toBe(false);
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it("on web, says so when the sample data can't be saved, so a screenshot fails", async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    fakeLocalStorage({ seed: JSON.stringify({ program }) });
+    // Saving sample data starts by listing the tables to drop.
+    await failNext('getAllAsync');
+
+    applyWebSeed();
+
+    await waitForQueue();
     expect(error).toHaveBeenCalledTimes(1);
   });
 

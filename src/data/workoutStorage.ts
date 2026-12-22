@@ -68,6 +68,26 @@ export async function deleteFinishedWorkouts(db: SQLiteDatabase): Promise<void> 
 }
 
 /**
+ * Whether all three workout tables have the columns this version reads and
+ * writes. A table an older version made with other columns fails this even
+ * when deleting rows from `workout` still works, since nothing refers back
+ * to `workout` from it.
+ */
+export async function workoutTablesFit(db: SQLiteDatabase): Promise<boolean> {
+  try {
+    await db.getAllAsync('SELECT id, day_number, started_at, finished_at FROM workout LIMIT 0');
+    await db.getAllAsync(
+      `SELECT workout_id, position, exercise_id, name, planned_sets, planned_reps, planned_weight
+        FROM workout_exercise LIMIT 0`
+    );
+    await db.getAllAsync('SELECT workout_id, exercise_position, position, reps, weight, done FROM workout_set LIMIT 0');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Stamps the workout with the time it finished, keeps only its logged sets,
  * adds it to the end of the finished workouts, and clears the unfinished one.
  * Returns what was saved.

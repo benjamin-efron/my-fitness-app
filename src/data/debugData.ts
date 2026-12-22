@@ -9,6 +9,7 @@ import {
   deleteFinishedWorkouts,
   readSavedCurrentWorkout,
   readSavedFinishedWorkouts,
+  workoutTablesFit,
 } from './workoutStorage';
 
 /** One kind of saved data the debug screen can clear on its own. */
@@ -169,7 +170,7 @@ export function summarizeSavedData(): Promise<DataSummary> {
  * Removes one kind's saved data and nothing else. Most kinds drop their
  * tables and create them again, so a table of an older shape is replaced.
  * The two workout kinds share tables, so each deletes only its own rows,
- * unless the tables are of an older shape, when all three are replaced,
+ * unless any of the three is of an older shape, when all three are replaced,
  * which clears both: that only happens to workouts that couldn't be read
  * anyway. It goes through the database's queue, so a slow save can't land
  * after the clear.
@@ -177,11 +178,15 @@ export function summarizeSavedData(): Promise<DataSummary> {
 export function clearSavedData(kind: DataKind): Promise<void> {
   return withDatabase(async (db) => {
     if (kind === 'currentWorkout' || kind === 'workouts') {
-      try {
-        await (kind === 'currentWorkout' ? deleteCurrentWorkout(db) : deleteFinishedWorkouts(db));
-      } catch {
-        await recreateTables(db, WORKOUT_TABLES);
+      if (await workoutTablesFit(db)) {
+        try {
+          await (kind === 'currentWorkout' ? deleteCurrentWorkout(db) : deleteFinishedWorkouts(db));
+          return;
+        } catch {
+          // Can't delete from them after all: replaced below like an older shape.
+        }
       }
+      await recreateTables(db, WORKOUT_TABLES);
       return;
     }
     await recreateTables(db, TABLES[kind]);

@@ -8,7 +8,8 @@ import { getProgram, saveProgram } from './programStorage';
 import type { Program } from './programStorage';
 import { seedSavedData } from './seed';
 import type { FinishedWorkout, Workout } from './workout';
-import { getCurrentWorkout, getFinishedWorkouts, saveCurrentWorkout } from './workoutStorage';
+import { finishWorkout, getCurrentWorkout, getFinishedWorkouts, saveCurrentWorkout } from './workoutStorage';
+import { replaceWithOlderShape as replaceTableWithOlderShape } from '@/testing/database';
 
 const calibration = (exerciseId: string): CalibrationResult => ({
   exerciseId,
@@ -357,5 +358,52 @@ describe('clearAllData', () => {
     ).toEqual([]);
     await seedSavedData({ gym });
     expect(await getGym()).toEqual(gym);
+  });
+});
+
+describe('a kind with one of its other tables of an older shape', () => {
+  // A later version is as likely to change a child table, such as the sets,
+  // as a kind's main one. Clearing the kind still has to let it be saved again.
+  const savedAgain: Record<'currentWorkout' | 'workouts' | 'program' | 'gym', () => Promise<unknown>> = {
+    currentWorkout: async () => {
+      await saveCurrentWorkout(currentWorkout);
+      return getCurrentWorkout();
+    },
+    workouts: async () => {
+      const added = await finishWorkout({
+        ...currentWorkout,
+        exercises: [{ ...currentWorkout.exercises[0], sets: [{ reps: 10, weight: 135, done: true }] }],
+      });
+      expect(await getFinishedWorkouts()).toEqual([added]);
+      return added;
+    },
+    program: async () => {
+      await saveProgram(program);
+      return getProgram();
+    },
+    gym: async () => {
+      await seedSavedData({ gym });
+      return getGym();
+    },
+  };
+
+  it.each([
+    ['currentWorkout', 'workout_exercise'],
+    ['currentWorkout', 'workout_set'],
+    ['workouts', 'workout_exercise'],
+    ['workouts', 'workout_set'],
+    ['program', 'program_exercise'],
+    ['program', 'program_day_exercise'],
+    ['gym', 'gym_equipment'],
+  ] as const)("shows %s as saved but unreadable when %s has an older shape, and once it's cleared it can be saved and read again", async (kind, table) => {
+    await storeEverything();
+    await replaceTableWithOlderShape(table);
+
+    expect((await summarizeSavedData())[kind]).toBe("Saved, but can't be read");
+
+    await clearSavedData(kind);
+
+    expect((await summarizeSavedData())[kind]).toBeNull();
+    expect(await savedAgain[kind]()).not.toBeNull();
   });
 });
