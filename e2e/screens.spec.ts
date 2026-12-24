@@ -233,6 +233,7 @@ const screens: Screen[] = [
       await page.getByTestId('group-row-calves').click();
       await page.getByRole('button', { name: 'Add an exercise' }).click();
       await expect(page.getByRole('button', { name: 'Muscles', exact: true })).toContainText('Calves');
+      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
     },
   },
   {
