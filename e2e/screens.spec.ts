@@ -351,6 +351,31 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'workout-finish-stopped',
+    path: '/workout',
+    data: splitSampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: 'Start Day 1' }).click();
+      await page.getByRole('button', { name: 'Complete set 1 of Barbell Bench Press' }).click();
+      await settle(page);
+      // Enough sets that Finish is well below the field.
+      for (let added = 0; added < 8; added += 1) {
+        await page.getByRole('button', { name: 'Add a set of Barbell Bench Press' }).click();
+        await settle(page);
+      }
+      await page.getByRole('button', { name: 'Type weight for Barbell Bench Press set 2' }).click();
+      await page.getByLabel('Weight for Barbell Bench Press set 2', { exact: true }).fill('heavy');
+      const finish = page.getByRole('button', { name: 'Finish workout' });
+      await finish.scrollIntoViewIfNeeded();
+      const message = page.getByText('Type a weight of 0 or more, or leave it empty for no weight.');
+      await expect(page.getByText('Set 2 of', { exact: false })).not.toBeInViewport();
+      await finish.click();
+      await expect(message).toBeInViewport();
+      await expect(page.getByText('Set 2 of', { exact: false })).toBeInViewport();
+      await settle(page);
+    },
+  },
+  {
     name: 'workout-resumed',
     path: '/workout',
     data: workoutSampleData,
