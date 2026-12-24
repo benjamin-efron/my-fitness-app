@@ -109,10 +109,6 @@ A map of how the app's code is organized, and custom lint rules that keep the co
 
 Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
 
-### Shared test helpers
-
-Refactor the tests to use shared helpers.
-
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
@@ -169,3 +165,10 @@ Let the agent that plans a change (`.claude/agents/spec-writer.md`) change code 
 
 **Log:**
 - Built: `make copy` makes the copy, and says how to run tests in it and delete it. The planner may change code there, and only there (#89). Not tried on a Mac yet.
+
+### Shared test helpers
+
+Refactor the tests to use shared helpers.
+
+**Log:**
+- Built: helpers that several test files repeated are now in `src/testing/` (#91). The Workout tests are still one long file.

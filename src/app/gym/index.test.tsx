@@ -1,15 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
-import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
-import RootLayout from '@/app/_layout';
 import { deleteEverything } from '@/data/database';
 import { equipmentDescription } from '@/data/equipmentDescriptions';
 import { getGym } from '@/data/gymStorage';
 import { failStatements, holdNext, runSql } from '@/testing/database';
-import { pressWithoutWaiting } from '@/testing/press';
-import { address, goBack } from '@/testing/program';
+import { address, goBack, openOnTop, startAt } from '@/testing/navigation';
+import { afterSaving, press, pressWithoutWaiting } from '@/testing/press';
 import { saveData } from '@/testing/savedData';
 
 import MyGymScreen from './index';
@@ -62,31 +59,17 @@ const saveButton = () => screen.getByRole('button', { name: 'Save my gym' });
  * would end at Home.
  */
 async function renderGym(from?: '/' | '/program') {
-  await renderRouter(
-    {
-      _layout: RootLayout,
-      index: () => <Text>Home</Text>,
-      'program/index': () => <Text>Program</Text>,
-      'gym/index': MyGymScreen,
-    },
-    { initialUrl: from === undefined ? '/gym' : '/' }
-  );
+  await startAt(from === undefined ? '/gym' : '/', {
+    'program/index': () => <Text>Program</Text>,
+    'gym/index': MyGymScreen,
+  });
   if (from === '/program') {
-    await open('/program');
+    await openOnTop('/program');
   }
   if (from !== undefined) {
-    await open('/gym');
+    await openOnTop('/gym');
   }
   await waitFor(() => expect(saveButton()).toBeOnTheScreen());
-}
-
-async function open(path: '/program' | '/gym') {
-  await act(async () => router.push(path));
-}
-
-/** Waits for every save so far, and then for what the screen does after it. */
-async function afterSaving() {
-  await act(async () => void (await getGym()));
 }
 
 describe('MyGymScreen (/gym)', () => {
@@ -127,12 +110,12 @@ describe('MyGymScreen (/gym)', () => {
     await renderGym();
     expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Select all' }));
+    await press('Select all');
 
     expect(tickedRows()).toEqual(ROWS);
     expect(screen.queryByRole('button', { name: 'Select all' })).not.toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Clear all' }));
+    await press('Clear all');
 
     expect(tickedRows()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeOnTheScreen();
@@ -239,7 +222,7 @@ describe('MyGymScreen (/gym)', () => {
     await pressWithoutWaiting(saveButton());
     await act(async () => saving.reached);
     await goBack();
-    await open('/program');
+    await openOnTop('/program');
     expect(address()).toBe('/program');
     await act(async () => saving.release());
     await afterSaving();

@@ -4,6 +4,7 @@ import { ExercisePicker } from './ExercisePicker';
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import { deleteEverything } from '@/data/database';
 import { runSql } from '@/testing/database';
+import { press } from '@/testing/press';
 import { saveData } from '@/testing/savedData';
 
 jest.mock('@/data/exercises', () => ({
@@ -131,7 +132,7 @@ describe('ExercisePicker', () => {
   it('narrows the list by muscle group and by equipment, showing readable chip names', async () => {
     await renderSettledPicker();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Muscles' }));
+    await press('Muscles');
     await fireEvent.press(screen.getByLabelText('Filter by Chest'));
 
     expect(screen.getByText('Calibrated Exercise')).toBeOnTheScreen();
@@ -139,7 +140,7 @@ describe('ExercisePicker', () => {
     expect(within(screen.getByLabelText('Filter by Upper back')).getByText('Upper back')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByLabelText('Filter by Chest'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Equipment' }));
+    await press('Equipment');
     await fireEvent.press(screen.getByLabelText('Filter by equipment: Smith machine'));
 
     expect(screen.getByText('Uncalibrated Exercise')).toBeOnTheScreen();

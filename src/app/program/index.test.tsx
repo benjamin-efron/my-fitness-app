@@ -1,20 +1,16 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { router } from 'expo-router';
 
 import { deleteEverything } from '@/data/database';
+import { calibration } from '@/testing/calibration';
 import { holdNext, makeOutdated, runSql } from '@/testing/database';
-import { address, goBack, openProgram, program, savedProgram, target } from '@/testing/program';
+import { address, goBack, openOnTop } from '@/testing/navigation';
+import { press } from '@/testing/press';
+import { openProgram, program, savedProgram, target } from '@/testing/program';
 import { saveData } from '@/testing/savedData';
 
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
 }));
-
-async function press(name: string | RegExp, times = 1) {
-  for (let i = 0; i < times; i += 1) {
-    await fireEvent.press(screen.getByRole('button', { name }));
-  }
-}
 
 function onDays(...days: Record<string, number>[]) {
   return days.map((day) => ({ exercises: Object.entries(day).map(([exerciseId, sets]) => ({ exerciseId, sets })) }));
@@ -60,7 +56,7 @@ describe('Program (/program)', () => {
 
   it("changes nothing until the program has been read, so a slow read can't be replaced", async () => {
     await openProgram(['/program?tab=days'], { program: program([squat4]) });
-    await act(async () => router.push('/program/warmups'));
+    await openOnTop('/program/warmups');
 
     const saved = program([bench6, squat4]);
     await saveData({ program: saved });
@@ -216,18 +212,6 @@ describe('Days tab', () => {
     });
   }
 
-  function calibration(exerciseId: string) {
-    return {
-      exerciseId,
-      repsCompleted: 12,
-      weightUsed: 100,
-      time: { kind: 'precise', seconds: 40 },
-      effort: 4,
-      notes: '',
-      calibratedAt: '2026-01-01T00:00:00.000Z',
-    };
-  }
-
   it('starts a program that was never split with three empty days, and saves nothing for looking', async () => {
     await openDays();
 
@@ -282,7 +266,7 @@ describe('Days tab', () => {
   });
 
   it('shows how much work the day is', async () => {
-    await openDays([{ 'bench-press': 4 }], { calibrations: [calibration('bench-press')] });
+    await openDays([{ 'bench-press': 4 }], { calibrations: [calibration('bench-press', { repsCompleted: 12, effort: 4 })] });
 
     await waitFor(() => expect(screen.getByTestId('day-enjoyment')).toHaveTextContent('👍 ×1'));
     // 40 s for 12 reps to failure, scaled to 10 reps: 4 × (33 s + 90 s rest) = 493 s.
@@ -334,7 +318,7 @@ describe('Days tab', () => {
     await press('Add day');
 
     await goBack();
-    await act(async () => router.push('/program?tab=days'));
+    await openOnTop('/program?tab=days');
 
     expect(screen.getByRole('button', { name: 'Day 4' })).toBeOnTheScreen();
   });

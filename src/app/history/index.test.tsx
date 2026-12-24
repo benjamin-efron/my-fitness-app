@@ -1,11 +1,13 @@
 import { AppState } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, render, screen, waitFor } from '@testing-library/react-native';
 
 import HistoryScreen from './index';
 import { deleteEverything } from '@/data/database';
 import type { FinishedWorkout, LoggedExercise } from '@/data/workout';
 import { clearFinishedWorkouts } from '@/data/workoutStorage';
 import { rowsOf, runSql } from '@/testing/database';
+import { comeBackIntoView } from '@/testing/mockRouter';
+import { press } from '@/testing/press';
 import { saveData } from '@/testing/savedData';
 
 // "Now" is Thursday, December 10, 2026, around midday local time, unless a
@@ -19,31 +21,10 @@ jest.mock('@/data/clock', () => ({
 
 const mockPush = jest.fn();
 
-// Captures the latest callback the screen registers via `useFocusEffect`,
-// so a test can simulate coming back to the screen without remounting it,
-// as in `workout/index.test.tsx`.
-let mockRunFocusEffect: () => void = () => {};
-
-jest.mock('expo-router', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- inline require keeps this factory self-contained per Jest's module-mocking convention
-  const ReactActual = require('react');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- as above
-  const { Text } = require('react-native');
-  return {
-    Stack: { Screen: ({ options }: { options: { title: string } }) => ReactActual.createElement(Text, null, options.title) },
-    router: {
-      push: (...args: unknown[]) => mockPush(...args),
-    },
-    useFocusEffect: (effect: () => void | (() => void)) => {
-      mockRunFocusEffect = () => {
-        effect();
-      };
-      ReactActual.useEffect(() => {
-        effect();
-      }, []);
-    },
-  };
-});
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('@/testing/mockRouter'),
+  router: { push: (...args: unknown[]) => mockPush(...args) },
+}));
 
 const NAMES: Record<string, string> = { 'bench-press': 'Bench Press', squat: 'Squat', 'pull-up': 'Pull-Up' };
 
@@ -87,10 +68,6 @@ async function renderEmpty() {
   await waitFor(() => {
     expect(screen.getByText('No workouts yet. Finished workouts show up here.')).toBeOnTheScreen();
   });
-}
-
-async function press(name: string) {
-  await fireEvent.press(screen.getByRole('button', { name }));
 }
 
 /** Leaves the app and opens it again at a time. */
@@ -157,9 +134,7 @@ describe('HistoryScreen (/history)', () => {
     expect(screen.getByText('1 workout this week')).toBeOnTheScreen();
 
     await storeFinished([finished(local(12, 7)), finished(local(12, 9), SQUAT_ONLY)]);
-    await act(async () => {
-      mockRunFocusEffect();
-    });
+    await comeBackIntoView();
 
     await waitFor(() => {
       expect(screen.getByText('2 workouts this week')).toBeOnTheScreen();
@@ -174,9 +149,7 @@ describe('HistoryScreen (/history)', () => {
     await press('Previous month');
     await press('Tuesday, Nov 17: worked out');
 
-    await act(async () => {
-      mockRunFocusEffect();
-    });
+    await comeBackIntoView();
 
     expect(await screen.findByText('December 2026')).toBeOnTheScreen();
     expect(screen.getByText('Wednesday, Dec 9')).toBeOnTheScreen();

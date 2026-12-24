@@ -6,6 +6,8 @@ import { WeeklyTargetForm } from './WeeklyTargetForm';
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import type { Exercise } from '@/data/exercises';
 import type { ProgramExerciseTarget } from '@/data/programStorage';
+import { calibration } from '@/testing/calibration';
+import { press } from '@/testing/press';
 
 const mockGetCalibration = jest.fn<Promise<CalibrationResult | null>, [string]>();
 
@@ -17,18 +19,7 @@ function exercise(id: string): Exercise {
   return { id, name: `Exercise ${id}`, primaryMuscles: ['chest'], secondaryMuscles: ['triceps'], equipment: [] };
 }
 
-function calibration(overrides: Partial<CalibrationResult> = {}): CalibrationResult {
-  return {
-    exerciseId: 'calibrated-id',
-    repsCompleted: 10,
-    weightUsed: 135,
-    time: { kind: 'precise', seconds: 30 },
-    effort: 3,
-    notes: '',
-    calibratedAt: '2026-01-01T00:00:00.000Z',
-    ...overrides,
-  };
-}
+const RESULT = { repsCompleted: 12, weightUsed: 135, time: { kind: 'precise', seconds: 30 } } as const;
 
 const savedTarget: ProgramExerciseTarget = { exerciseId: 'bench-press', weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 };
 
@@ -42,12 +33,6 @@ async function renderForm(props: Partial<ComponentProps<typeof WeeklyTargetForm>
   return onSave;
 }
 
-async function press(name: string, times = 1) {
-  for (let i = 0; i < times; i += 1) {
-    await fireEvent.press(screen.getByRole('button', { name }));
-  }
-}
-
 describe('WeeklyTargetForm', () => {
   beforeEach(() => {
     mockGetCalibration.mockReset();
@@ -55,7 +40,7 @@ describe('WeeklyTargetForm', () => {
   });
 
   it('starts a calibrated exercise at 3 sets, with reps and weight from the calibration and 90 seconds of rest', async () => {
-    mockGetCalibration.mockResolvedValue(calibration({ repsCompleted: 12 }));
+    mockGetCalibration.mockResolvedValue(calibration('calibrated-id', RESULT));
 
     await renderForm({ exercise: exercise('calibrated-id') });
 
@@ -67,7 +52,7 @@ describe('WeeklyTargetForm', () => {
   });
 
   it('leaves the weight blank for an exercise calibrated without one', async () => {
-    mockGetCalibration.mockResolvedValue(calibration({ repsCompleted: 12, weightUsed: null }));
+    mockGetCalibration.mockResolvedValue(calibration('calibrated-id', { ...RESULT, weightUsed: null }));
 
     await renderForm({ exercise: exercise('calibrated-id') });
 

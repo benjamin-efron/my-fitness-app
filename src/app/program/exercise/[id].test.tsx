@@ -1,9 +1,11 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
 import { SQLiteDatabase } from 'expo-sqlite';
 
 import { deleteEverything } from '@/data/database';
 import { holdNext } from '@/testing/database';
-import { address, goBack, openProgram, program, savedProgram, target } from '@/testing/program';
+import { address, goBack } from '@/testing/navigation';
+import { afterSaving, press } from '@/testing/press';
+import { openProgram, program, savedProgram, target } from '@/testing/program';
 import { saveData } from '@/testing/savedData';
 
 jest.mock('@/data/exercises', () => ({
@@ -11,10 +13,6 @@ jest.mock('@/data/exercises', () => ({
 }));
 
 const bench = target('bench-press', { weeklySets: 6, reps: 8, weight: 135, restSeconds: 120 });
-
-async function press(name: string | RegExp) {
-  await fireEvent.press(screen.getByRole('button', { name }));
-}
 
 describe('Weekly target (/program/exercise/[id])', () => {
   afterEach(async () => {
@@ -90,8 +88,7 @@ describe('Weekly target (/program/exercise/[id])', () => {
     await press('Save');
     await goBack();
     await act(async () => saving.release());
-    // Waits for the save, and then for anything the screen does after it.
-    await act(async () => void (await savedProgram()));
+    await afterSaving();
 
     expect(address()).toBe('/program/group/chest');
   });

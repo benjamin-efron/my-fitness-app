@@ -1,7 +1,9 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { screen, within } from '@testing-library/react-native';
 
 import { deleteEverything } from '@/data/database';
-import { address, goBack, openProgram, program, target } from '@/testing/program';
+import { address, goBack } from '@/testing/navigation';
+import { press } from '@/testing/press';
+import { openProgram, program, target } from '@/testing/program';
 
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
@@ -12,10 +14,6 @@ const chestProgram = program([
   target('bench-press', { weeklySets: 6 }),
   target('squat'),
 ]);
-
-async function press(name: string | RegExp) {
-  await fireEvent.press(screen.getByRole('button', { name }));
-}
 
 describe('A muscle group (/program/group/[group])', () => {
   afterEach(deleteEverything);
