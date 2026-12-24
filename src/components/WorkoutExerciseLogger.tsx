@@ -144,13 +144,20 @@ export function WorkoutExerciseLogger({ ref, exercise, onChange, onComplete, onT
     });
   }
 
-  /** Set, or the keyboard's Done: the same as any tap, except that setting empty reps is a mistake worth explaining. */
+  /**
+   * Set, or the keyboard's Done: closes the field, except that setting empty
+   * reps is a mistake worth explaining. Closing the field or the keyboard puts
+   * another button under the finger, so a tap right after it is ignored. Never
+   * scrolls, since the message is right here.
+   */
   function setTyped() {
-    if (typing === 'reps' && edited && text.trim() === '') {
-      setInvalid(true);
-      return;
-    }
-    tap(() => {});
+    onTap(() => {
+      if (typing === 'reps' && edited && text.trim() === '') {
+        setInvalid(true);
+      } else {
+        closeField();
+      }
+    }, true);
   }
 
   return (
