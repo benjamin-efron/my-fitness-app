@@ -54,18 +54,18 @@ An agent can pick up any open bug, unless it's also labelled `not-ready`. That's
 
 ### Building without the user
 
-The `build` workflow takes one roadmap item from idea to working code. Separate agents plan it, fix its spec until `review-spec` passes, add the tests the plan missed, build it, and write the tests the build missed. Everything around that is yours:
+The `build` workflow takes one roadmap item from idea to working code. Separate agents plan it, fix its spec until `review-spec` passes, add the tests the plan missed, build it, and write the tests the build missed. Everything around that is yours, but the code isn't: when something is wrong with it, send it back with the `push-back` workflow instead of fixing it yourself.
 
 1. Pick the item, and start a fresh branch. The agents leave their work uncommitted in your checkout.
 2. Run `build`, with the item's name.
-3. Read what it returns. `BUILT` means the builder says it's finished, so check that yourself. Anything else stopped early, and the result says where and why. Finish it yourself if you can, or log the item as blocked if only the user can settle it.
+3. Read what it returns. `BUILT` means the builder says it's finished, so check that yourself. Anything else stopped early, and the result says where and why. If the change was built, push back what's left. Log the item as blocked if only the user can settle it.
 4. Do "Before merging" below, log any bugs it found, update the roadmap, archive the change, and merge.
 
 ## Before merging
 
 1. Run `make check` yourself, then wait for GitHub's checks to pass. It installs the project's packages, which is always fine.
 2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. Check that the maps still match the app, even if you didn't mean to change how screens connect.
-3. Have a new subagent review the diff without your reasoning. Fix what's real.
+3. Have a new subagent review the diff without your reasoning. Fix what's real, or push it back if the `build` workflow built it. Then have the fix reviewed too.
 
 Never weaken a test or a spec to get past a check.
 
