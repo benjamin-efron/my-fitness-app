@@ -27,6 +27,10 @@ const REVIEW = {
       items: { type: 'string' },
       description: 'The paths from specFiles that you read in full, written the same way.',
     },
+    skipsSpecs: {
+      type: 'boolean',
+      description: "Whether you were asked to review a change, it has no spec files, and you read skip_specs: true in the .openspec.yaml in its folder. That's how a change says no spec has to change. False otherwise.",
+    },
     blocking: {
       type: 'array',
       description: 'Problems that must be fixed before the spec moves on. Empty if there are none.',
@@ -38,7 +42,7 @@ const REVIEW = {
       items: PROBLEM,
     },
   },
-  required: ['specFiles', 'filesReviewed', 'blocking', 'suggestions'],
+  required: ['specFiles', 'filesReviewed', 'skipsSpecs', 'blocking', 'suggestions'],
 }
 
 const target = args
@@ -48,8 +52,10 @@ const target = args
 const review = await agent(target, { agentType: 'spec-guidelines-reviewer', label: 'guidelines', schema: REVIEW })
 
 // A review that didn't happen, or missed a file, must never look like one that passed.
-const { specFiles = [], filesReviewed = [], blocking = [], suggestions = [] } = review ?? {}
+const { specFiles = [], filesReviewed = [], skipsSpecs = false, blocking = [], suggestions = [] } = review ?? {}
 const notReviewed = specFiles.filter(file => !filesReviewed.includes(file))
 let result = blocking.length ? 'BLOCKED' : 'PASSED'
 if (specFiles.length === 0 || notReviewed.length) result = 'NOT REVIEWED'
+// Only when the change itself says so, since finding no spec could also mean looking in the wrong place.
+if (skipsSpecs && specFiles.length === 0 && !blocking.length) result = 'NO SPECS'
 return { result, specFiles, notReviewed, blocking, suggestions }
