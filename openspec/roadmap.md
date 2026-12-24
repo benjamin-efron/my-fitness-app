@@ -101,14 +101,6 @@ Build out more comprehensive seed data.
 
 **Constraints:** Comes after "Saved data in SQLite", as its own change, not bundled with it.
 
-### Code map and custom linters
-
-A map of how the app's code is organized, and custom lint rules that keep the code to it, so each layer only calls the ones below it.
-
-**Reasoning:** The maps in `design/` only show screens, so code with nothing on screen doesn't appear anywhere, and it's easy to miss that it needs a spec. The idea comes from OpenAI's article on harness engineering, where agents work from an architecture map and linters enforce its layers. This app is far smaller, so it can start small.
-
-Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
-
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
@@ -128,6 +120,14 @@ A real theme, replacing the placeholder in `src/constants/theme.ts`.
 ### Safer storage
 
 Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
+
+### Code map and custom linters
+
+A map of how the app's code is organized, and custom lint rules that keep the code to it, so each layer only calls the ones below it.
+
+**Reasoning:** The maps in `design/` only show screens, so code with nothing on screen doesn't appear anywhere, and it's easy to miss that it needs a spec. The idea comes from OpenAI's article on harness engineering, where agents work from an architecture map and linters enforce its layers. This app is far smaller, so it can start small.
+
+Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
 
 ## Ready for review
 
