@@ -10,7 +10,7 @@ const mockBack = jest.fn();
 const mockUseLocalSearchParams = jest.fn();
 
 jest.mock('expo-router', () => ({
-  router: { back: (...args: unknown[]) => mockBack(...args) },
+  router: { back: (...args: unknown[]) => mockBack(...args), canGoBack: () => true },
   Stack: { Screen: () => null },
   useLocalSearchParams: () => mockUseLocalSearchParams(),
   useNavigation: () => ({ isFocused: () => true }),

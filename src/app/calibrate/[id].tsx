@@ -193,8 +193,13 @@ export default function CalibrationForm() {
     }
 
     // The user may have gone back already, while it was saving.
-    if (navigation.isFocused()) {
+    if (!navigation.isFocused()) {
+      return;
+    }
+    if (router.canGoBack()) {
       router.back();
+    } else {
+      router.replace('/calibrate');
     }
   }
 

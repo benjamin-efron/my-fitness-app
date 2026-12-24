@@ -54,12 +54,8 @@ function calibration(exerciseId: string): CalibrationResult {
   };
 }
 
-/** Opens Calibration from home, with these exercises calibrated and, if given, a gym with `gym` saved. */
-async function openCalibration(calibrated: string[] = [], gym?: string[]) {
-  await saveData({
-    calibrations: calibrated.map(calibration),
-    gym: gym && { equipment: gym, updatedAt: '2026-01-01T00:00:00.000Z' },
-  });
+/** Starts the app at this address, with no screen behind it. */
+async function startAt(initialUrl: string) {
   await renderRouter(
     {
       _layout: RootLayout,
@@ -68,8 +64,17 @@ async function openCalibration(calibrated: string[] = [], gym?: string[]) {
       'calibrate/group/[group]': CalibrationGroupScreen,
       'calibrate/[id]': CalibrationForm,
     },
-    { initialUrl: '/' }
+    { initialUrl }
   );
+}
+
+/** Opens Calibration from home, with these exercises calibrated and, if given, a gym with `gym` saved. */
+async function openCalibration(calibrated: string[] = [], gym?: string[]) {
+  await saveData({
+    calibrations: calibrated.map(calibration),
+    gym: gym && { equipment: gym, updatedAt: '2026-01-01T00:00:00.000Z' },
+  });
+  await startAt('/');
   await reopen();
 }
 
@@ -244,6 +249,25 @@ describe('a muscle group', () => {
     await press('Calibrated (1)');
 
     expect(listed()).toEqual(['band-curl']);
+  });
+});
+
+describe('the form opened from a link', () => {
+  it('goes to Calibration after saving when there is no screen to go back to', async () => {
+    await startAt('/calibrate/bench-press');
+    await calibrate({ weight: '95' });
+
+    await waitFor(() => expect(address()).toBe('/calibrate'));
+    expect(await getCalibration('bench-press')).toMatchObject({ repsCompleted: 15, weightUsed: 95 });
+    await waitFor(() => expect(screen.getByTestId('calibration-group-chest')).toHaveTextContent(/1 direct/));
+  });
+
+  it("can't be gone back to once it has saved, since it would ignore Save", async () => {
+    await startAt('/calibrate/bench-press');
+    await calibrate({ weight: '95' });
+    await waitFor(() => expect(address()).toBe('/calibrate'));
+
+    expect(router.canGoBack()).toBe(false);
   });
 });
 
