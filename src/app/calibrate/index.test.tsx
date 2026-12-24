@@ -7,9 +7,11 @@ import RootLayout from '@/app/_layout';
 import CalibrationForm from '@/app/calibrate/[id]';
 import CalibrationGroupScreen from '@/app/calibrate/group/[group]';
 import CalibrationScreen from '@/app/calibrate';
+import { getCalibration } from '@/data/calibrationStorage';
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import { deleteEverything } from '@/data/database';
-import { runSql } from '@/testing/database';
+import { holdNext, runSql } from '@/testing/database';
+import { address } from '@/testing/program';
 import { saveData } from '@/testing/savedData';
 
 // Runs Calibration's screens together, with the real router and the real
@@ -103,18 +105,26 @@ function groupsIn(testID: string): string[] {
     : [];
 }
 
-/** Fills in and saves the calibration form that's showing. */
-async function calibrate({ weight }: { weight?: string } = {}) {
+/** Fills in the calibration form that's showing, without saving it. */
+async function fillIn({ weight }: { weight?: string } = {}) {
   await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '40');
   await fireEvent.changeText(screen.getByLabelText('Reps completed'), '15');
   if (weight) {
     await fireEvent.changeText(screen.getByLabelText(/^Weight used/), weight);
   }
   await press('Enjoyment: thumbs up');
+}
+
+/** Fills in and saves the calibration form that's showing. */
+async function calibrate(values: { weight?: string } = {}) {
+  await fillIn(values);
   await press('Save');
 }
 
-afterEach(deleteEverything);
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await deleteEverything();
+});
 
 describe('muscle groups', () => {
   it('sets every group apart as not covered with nothing calibrated', async () => {
@@ -205,6 +215,30 @@ describe('a muscle group', () => {
 
     await goBack();
     await waitFor(() => expect(groupsIn('covered-groups')).toEqual(['calves']));
+  });
+
+  it('goes back only once when the user goes back before the save finishes', async () => {
+    await openCalibration();
+    await openGroup('chest');
+    await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
+    await fillIn({ weight: '95' });
+    const saving = holdNext('withTransactionAsync');
+
+    const save = screen.getByRole('button', { name: 'Save' });
+    // Not returned, since it would wait for the save, which is being held.
+    await act(async () => {
+      save.props.onClick();
+    });
+    await act(async () => saving.reached);
+    await goBack();
+    expect(address()).toBe('/calibrate/group/chest');
+    await act(async () => saving.release());
+    // Waits for the save, and then for anything the form does after it.
+    await act(async () => void (await getCalibration('bench-press')));
+
+    expect(address()).toBe('/calibrate/group/chest');
+    expect(await getCalibration('bench-press')).toMatchObject({ repsCompleted: 15, weightUsed: 95 });
+    await waitFor(() => expect(screen.getByText('Calibrated (1)')).toBeOnTheScreen());
   });
 
   it("never hides a calibrated exercise the gym can't do", async () => {

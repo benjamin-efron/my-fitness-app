@@ -13,6 +13,7 @@ jest.mock('expo-router', () => ({
   router: { back: (...args: unknown[]) => mockBack(...args) },
   Stack: { Screen: () => null },
   useLocalSearchParams: () => mockUseLocalSearchParams(),
+  useNavigation: () => ({ isFocused: () => true }),
 }));
 
 jest.mock('@/data/exercises', () => ({
