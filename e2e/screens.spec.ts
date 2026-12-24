@@ -188,6 +188,19 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'program-target-small-share',
+    path: '/program',
+    data: sampleData,
+    steps: async (page) => {
+      await page.getByRole('button', { name: /^Pull-Up/ }).click();
+      await page.getByRole('button', { name: 'One more set a week' }).click();
+      await expect(page.getByTestId('weekly-sets')).toHaveText('5');
+      // An eighth of the last step, all of it from Pull-Up.
+      await expect(page.getByTestId('effect-added-5-chest')).toBeVisible();
+      await expect(page.getByTestId('effect-solid-5-chest')).toHaveCount(0);
+    },
+  },
+  {
     name: 'program-target-preview',
     path: '/program',
     data: sampleData,

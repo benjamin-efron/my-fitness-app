@@ -5,6 +5,7 @@ import { colors, typography } from '@/constants/theme';
 import { displayName } from '@/data/displayNames';
 import type { Exercise } from '@/data/exercises';
 import type { ProgramExerciseTarget } from '@/data/programStorage';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { computeMuscleGroupTiers, TierBar, tierName, TiersExplained } from '@/muscleGroupTiers';
 
 type Props = {
@@ -17,11 +18,12 @@ type Props = {
 
 /**
  * What a weekly target would do for each muscle group the exercise works:
- * its bar, with the exercise's share striped, and the tier it goes from and
+ * its bar, with the exercise's share hollow, and the tier it goes from and
  * to. The solid part of the bar is every other exercise, so an exercise being
  * changed isn't counted twice.
  */
 export function TargetEffect({ exercise, weeklySets, programTargets, exercises }: Props) {
+  const reduceMotion = useReduceMotion();
   const rows = useMemo(() => {
     const others = programTargets.filter((target) => target.exerciseId !== exercise.id);
     const now = computeMuscleGroupTiers(programTargets, exercises);
@@ -57,7 +59,7 @@ export function TargetEffect({ exercise, weeklySets, programTargets, exercises }
                 {from === to ? tierName(to) : `${tierName(from)} → ${tierName(to)}`}
               </Text>
             </View>
-            <TierBar tier={tier} without={without} testIDPrefix="effect" />
+            <TierBar tier={tier} without={without} testIDPrefix="effect" animate={!reduceMotion} />
           </View>
         );
       })}

@@ -74,10 +74,6 @@ Short descriptions of exercises, opened the same way as the equipment descriptio
 
 On My Gym, a picture of each piece of equipment beside its description.
 
-### Tier change animation
-
-Animate a bar moving up a tier, since the jump is abrupt.
-
 ### Cleaner saved data
 
 Clean up how the app saves its data, and make it more reusable.
@@ -178,3 +174,11 @@ A search bar on Calibration's muscle group page. Calibration's first screen can 
 
 **Log:**
 - Built: each muscle group's page in Calibration has a search field, which covers both tabs and works with the filters (#93). Not tried on an iPhone yet.
+
+### Tier change animation
+
+Animate a bar moving up a tier, since the jump is abrupt.
+
+**Log:**
+- Built: on the Weekly target screen, bars move to their new place as the sets change, and what an exercise adds is a hollow outline instead of stripes that barely showed on an iPhone (#95). Not tried on an iPhone yet.
+- Suggested: remove `react-native-svg`, which nothing uses now.
