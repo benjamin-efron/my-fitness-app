@@ -1,4 +1,4 @@
-.PHONY: start test coverage check screenshots prototype check-map build-map render-map update
+.PHONY: start test coverage copy check screenshots prototype check-map build-map render-map update
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
@@ -11,6 +11,11 @@ test: node_modules/.package-lock.json
 # For other code, run scripts/coverage.py directly.
 coverage: node_modules/.package-lock.json
 	python3 scripts/coverage.py changed
+
+# Make a throwaway copy of the project, to try code changes in. The @ keeps make from
+# printing the command, so the first line is the copy's path.
+copy: node_modules/.package-lock.json
+	@python3 scripts/project_copy.py
 
 # Check that everything still works. GitHub runs this on every pull request.
 check: node_modules/.package-lock.json
