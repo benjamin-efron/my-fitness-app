@@ -50,6 +50,8 @@ Being asked to build something covers everything through merging, unless the use
 
 Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and don't fix, and keep what you confirmed apart from what you're guessing.
 
+An agent can pick up any open bug, unless it's also labelled `not-ready`. That's for the rare bug an agent shouldn't start, such as one that needs a decision only the user can make, or that they're working on themselves. Leave those alone until the user removes the label or asks for that bug. If you add the label, say in the issue what it's waiting for.
+
 ### Building without the user
 
 The `build` workflow takes one roadmap item from idea to working code. Separate agents plan it, fix its spec until `review-spec` passes, add the tests the plan missed, build it, and write the tests the build missed. Everything around that is yours:
