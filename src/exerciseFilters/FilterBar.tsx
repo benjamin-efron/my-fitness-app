@@ -14,7 +14,7 @@ import { MUSCLE_GROUPS } from '@/muscleGroupTiers';
 type Props = {
   /** Every exercise in the app, for the kinds of equipment to choose from. */
   allExercises: Exercise[];
-  /** The exercises being narrowed, before any filter. */
+  /** The exercises being narrowed, after any search and before any filter. */
   exercises: Exercise[];
   filters: ExerciseFilters;
   onChange: (filters: ExerciseFilters) => void;
@@ -90,7 +90,7 @@ export function FilterBar({ allExercises, exercises, filters, onChange, gymEquip
           )}
         </View>
       )}
-      {left === 0 && labels.length > 0 && <Text style={styles.none}>No exercises match these filters.</Text>}
+      {left === 0 && exercises.length > 0 && <Text style={styles.none}>No exercises match these filters.</Text>}
       <FilterSheet
         visible={open}
         onClose={() => setOpen(false)}

@@ -91,10 +91,6 @@ Shrink the five-step tier bars' boxes a bit, so every muscle group fits on the s
 
 Improve how exercises are organized around muscle groups. Calibration puts exercises that work the most muscle groups first, meant to bring up the most valuable ones, but in use it's weird and probably just wrong.
 
-### Search in a muscle group's exercises
-
-A search bar on Calibration's muscle group page. Calibration's first screen can search every exercise, but a muscle group's page can't.
-
 ### More comprehensive seed data
 
 Build out more comprehensive seed data.
@@ -172,3 +168,10 @@ Refactor the tests to use shared helpers.
 
 **Log:**
 - Built: helpers that several test files repeated are now in `src/testing/` (#91). The Workout tests are still one long file.
+
+### Search in a muscle group's exercises
+
+A search bar on Calibration's muscle group page. Calibration's first screen can search every exercise, but a muscle group's page can't.
+
+**Log:**
+- Built: each muscle group's page in Calibration has a search field, which covers both tabs and works with the filters (#93). Not tried on an iPhone yet.

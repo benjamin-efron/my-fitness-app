@@ -8,3 +8,4 @@ export { applyFilters, NO_FILTERS, searchByName, works, worksDirectly } from './
 export type { ExerciseFilters } from './filters';
 export { createEquipmentMemory, useExerciseFilters } from './useExerciseFilters';
 export { FilterBar } from './FilterBar';
+export { SearchField } from './SearchField';

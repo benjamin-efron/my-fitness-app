@@ -93,6 +93,16 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'calibrate-group-search',
+    path: '/calibrate',
+    data: { ...coverageSampleData, gym: gymSampleData.gym },
+    steps: async (page) => {
+      await page.getByTestId('calibration-group-chest').click();
+      await page.getByPlaceholder('Search chest exercises').fill('Barbell Bench Press');
+      await expect(page.getByText('Calibrated (1)')).toBeVisible();
+    },
+  },
+  {
     name: 'calibrate-filters',
     path: '/calibrate',
     data: gymSampleData,
