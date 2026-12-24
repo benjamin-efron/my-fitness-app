@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { InputAccessoryView, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
@@ -39,6 +39,7 @@ const NOTES_DONE_ACCESSORY_VIEW_ID = 'calibration-notes-done';
  */
 export default function CalibrationForm() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const navigation = useNavigation();
   const exercise = useMemo(() => loadExercises().find((candidate) => candidate.id === id), [id]);
 
   const [reps, setReps] = useState('');
@@ -191,7 +192,10 @@ export default function CalibrationForm() {
       return;
     }
 
-    router.back();
+    // The user may have gone back already, while it was saving.
+    if (navigation.isFocused()) {
+      router.back();
+    }
   }
 
   // `automaticallyAdjustKeyboardInsets` shrinks the scrollable area by the
