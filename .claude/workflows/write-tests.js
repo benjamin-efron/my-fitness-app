@@ -51,7 +51,7 @@ const earlier = typeof args === 'string' ? [] : args.notes ?? []
 
 phase('Write')
 const write = await agent(
-  `Write the tests that matter and are missing for the OpenSpec change ${change}. It has been built, and make check passed.
+  `Write the tests that matter and are missing for the OpenSpec change ${change}. It has been built.
 
 Notes from the agents before you:
 ${list(earlier)}`,

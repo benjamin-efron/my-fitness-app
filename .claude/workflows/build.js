@@ -1,6 +1,6 @@
 export const meta = {
   name: 'build',
-  description: 'Plan a change, or what to put right in one, review its spec until it passes, add the tests it missed, build it, then write the tests the build missed. Leaves the work uncommitted.',
+  description: 'Plan a change, or what to put right in one, review its spec until it passes, add the tests it missed, build it, write the tests the build missed, then run make check. Leaves the work uncommitted.',
   whenToUse: "To build something without the user, or to carry on with a change that isn't right or finished yet. Say what you want in your own words: a roadmap item, a bug, problems a review found, or the user's answer to a question. Start something new on a fresh branch.",
   phases: [
     { title: 'Plan', detail: 'One agent explores the app and writes an OpenSpec change, or updates one' },
@@ -8,6 +8,7 @@ export const meta = {
     { title: 'Tests', detail: 'plan-tests adds the test cases the plan missed, if any' },
     { title: 'Build', detail: 'One agent builds the change, updates the maps and runs make check' },
     { title: 'Test', detail: 'write-tests adds the tests the build missed, and fixes the app once if they find bugs' },
+    { title: 'Check', detail: 'One agent runs make check on the finished work, and reports what fails' },
   ],
 }
 
@@ -62,13 +63,22 @@ const BUILD = {
   required: ['summary', 'checkPassed', 'unfinished', 'maps', 'guesses', 'bugs', 'needsUser'],
 }
 
+const CHECK = {
+  type: 'object',
+  properties: {
+    passed: { type: 'boolean', description: 'Whether make check finished and exited with 0' },
+    output: { type: 'string', description: 'What make check printed, word for word. Leave out the package installation.' },
+  },
+  required: ['passed', 'output'],
+}
+
 const list = items => items.map(item => `- ${typeof item === 'string' ? item : JSON.stringify(item)}`).join('\n') || '- None'
 
 if (!args) return { result: 'NOT STARTED', reason: 'Say what to build, or what to put right.' }
 const task = typeof args === 'string' ? args : JSON.stringify(args)
 
-// The checks always run, but only the user can hold up the work. What a check can't settle is
-// listed here for whoever started this, who can run it again with what's left.
+// Only the user or a spec that doesn't pass review stops the work. Any other problem is listed
+// here for whoever started this, who can run it again with what's left.
 const problems = []
 
 // Plan
@@ -87,7 +97,7 @@ if (!plan) return { result: 'NOT PLANNED', reason: 'The planning agent failed or
 if (plan.needsUser) return { result: 'NEEDS USER', reason: plan.needsUser, plan }
 if (!plan.change) return { result: 'NOT PLANNED', reason: 'The planning agent did not name a change.', plan }
 
-// Review, until the spec passes, no spec has to change, or the reviews run out.
+// Review. Only a spec that passed, or a change that needs none, gets built.
 
 const { change } = plan
 const notes = [...plan.notes]
@@ -105,9 +115,8 @@ while (true) {
     break
   }
   if (reviews.length === MAX_REVIEWS) {
-    const left = review.blocking.length ? review.blocking.map(problem => JSON.stringify(problem)) : ['it did not cover every spec file.']
-    problems.push(...left.map(problem => `The spec did not pass its last review: ${problem}`))
-    break
+    const left = review.blocking.length ? 'it still has blocking problems' : 'the last review did not cover every spec file'
+    return { result: 'SPEC BLOCKED', reason: `The spec did not pass after ${MAX_REVIEWS} reviews: ${left}. This run built nothing.`, change, plan, notes, reviews }
   }
   // It missed a file and found nothing to fix, so have another reviewer look.
   if (!review.blocking.length) continue
@@ -154,20 +163,33 @@ ${list([...notes, ...problems])}`,
 )
 
 if (build?.needsUser) return { result: 'NEEDS USER', reason: build.needsUser, problems, change, plan, notes, reviews, tests, build }
-if (!build?.checkPassed) {
-  problems.push(`${build ? 'make check does not pass' : 'The building agent failed or was stopped'}, so nobody looked for missing tests.`)
-}
+if (!build) problems.push('The building agent failed or was stopped. Check what it left.')
 problems.push(...(build?.unfinished ?? []).map(part => `Not finished: ${part}`))
-if (!build?.checkPassed) return { result: 'UNFINISHED', problems, change, plan, notes, reviews, tests, build }
 
 // Test
 
 phase('Test')
-notes.push(...problems, ...build.guesses.map(guess => `Guessed while building: ${guess}`))
+notes.push(...problems, ...(build?.guesses ?? []).map(guess => `Guessed while building: ${guess}`))
+if (build && !build.checkPassed) notes.push('make check did not pass when the builder finished.')
 const testPass = await workflow('write-tests', { change, notes })
 log(`Test: ${testPass.result}, ${testPass.added?.length ?? 0} added`)
 
 if (!['ADDED', 'NOTHING TO ADD', 'FIXED'].includes(testPass.result)) {
   problems.push(`Writing the missing tests did not finish cleanly: ${testPass.reason}`)
 }
-return { result: problems.length ? 'UNFINISHED' : 'BUILT', problems, change, plan, notes, reviews, tests, build, testPass }
+
+// Check. The agents before this ran it on their own work, but this is the one that counts.
+
+phase('Check')
+const check = await agent(
+  `Run \`make check\` in this checkout, and report whether it passes and what it prints. It can take several minutes, so give it time to finish. Change nothing and fix nothing, even if it fails.`,
+  { label: 'make check', schema: CHECK }
+)
+log(`make check: ${check?.passed ? 'passed' : 'did not pass'}`)
+
+const done = { problems, check, change, plan, notes, reviews, tests, build, testPass }
+if (!check?.passed) {
+  const why = check ? 'make check fails. Its output is in check.' : 'The agent running make check failed or was stopped, so nobody knows if it passes.'
+  return { result: 'DO NOT MERGE', reason: `Do not merge this. ${why}`, ...done }
+}
+return { result: problems.length ? 'UNFINISHED' : 'BUILT', ...done }
