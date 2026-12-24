@@ -1316,6 +1316,61 @@ describe('WorkoutScreen (/workout)', () => {
       expect(await savedSets()).toEqual(toDo(4, null, null));
     });
 
+    it.each([
+      ['no weight', null],
+      ['0 lbs', 0],
+    ] as const)("− explains a typed weight that is not valid on a set that can't go lower: %s", async (_what, weight) => {
+      const sets = toDo(3, 10, weight);
+      await storeWorkout({
+        dayNumber: 1,
+        startedAt: '2026-02-01T09:00:00.000Z',
+        exercises: [workoutExercise({ exerciseId: 'pull-up', name: 'Pull-Up', plannedWeight: weight, sets })],
+      });
+      await renderWorkout();
+
+      await openWeight(1, 'Pull-Up');
+      await typeInto('Weight for Pull-Up set 1', '1.2.3');
+      await press(screen.getByLabelText('Less weight for Pull-Up set 1'));
+
+      expect(screen.getByText('Type a weight of 0 or more, or leave it empty for no weight.')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Weight for Pull-Up set 1')).toHaveDisplayValue('1.2.3');
+      expect(await savedSets()).toEqual(sets);
+    });
+
+    it('− explains typed reps that are not valid on a set with no weight', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(3);
+
+      await press(screen.getByLabelText('Type reps for Pull-Up set 1'));
+      await typeInto('Reps for Pull-Up set 1', '0');
+      await press(screen.getByLabelText('Less weight for Pull-Up set 1'));
+
+      expect(screen.getByText('Type a whole number of reps, 1 or more.')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Reps for Pull-Up set 1')).toHaveDisplayValue('0');
+      expect(await savedSets()).toEqual(toDo(4, null, null));
+    });
+
+    it.each([
+      ['0', '0'],
+      ['an emptied field', ''],
+    ])("− stays disabled while what's typed is valid but can't go lower: %s", async (_what, text) => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(3);
+
+      await openWeight(1, 'Pull-Up');
+      await typeInto('Weight for Pull-Up set 1', '1.2.3');
+      expect(screen.getByLabelText('Less weight for Pull-Up set 1')).toBeEnabled();
+      await typeInto('Weight for Pull-Up set 1', text);
+      expect(screen.getByLabelText('Less weight for Pull-Up set 1')).toBeDisabled();
+
+      // Still so once the field is closed, though 0 wouldn't be valid as reps.
+      await press(screen.getByLabelText('Set weight for Pull-Up set 1'));
+      expect(screen.queryByLabelText('Weight for Pull-Up set 1')).not.toBeOnTheScreen();
+      expect(screen.getByLabelText('Less weight for Pull-Up set 1')).toBeDisabled();
+    });
+
     const WEIGHT_MESSAGE = 'Type a weight of 0 or more, or leave it empty for no weight.';
     const REPS_MESSAGE = 'Type a whole number of reps, 1 or more.';
 
