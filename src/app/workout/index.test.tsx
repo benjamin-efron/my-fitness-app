@@ -145,6 +145,10 @@ async function openWeight(set: number, name: string) {
   await press(screen.getByLabelText(new RegExp(`^Type weight for ${name} set ${set},`)));
 }
 
+async function typeInto(label: string, text: string) {
+  await fireEvent.changeText(screen.getByLabelText(label), text);
+}
+
 /** The row of a logged set, which says what it was logged at. */
 function loggedRow(set: number, name: string, value: string) {
   return screen.getByLabelText(`Change set ${set} of ${name}, ${value}`);
@@ -530,6 +534,81 @@ describe('WorkoutScreen (/workout)', () => {
       expect(await getCurrentWorkout()).toEqual(before);
     });
 
+    async function openField(field: 'weight' | 'reps') {
+      if (field === 'weight') {
+        await openWeight(1, 'Bench Press');
+      } else {
+        await press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      }
+    }
+
+    /** Closes the field that's open for set 1, as its Set button or the keyboard's Done key would. */
+    async function closeField(field: 'weight' | 'reps', how: 'Set' | 'the Done key') {
+      if (how === 'Set') {
+        await fireEvent.press(screen.getByLabelText(`Set ${field} for Bench Press set 1`));
+      } else {
+        await fireEvent(screen.getByLabelText(`${field === 'weight' ? 'Weight' : 'Reps'} for Bench Press set 1`), 'submitEditing');
+      }
+    }
+
+    it.each([
+      ['reps', 'Set', '12', { reps: 12, weight: 135 }],
+      ['reps', 'the Done key', '12', { reps: 12, weight: 135 }],
+      ['weight', 'Set', '145', { reps: 10, weight: 145 }],
+      ['weight', 'the Done key', '145', { reps: 10, weight: 145 }],
+    ] as const)('a tap on Complete right after closing typed %s with %s logs nothing', async (field, how, typed, expected) => {
+      await startWithLogged(0);
+      await openField(field);
+      await typeInto(field === 'weight' ? 'Weight for Bench Press set 1' : 'Reps for Bench Press set 1', typed);
+
+      await closeField(field, how);
+      await fireEvent.press(screen.getByLabelText('Complete set 1 of Bench Press'));
+
+      expect((await savedSets())?.[0]).toEqual({ ...expected, done: false });
+      skipped += 1000;
+      await complete(1, 'Bench Press');
+      expect((await savedSets())?.[0]).toEqual({ ...expected, done: true });
+    });
+
+    it('a tap on Complete right after the Done key refuses cleared reps logs nothing', async () => {
+      await startWithLogged(0);
+      await openField('reps');
+      await typeInto('Reps for Bench Press set 1', '12');
+      await typeInto('Reps for Bench Press set 1', '');
+
+      await closeField('reps', 'the Done key');
+      await fireEvent.press(screen.getByLabelText('Complete set 1 of Bench Press'));
+
+      expect(screen.getByText('Type a whole number of reps, 1 or more.')).toBeOnTheScreen();
+      expect(await savedSets()).toEqual(toDo(3, 10, 135));
+    });
+
+    it('a second tap right after Set does not open the weight field again', async () => {
+      await startWithLogged(0);
+      await openField('weight');
+      await typeInto('Weight for Bench Press set 1', '145');
+
+      await closeField('weight', 'Set');
+      await fireEvent.press(screen.getByLabelText(/^Type weight for Bench Press set 1,/));
+
+      expect(screen.queryByLabelText('Weight for Bench Press set 1')).not.toBeOnTheScreen();
+    });
+
+    it.each([
+      ['weight', 'heavy', 'Type a weight of 0 or more, or leave it empty for no weight.'],
+      ['reps', '0', 'Type a whole number of reps, 1 or more.'],
+    ] as const)('Set with a typed value that is not valid says why without scrolling: %s', async (field, typed, message) => {
+      const scrollTo = await mockedScrollTo();
+      await startWithLogged(0);
+      await openField(field);
+      await typeInto(field === 'weight' ? 'Weight for Bench Press set 1' : 'Reps for Bench Press set 1', typed);
+
+      await closeField(field, 'Set');
+
+      expect(screen.getByText(message)).toBeOnTheScreen();
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
     it('a second tap right after Discard workout confirms nothing', async () => {
       await startWithLogged(1);
 
@@ -885,10 +964,6 @@ describe('WorkoutScreen (/workout)', () => {
   });
 
   describe('a typed value that was not Set', () => {
-    async function typeInto(label: string, text: string) {
-      await fireEvent.changeText(screen.getByLabelText(label), text);
-    }
-
     it('Complete logs a typed weight and carries it to the later sets', async () => {
       await storeProgram(seededProgram());
       await renderPicker();
