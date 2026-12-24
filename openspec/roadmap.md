@@ -117,6 +117,23 @@ Refactor the tests to use shared helpers.
 
 Give whoever runs the `build` workflow a way to push changes back to its agents. Today it only goes from a fresh start to complete. The session running it should only orchestrate, not write the code itself, so this escape hatch is pretty critical.
 
+### Let the planner try things in a throwaway copy
+
+Let the agent that plans a change (`.claude/agents/spec-writer.md`) change code to confirm a bug or try an approach. It does that in a temporary copy of the project, so nobody has to remember to clean up the real one. Add a make command that makes the copy, instead of explaining in the agent's instructions how to do it.
+
+**Reasoning:** Most planners already copy the project by hand, though their instructions don't say they can. Agents misbehaving isn't the worry, such as building the feature while planning. Leftovers are: a builder that starts from a half-made fix can't see its new test fail first. A planner's code might also guide the builder too much, but that isn't something to worry about now.
+
+**Strategy:** Worked out by an agent, which tried the parts marked "tried" on Linux in December 2026. Change any of it if there's a better way.
+- **Making the copy:** a Python script in `scripts/` that copies what `git ls-files --cached --others --exclude-standard` lists into a new folder from `tempfile`, then prints its path. That includes work that isn't committed, and leaves out ignored files. Skip listed files that have been deleted. Tried: about a second.
+- **Packages:** make `node_modules` in the copy a symlink to the real one. Tried: it takes no time, and Jest, types, lint and the iOS export all work through it. Linking each file instead also works, but takes about 3 seconds and gains nothing.
+- **Never install packages in the copy.** Through the symlink, `npm ci` would replace the real ones. `make` runs it when `package.json` is newer than the installed packages, so run `npx jest <file>` in the copy rather than `make test`.
+- **No Git in the copy:** `make coverage` needs Git, so it doesn't work there (tried).
+- **Outside the repo:** otherwise Jest, types and lint in the real project would pick up the copy's files.
+- **Time limit:** tests that hold a save can hang, so the script should also run a test file in the copy and stop it after a limit. Use Python's `subprocess` timeout, since macOS has no `timeout` command, and stop Jest's workers too.
+- **Cleaning up:** deleting the copy with `shutil.rmtree` leaves the real packages alone (tried). Since an agent can forget or be cut off, making a copy could also delete ones more than a day old. Several agents can have a copy at once, so don't delete newer ones.
+- **The planner's instructions:** its Limits say to change only the files of its OpenSpec change, so allow changing anything in a copy, and never code in the project itself. Name the command, and ask it to write down in `design.md` what it learned rather than the code it wrote.
+- **Other agents:** reviewers and the test-writing agents make copies by hand too, so the command should suit them as well.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
