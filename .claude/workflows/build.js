@@ -79,7 +79,7 @@ if (!plan) return { result: 'NOT PLANNED', reason: 'The planning agent failed or
 if (plan.needsUser) return { result: 'NEEDS USER', reason: plan.needsUser, plan }
 if (!plan.change) return { result: 'NOT PLANNED', reason: 'The planning agent did not write a change.', plan }
 
-// Review. Only a review that passed gets past this loop.
+// Review. Only a review that passed, or found that no spec has to change, gets past this loop.
 
 const { change } = plan
 const notes = [...plan.notes]
@@ -92,6 +92,10 @@ while (true) {
   log(`Review ${reviews.length} of ${MAX_REVIEWS}: ${review.result}, ${review.blocking.length} blocking`)
 
   if (review.result === 'PASSED') break
+  if (review.result === 'NO SPECS') {
+    notes.push('This change has no spec files on purpose: its .openspec.yaml sets skip_specs, because no spec has to change.')
+    break
+  }
   if (review.result !== 'BLOCKED') return { result: 'SPEC NOT REVIEWED', reason: 'The review did not cover every spec file.', plan, notes, reviews }
   if (reviews.length === MAX_REVIEWS) return { result: 'SPEC BLOCKED', reason: `Blocking problems remain after ${MAX_REVIEWS} reviews.`, plan, notes, reviews }
 
@@ -124,7 +128,7 @@ if (tests.result === 'NOT DONE') notes.push(`Adding test cases to tasks.md did n
 
 phase('Build')
 const build = await agent(
-  `Build the OpenSpec change ${change}. Its spec has passed review.
+  `Build the OpenSpec change ${change}. ${reviews.at(-1).result === 'NO SPECS' ? 'It has no spec to review.' : 'Its spec has passed review.'}
 
 Notes from the agents before you:
 ${list(notes)}`,
