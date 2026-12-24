@@ -1,7 +1,6 @@
 import { SQLiteDatabase } from 'expo-sqlite';
 
 import { getCalibrations } from './calibrationStorage';
-import type { CalibrationResult } from './calibrationStorage';
 import { deleteEverything } from './database';
 import { clearAllData, clearSavedData, DATA_KINDS, summarizeSavedData } from './debugData';
 import type { DataKind } from './debugData';
@@ -9,20 +8,11 @@ import { getProgram, saveProgram } from './programStorage';
 import type { Program } from './programStorage';
 import type { FinishedWorkout, Workout } from './workout';
 import { getCurrentWorkout, getFinishedWorkouts, saveCurrentWorkout } from './workoutStorage';
+import { calibration } from '@/testing/calibration';
 import { makeOutdated, rowsOf, runSql } from '@/testing/database';
 import { saveData } from '@/testing/savedData';
 
 const UNREADABLE = "Saved, but can't be read";
-
-const calibration = (exerciseId: string): CalibrationResult => ({
-  exerciseId,
-  repsCompleted: 10,
-  weightUsed: 100,
-  time: { kind: 'precise', seconds: 40 },
-  effort: 3,
-  notes: '',
-  calibratedAt: '2026-12-01T00:00:00.000Z',
-});
 
 const program: Program = {
   exercises: [

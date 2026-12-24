@@ -1,7 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
 import { deleteEverything } from '@/data/database';
-import { goBack, openProgram, program, savedProgram, target } from '@/testing/program';
+import { goBack } from '@/testing/navigation';
+import { press } from '@/testing/press';
+import { openProgram, program, savedProgram, target } from '@/testing/program';
 
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
@@ -39,7 +41,7 @@ describe('Warmup (/program/warmups)', () => {
     await fireEvent(screen.getByLabelText('Arm Circles'), 'valueChange', true);
 
     await goBack();
-    await fireEvent.press(screen.getByRole('button', { name: 'Exercises' }));
+    await press('Exercises');
 
     expect(screen.getByText('Arm Circles, Cat-Cow')).toBeOnTheScreen();
   });

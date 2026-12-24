@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ProgramDays } from './ProgramDays';
 import type { Program } from '@/data/programStorage';
+import { press } from '@/testing/press';
 
 jest.mock('@/data/calibrationStorage', () => ({ getCalibrations: async () => new Map() }));
 
@@ -26,7 +27,7 @@ describe('ProgramDays', () => {
     await fireEvent.press(more);
     expect(latest.days).toEqual([{ exercises: [{ exerciseId: 'squat', sets: 6 }] }]);
 
-    await fireEvent.press(screen.getByRole('button', { name: "Make Squat's weekly target 4" }));
+    await press("Make Squat's weekly target 4");
     expect(latest.exercises[0].weeklySets).toBe(6);
   });
 });

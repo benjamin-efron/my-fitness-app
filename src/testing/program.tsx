@@ -1,9 +1,3 @@
-import { act, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
-import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
-
-import RootLayout from '@/app/_layout';
 import ProgramPage from '@/app/program';
 import TargetScreen from '@/app/program/exercise/[id]';
 import GroupScreen from '@/app/program/group/[group]';
@@ -13,6 +7,7 @@ import type { Exercise } from '@/data/exercises';
 import { getProgram } from '@/data/programStorage';
 import type { Program, ProgramExerciseTarget } from '@/data/programStorage';
 
+import { openOnTop, startAt } from './navigation';
 import { saveData } from './savedData';
 import type { SavedData } from './savedData';
 
@@ -44,31 +39,19 @@ export function savedProgram(): Promise<Program | null> {
   return getProgram();
 }
 
+const SCREENS = {
+  'program/index': ProgramPage,
+  'program/group/[group]': GroupScreen,
+  'program/pick': PickScreen,
+  'program/exercise/[id]': TargetScreen,
+  'program/warmups': WarmupScreen,
+};
+
 /** Opens `paths` one on top of the other, starting from `first`, with `data` already saved. */
 export async function openProgram(paths: string[], data: SavedData = {}, first = '/') {
   await saveData(data);
-  await renderRouter(
-    {
-      _layout: RootLayout,
-      index: () => <Text>Home</Text>,
-      'program/index': ProgramPage,
-      'program/group/[group]': GroupScreen,
-      'program/pick': PickScreen,
-      'program/exercise/[id]': TargetScreen,
-      'program/warmups': WarmupScreen,
-    },
-    { initialUrl: first }
-  );
+  await startAt(first, SCREENS);
   for (const path of paths) {
-    await act(async () => router.push(path as never));
+    await openOnTop(path);
   }
-}
-
-export async function goBack() {
-  await act(async () => router.back());
-}
-
-/** The address of the screen showing, such as `/program/pick?group=calves`. */
-export function address(): string {
-  return (screen as unknown as { getPathnameWithParams: () => string }).getPathnameWithParams();
 }

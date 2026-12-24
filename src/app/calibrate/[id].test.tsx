@@ -5,6 +5,7 @@ import CalibrationForm from './[id]';
 import { getCalibration, saveCalibration } from '@/data/calibrationStorage';
 import { deleteEverything } from '@/data/database';
 import { failStatements, holdNext, rowsOf } from '@/testing/database';
+import { afterSaving, press } from '@/testing/press';
 
 const mockBack = jest.fn();
 const mockUseLocalSearchParams = jest.fn();
@@ -42,10 +43,14 @@ jest.mock('@/data/exercises', () => ({
   ],
 }));
 
-async function fillValidForm() {
+async function fillNonTimeFields() {
   await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
   await fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
   await fireEvent.press(screen.getByLabelText('Enjoyment: thumbs up'));
+}
+
+async function fillValidForm() {
+  await fillNonTimeFields();
   await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
 }
 
@@ -146,7 +151,7 @@ describe('CalibrationForm', () => {
     await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
     await fireEvent.press(screen.getByLabelText('Enjoyment: thumbs up'));
     await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '30');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await press('Save');
 
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
     expect(await getCalibration('pull-up')).toMatchObject({ repsCompleted: 8, weightUsed: null });
@@ -177,7 +182,7 @@ describe('CalibrationForm', () => {
 
     expect(screen.getByLabelText('Weight used (lbs)').props.value).toBe('0');
     await fireEvent.changeText(screen.getByLabelText('Reps completed'), '12');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await press('Save');
 
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
     expect((await getCalibration('back-extension'))?.repsCompleted).toBe(12);
@@ -196,7 +201,7 @@ describe('CalibrationForm', () => {
     await render(<CalibrationForm />);
 
     await fillValidForm();
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await press('Save');
 
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
 
@@ -224,8 +229,7 @@ describe('CalibrationForm', () => {
     await act(async () => saving.release());
 
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    // Waits for any second save, and then for anything the form does after it.
-    await act(async () => void (await getCalibration('barbell-bench-press')));
+    await afterSaving();
     expect(saving.spy).toHaveBeenCalledTimes(1);
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -234,9 +238,9 @@ describe('CalibrationForm', () => {
     await render(<CalibrationForm />);
     await fillValidForm();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await press('Save');
     expect(mockBack).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await press('Save');
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -246,13 +250,13 @@ describe('CalibrationForm', () => {
     await fillValidForm();
     const failing = failStatements('INSERT INTO calibration');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await press('Save');
     expect(failing).toHaveBeenCalledWith(expect.stringMatching(/^INSERT INTO calibration/), expect.anything());
     expect(mockBack).not.toHaveBeenCalled();
     expect(await getCalibration('barbell-bench-press')).toBeNull();
 
     failing.mockRestore();
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await press('Save');
 
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(await getCalibration('barbell-bench-press')).toMatchObject({
@@ -296,7 +300,7 @@ describe('CalibrationForm', () => {
 
       await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '99');
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      await press('Save');
 
       await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
       expect((await getCalibration('barbell-bench-press'))?.time).toEqual({ kind: 'precise', seconds: 99 });
@@ -319,7 +323,7 @@ describe('CalibrationForm', () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
     await fireEvent.press(screen.getByLabelText('Start stopwatch'));
     now.mockReturnValue(1_030_000);
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await press('Save');
     now.mockRestore();
 
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
@@ -327,12 +331,6 @@ describe('CalibrationForm', () => {
   });
 
   describe('approximate time', () => {
-    async function fillNonTimeFields() {
-      await fireEvent.changeText(screen.getByLabelText('Reps completed'), '8');
-      await fireEvent.changeText(screen.getByLabelText('Weight used (lbs)'), '135');
-      await fireEvent.press(screen.getByLabelText('Enjoyment: thumbs up'));
-    }
-
     it('keeps Save disabled after switching to approximate mode until a bucket is picked', async () => {
       await render(<CalibrationForm />);
 
@@ -359,7 +357,7 @@ describe('CalibrationForm', () => {
       await fireEvent.changeText(screen.getByLabelText('Time taken (seconds)'), '42');
       await fireEvent.press(screen.getByLabelText('Time mode: Approximate'));
       await fireEvent.press(screen.getByLabelText('Time bucket: long'));
-      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      await press('Save');
 
       await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
 
@@ -442,7 +440,7 @@ describe('CalibrationForm', () => {
       );
 
       await fireEvent.changeText(screen.getByLabelText('Reps completed'), '12');
-      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      await press('Save');
 
       await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
 

@@ -1,18 +1,15 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { renderRouter } from 'expo-router/testing-library';
-import { Text } from 'react-native';
 
-import RootLayout from '@/app/_layout';
 import CalibrationForm from '@/app/calibrate/[id]';
 import CalibrationGroupScreen from '@/app/calibrate/group/[group]';
 import CalibrationScreen from '@/app/calibrate';
 import { getCalibration } from '@/data/calibrationStorage';
-import type { CalibrationResult } from '@/data/calibrationStorage';
 import { deleteEverything } from '@/data/database';
+import { calibration } from '@/testing/calibration';
 import { holdNext, runSql } from '@/testing/database';
-import { pressWithoutWaiting } from '@/testing/press';
-import { address } from '@/testing/program';
+import { address, goBack, openOnTop, startAt } from '@/testing/navigation';
+import { afterSaving, press, pressWithoutWaiting } from '@/testing/press';
 import { saveData } from '@/testing/savedData';
 
 // Runs Calibration's screens together, with the real router and the real
@@ -42,58 +39,32 @@ jest.mock('@/data/exercises', () => {
   return { loadExercises: () => exercises };
 });
 
-function calibration(exerciseId: string): CalibrationResult {
-  return {
-    exerciseId,
-    repsCompleted: 12,
-    weightUsed: 135,
-    time: { kind: 'precise', seconds: 45 },
-    effort: 4,
-    notes: '',
-    calibratedAt: '2026-01-01T00:00:00.000Z',
-  };
-}
+const SCREENS = {
+  'calibrate/index': CalibrationScreen,
+  'calibrate/group/[group]': CalibrationGroupScreen,
+  'calibrate/[id]': CalibrationForm,
+};
 
-/** Starts the app at this address, with no screen behind it. */
-async function startAt(initialUrl: string) {
-  await renderRouter(
-    {
-      _layout: RootLayout,
-      index: () => <Text>Home</Text>,
-      'calibrate/index': CalibrationScreen,
-      'calibrate/group/[group]': CalibrationGroupScreen,
-      'calibrate/[id]': CalibrationForm,
-    },
-    { initialUrl }
-  );
-}
+const RESULT = { repsCompleted: 12, weightUsed: 135, time: { kind: 'precise', seconds: 45 }, effort: 4 } as const;
 
 /** Opens Calibration from home, with these exercises calibrated and, if given, a gym with `gym` saved. */
 async function openCalibration(calibrated: string[] = [], gym?: string[]) {
   await saveData({
-    calibrations: calibrated.map(calibration),
+    calibrations: calibrated.map((id) => calibration(id, RESULT)),
     gym: gym && { equipment: gym, updatedAt: '2026-01-01T00:00:00.000Z' },
   });
-  await startAt('/');
+  await startAt('/', SCREENS);
   await reopen();
 }
 
 async function reopen() {
-  await act(async () => router.push('/calibrate'));
+  await openOnTop('/calibrate');
   await waitFor(() => expect(screen.getByTestId('calibration-group-chest')).toBeOnTheScreen());
-}
-
-async function goBack() {
-  await act(async () => router.back());
 }
 
 async function openGroup(group: string) {
   await fireEvent.press(screen.getByTestId(`calibration-group-${group}`));
   await waitFor(() => expect(screen.getByText('Not calibrated')).toBeOnTheScreen());
-}
-
-async function press(name: string | RegExp) {
-  await fireEvent.press(screen.getByRole('button', { name }));
 }
 
 /** The exercises listed on the screen showing, top to bottom. */
@@ -171,7 +142,7 @@ describe('muscle groups', () => {
   });
 
   it("counts an exercise the gym can't do, and ignores a damaged calibration", async () => {
-    await saveData({ calibrations: [calibration('pull-up')] });
+    await saveData({ calibrations: [calibration('pull-up', RESULT)] });
     await runSql("UPDATE calibration SET notes = x'00'");
     await openCalibration(['bench-press'], ['dumbbell']);
 
@@ -235,8 +206,7 @@ describe('a muscle group', () => {
     await goBack();
     expect(address()).toBe('/calibrate/group/chest');
     await act(async () => saving.release());
-    // Waits for the save, and then for anything the form does after it.
-    await act(async () => void (await getCalibration('bench-press')));
+    await afterSaving();
 
     expect(address()).toBe('/calibrate/group/chest');
     expect(await getCalibration('bench-press')).toMatchObject({ repsCompleted: 15, weightUsed: 95 });
@@ -254,7 +224,7 @@ describe('a muscle group', () => {
 
 describe('the form opened from a link', () => {
   it('goes to Calibration after saving when there is no screen to go back to', async () => {
-    await startAt('/calibrate/bench-press');
+    await startAt('/calibrate/bench-press', SCREENS);
     await calibrate({ weight: '95' });
 
     await waitFor(() => expect(address()).toBe('/calibrate'));
@@ -263,7 +233,7 @@ describe('the form opened from a link', () => {
   });
 
   it("can't be gone back to once it has saved, since it would ignore Save", async () => {
-    await startAt('/calibrate/bench-press');
+    await startAt('/calibrate/bench-press', SCREENS);
     await calibrate({ weight: '95' });
     await waitFor(() => expect(address()).toBe('/calibrate'));
 

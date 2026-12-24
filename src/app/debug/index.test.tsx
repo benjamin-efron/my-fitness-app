@@ -2,23 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { SQLiteDatabase } from 'expo-sqlite';
 
 import DebugScreen from './index';
-import type { CalibrationResult } from '@/data/calibrationStorage';
 import { deleteEverything } from '@/data/database';
 import type { Program } from '@/data/programStorage';
+import { calibration } from '@/testing/calibration';
 import { failStatements, rowsOf, runSql } from '@/testing/database';
+import { press } from '@/testing/press';
 import { saveData } from '@/testing/savedData';
 
 const ROW_LABELS = ['Unfinished workout', 'Workout history', 'Calibration', 'Program', 'My Gym'];
-
-const calibration = (exerciseId: string): CalibrationResult => ({
-  exerciseId,
-  repsCompleted: 10,
-  weightUsed: 100,
-  time: { kind: 'precise', seconds: 40 },
-  effort: 3,
-  notes: '',
-  calibratedAt: '2026-12-01T00:00:00.000Z',
-});
 
 const program: Program = {
   exercises: [{ exerciseId: 'bench', weeklySets: 6, reps: 10, weight: 135, restSeconds: 90 }],
@@ -85,7 +76,7 @@ describe('DebugScreen', () => {
     await renderDebug();
 
     await fireEvent.press(clearButton('Calibration'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear' }));
+    await press('Yes, clear');
 
     await waitFor(() => {
       expect(within(row('Calibration')).getByText('Nothing saved')).toBeOnTheScreen();
@@ -102,7 +93,7 @@ describe('DebugScreen', () => {
     await renderDebug();
 
     await fireEvent.press(clearButton('Calibration'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    await press('Cancel');
 
     expect(screen.queryByText("Clear every calibration? This can't be undone.")).toBeNull();
     expect(within(row('Calibration')).getByText('2 exercises calibrated')).toBeOnTheScreen();
@@ -128,11 +119,11 @@ describe('DebugScreen', () => {
     await runSql('CREATE TABLE something_else (id INTEGER)');
     await renderDebug();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Clear everything' }));
+    await press('Clear everything');
     expect(screen.getByText("Clear everything the app has saved? This can't be undone.")).toBeOnTheScreen();
     expect(await rowsOf('calibration')).toHaveLength(2);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear' }));
+    await press('Yes, clear');
 
     await waitFor(() => {
       expect(within(row('Calibration')).getByText('Nothing saved')).toBeOnTheScreen();
@@ -148,7 +139,7 @@ describe('DebugScreen', () => {
     failStatements('DELETE FROM calibration');
 
     await fireEvent.press(clearButton('Calibration'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear' }));
+    await press('Yes, clear');
 
     await waitFor(() => {
       expect(screen.getByText("Couldn't clear that. Try again.")).toBeOnTheScreen();
@@ -181,7 +172,7 @@ describe('DebugScreen', () => {
     jest.spyOn(SQLiteDatabase.prototype, 'getAllAsync').mockRejectedValueOnce(new Error('storage unavailable'));
 
     await fireEvent.press(clearButton('Calibration'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear' }));
+    await press('Yes, clear');
 
     await waitFor(() => {
       expect(screen.getByText("Couldn't read what's saved. Go back and open this screen again.")).toBeOnTheScreen();

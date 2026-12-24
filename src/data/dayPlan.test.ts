@@ -15,21 +15,10 @@ import {
 } from './dayPlan';
 import type { Exercise } from './exercises';
 import type { ProgramDay, ProgramExerciseTarget } from './programStorage';
+import { calibration } from '@/testing/calibration';
 
 function target(overrides: Partial<ProgramExerciseTarget> & { exerciseId: string }): ProgramExerciseTarget {
   return { weeklySets: 6, reps: 10, weight: 100, restSeconds: 90, ...overrides };
-}
-
-function calibration(overrides: Partial<CalibrationResult> & { exerciseId: string }): CalibrationResult {
-  return {
-    repsCompleted: 12,
-    weightUsed: 100,
-    time: { kind: 'precise', seconds: 40 },
-    effort: 3,
-    notes: '',
-    calibratedAt: '2026-01-01T00:00:00.000Z',
-    ...overrides,
-  };
 }
 
 const bench: Exercise = {
@@ -114,7 +103,7 @@ describe('reconciling days with weekly targets', () => {
 describe('time per set', () => {
   it("scales a precise calibration time from the calibration set's reps to the target's", () => {
     // 40 s for 12 reps to failure is 10 s per 3 reps, so 30 s for 9 reps.
-    const precise = calibration({ exerciseId: 'bench', repsCompleted: 12, time: { kind: 'precise', seconds: 40 } });
+    const precise = calibration('bench', { repsCompleted: 12, time: { kind: 'precise', seconds: 40 } });
     expect(secondsPerSet(target({ exerciseId: 'bench', reps: 9 }), precise)).toEqual({ seconds: 30, rough: false });
     // With no reps on the target it assumes 10, so it's a rough guess.
     const noReps = secondsPerSet(target({ exerciseId: 'bench', reps: null }), precise);
@@ -123,13 +112,13 @@ describe('time per set', () => {
   });
 
   it('falls back to the moderate rate for a calibration with no usable time', () => {
-    const broken = { ...calibration({ exerciseId: 'bench' }), time: undefined } as unknown as CalibrationResult;
+    const broken = { ...calibration('bench', { repsCompleted: 12 }), time: undefined } as unknown as CalibrationResult;
     expect(secondsPerSet(target({ exerciseId: 'bench', reps: 8 }), broken)).toEqual({ seconds: 32, rough: true });
   });
 
   it('uses reps times the bucket rate for an approximate time', () => {
-    const short = calibration({ exerciseId: 'bench', time: { kind: 'approximate', bucket: 'short' } });
-    const long = calibration({ exerciseId: 'bench', time: { kind: 'approximate', bucket: 'long' } });
+    const short = calibration('bench', { repsCompleted: 12, time: { kind: 'approximate', bucket: 'short' } });
+    const long = calibration('bench', { repsCompleted: 12, time: { kind: 'approximate', bucket: 'long' } });
     expect(secondsPerSet(target({ exerciseId: 'bench', reps: 8 }), short)).toEqual({ seconds: 24, rough: true });
     expect(secondsPerSet(target({ exerciseId: 'bench', reps: 8 }), long)).toEqual({ seconds: 40, rough: true });
   });
@@ -150,7 +139,7 @@ describe('summarizeDay', () => {
     const day: ProgramDay = {
       exercises: [{ exerciseId: 'dip', sets: 2 }, { exerciseId: 'bench', sets: 4 }],
     };
-    const calibrations = new Map([['bench', calibration({ exerciseId: 'bench', effort: 4, repsCompleted: 10 })]]);
+    const calibrations = new Map([['bench', calibration('bench', { effort: 4, repsCompleted: 10 })]]);
 
     const summary = summarizeDay(day, targets, exercisesById, calibrations);
 

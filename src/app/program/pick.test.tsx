@@ -1,15 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { deleteEverything } from '@/data/database';
-import { address, goBack, openProgram, program, savedProgram, target } from '@/testing/program';
+import { address, goBack } from '@/testing/navigation';
+import { press } from '@/testing/press';
+import { openProgram, program, savedProgram, target } from '@/testing/program';
 
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
 }));
-
-async function press(name: string | RegExp) {
-  await fireEvent.press(screen.getByRole('button', { name }));
-}
 
 async function pick(id: string) {
   await waitFor(() => expect(screen.getByTestId(`exercise-card-${id}`)).toBeOnTheScreen());

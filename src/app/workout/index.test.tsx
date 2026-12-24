@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { ScrollView } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import WorkoutScreen from './index';
 import { colors } from '@/constants/theme';
@@ -10,6 +10,7 @@ import type { Program, ProgramDay, ProgramExerciseTarget } from '@/data/programS
 import type { Workout, WorkoutExercise, WorkoutSet } from '@/data/workout';
 import { getCurrentWorkout, getFinishedWorkouts } from '@/data/workoutStorage';
 import { holdNext, makeOutdated, runSql } from '@/testing/database';
+import { comeBackIntoView } from '@/testing/mockRouter';
 import { saveData } from '@/testing/savedData';
 
 const mockPush = jest.fn();
@@ -17,35 +18,15 @@ const mockBack = jest.fn();
 const mockReplace = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 
-// Captures the latest callback the screen registers via `useFocusEffect`,
-// so a test can simulate coming back to the screen (from Program, say)
-// without remounting it, as in `calibrate/index.test.tsx`.
-let mockRunFocusEffect: () => void = () => {};
-
-jest.mock('expo-router', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- inline require keeps this factory self-contained per Jest's module-mocking convention
-  const ReactActual = require('react');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- as above
-  const { Text } = require('react-native');
-  return {
-    // Shows each screen's title as text, as the real header does.
-    Stack: { Screen: ({ options }: { options: { title: string } }) => ReactActual.createElement(Text, null, options.title) },
-    router: {
-      push: (...args: unknown[]) => mockPush(...args),
-      back: () => mockBack(),
-      replace: (...args: unknown[]) => mockReplace(...args),
-      canGoBack: () => mockCanGoBack(),
-    },
-    useFocusEffect: (effect: () => void | (() => void)) => {
-      mockRunFocusEffect = () => {
-        effect();
-      };
-      ReactActual.useEffect(() => {
-        effect();
-      }, []);
-    },
-  };
-});
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('@/testing/mockRouter'),
+  router: {
+    push: (...args: unknown[]) => mockPush(...args),
+    back: () => mockBack(),
+    replace: (...args: unknown[]) => mockReplace(...args),
+    canGoBack: () => mockCanGoBack(),
+  },
+}));
 
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => [
@@ -117,6 +98,13 @@ async function startDay(number: number) {
   });
 }
 
+/** Opens the screen with this program saved, and starts one of its days. */
+async function openDay(number: number, program = seededProgram()) {
+  await storeProgram(program);
+  await renderPicker();
+  await startDay(number);
+}
+
 // How far the clock is moved on, so tests don't wait out the double-tap guard.
 let skipped = 0;
 const realNow = Date.now.bind(Date);
@@ -134,6 +122,14 @@ async function pickReps(reps: number, name: string, set: number) {
 
 async function complete(set: number, name: string) {
   await press(screen.getByLabelText(`Complete set ${set} of ${name}`));
+}
+
+/** Starts Day 1 with the first `count` Bench Press sets logged. */
+async function startWithLogged(count: number) {
+  await openDay(1);
+  for (let set = 1; set <= count; set += 1) {
+    await complete(set, 'Bench Press');
+  }
 }
 
 /** Taps another set's row, which moves the controls to it. */
@@ -270,9 +266,7 @@ describe('WorkoutScreen (/workout)', () => {
       });
 
       await storeProgram(seededProgram());
-      await act(async () => {
-        mockRunFocusEffect();
-      });
+      await comeBackIntoView();
 
       await waitFor(() => {
         expect(screen.getByLabelText('Start Day 1')).toBeOnTheScreen();
@@ -307,10 +301,7 @@ describe('WorkoutScreen (/workout)', () => {
 
   describe('starting a workout', () => {
     it("opens the first exercise at its first set, with the rest as rows, and saves a copy of the day's plan", async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-
-      await startDay(1);
+      await openDay(1);
 
       expect(screen.getByText('Day 1')).toBeOnTheScreen();
       expect(screen.getByText('Plan: 3 sets · 10 reps · 135 lbs')).toBeOnTheScreen();
@@ -342,10 +333,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it("has no weight and needs reps before completing when the plan has neither", async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-
-      await startDay(3);
+      await openDay(3);
 
       expect(screen.getByText('Plan: 4 sets · — reps · — lbs')).toBeOnTheScreen();
       expect(weightOf('pull-up', 1)).toHaveTextContent('No weight');
@@ -359,9 +347,7 @@ describe('WorkoutScreen (/workout)', () => {
 
   describe('the list of exercises', () => {
     it('opens a tapped exercise and closes the one that was open', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByText('Squat'));
 
@@ -370,9 +356,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('closes the open exercise when its name is tapped', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByText('Bench Press'));
 
@@ -381,10 +365,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('a closed exercise shows what was logged', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
+      await startWithLogged(1);
       await pickReps(8, 'Bench Press', 2);
       await complete(2, 'Bench Press');
 
@@ -406,9 +387,7 @@ describe('WorkoutScreen (/workout)', () => {
     ];
 
     it('opens the next exercise after the last set, and shows what is done', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await complete(1, 'Bench Press');
       await complete(2, 'Bench Press');
@@ -423,9 +402,7 @@ describe('WorkoutScreen (/workout)', () => {
 
     it('scrolls to the exercise it opens, once it has been laid out there', async () => {
       const scrollTo = await mockedScrollTo();
-      await storeProgram(seededProgram(threeExercises));
-      await renderPicker();
-      await startDay(1);
+      await openDay(1, seededProgram(threeExercises));
 
       await layOut('workout-exercise-squat', 400);
       expect(scrollTo).not.toHaveBeenCalled();
@@ -437,9 +414,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('comes back round to an exercise that was skipped', async () => {
-      await storeProgram(seededProgram(threeExercises));
-      await renderPicker();
-      await startDay(1);
+      await openDay(1, seededProgram(threeExercises));
 
       await complete(1, 'Bench Press');
       await press(screen.getByText('Pull-Up'));
@@ -450,9 +425,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('waits for a set that was added', async () => {
-      await storeProgram(seededProgram(threeExercises));
-      await renderPicker();
-      await startDay(1);
+      await openDay(1, seededProgram(threeExercises));
 
       await press(screen.getByLabelText('Add a set of Bench Press'));
       await complete(1, 'Bench Press');
@@ -463,9 +436,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('closes the last exercise and points to finishing once all are done', async () => {
-      await storeProgram(seededProgram([{ exercises: [{ exerciseId: 'squat', sets: 1 }] }]));
-      await renderPicker();
-      await startDay(1);
+      await openDay(1, seededProgram([{ exercises: [{ exerciseId: 'squat', sets: 1 }] }]));
       expect(screen.queryByText("That's every exercise done.")).not.toBeOnTheScreen();
 
       await complete(1, 'Squat');
@@ -476,9 +447,7 @@ describe('WorkoutScreen (/workout)', () => {
 
     it('scrolls to Finish, which stands out, once all are done', async () => {
       const scrollTo = await mockedScrollTo();
-      await storeProgram(seededProgram([{ exercises: [{ exerciseId: 'squat', sets: 1 }] }]));
-      await renderPicker();
-      await startDay(1);
+      await openDay(1, seededProgram([{ exercises: [{ exerciseId: 'squat', sets: 1 }] }]));
       expect(screen.getByLabelText('Finish workout')).not.toHaveStyle({ backgroundColor: colors.text });
 
       await complete(1, 'Squat');
@@ -491,16 +460,6 @@ describe('WorkoutScreen (/workout)', () => {
 
   // Each of these taps puts a different button under the finger.
   describe('double taps', () => {
-    /** Starts Day 1 with the first `count` Bench Press sets logged. */
-    async function startWithLogged(count: number) {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      for (let set = 1; set <= count; set += 1) {
-        await complete(set, 'Bench Press');
-      }
-    }
-
     it.each([
       ['Complete', 0, 'Complete set 1 of Bench Press', 'Complete set 2 of Bench Press'],
       ["Complete on an exercise's last set", 2, 'Complete set 3 of Bench Press', 'Complete set 1 of Squat'],
@@ -631,9 +590,7 @@ describe('WorkoutScreen (/workout)', () => {
 
   describe('logging sets and reps', () => {
     it('picking reps marks them on that set only and logs nothing', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await pickReps(9, 'Bench Press', 1);
 
@@ -645,9 +602,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it("Complete logs the set's reps and weight, and moves the controls to the next set", async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await pickReps(9, 'Bench Press', 1);
       await complete(1, 'Bench Press');
@@ -659,9 +614,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('offers the planned reps and two either side, with the planned reps marked', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       for (const reps of [8, 9, 11, 12]) {
         expect(screen.getByLabelText(`${reps} reps for Bench Press set 1`)).not.toBeSelected();
@@ -672,11 +625,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('offers 1 to 5 reps when the plan is 2', async () => {
-      await storeProgram(
-        seededProgram([{ exercises: [{ exerciseId: 'bench-press', sets: 1 }] }], [{ ...bench, reps: 2 }])
-      );
-      await renderPicker();
-      await startDay(1);
+      await openDay(1, seededProgram([{ exercises: [{ exerciseId: 'bench-press', sets: 1 }] }], [{ ...bench, reps: 2 }]));
 
       expect(screen.getByLabelText('1 rep for Bench Press set 1')).toBeOnTheScreen();
       for (const reps of [2, 3, 4, 5]) {
@@ -687,9 +636,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('centres the rep buttons on 10 when the plan has no reps, and Complete works once reps are picked', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(3);
+      await openDay(3);
 
       for (const reps of [8, 9, 10, 11, 12]) {
         expect(screen.getByLabelText(`${reps} reps for Pull-Up set 1`)).toBeOnTheScreen();
@@ -702,9 +649,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it("typed reps from Other become the set's reps, shown after the five and marked, without logging", async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 1'), '15');
@@ -719,9 +664,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it("sets typed reps from the keyboard's Done key", async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 1'), '6');
@@ -732,9 +675,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it.each(['0', ''])('changes nothing, keeps the field open and says why when typed reps of "%s" are set', async (typed) => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await fireEvent.changeText(screen.getByLabelText('Reps for Bench Press set 1'), typed);
@@ -746,18 +687,14 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('opens no text field until one is asked for', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       expect(screen.queryByLabelText('Reps for Bench Press set 1')).not.toBeOnTheScreen();
       expect(screen.queryByLabelText('Weight for Bench Press set 1')).not.toBeOnTheScreen();
     });
 
     it('sets done out of order keep their numbers', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await goTo(3, 'Bench Press');
       await pickReps(8, 'Bench Press', 3);
@@ -770,11 +707,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Add set copies the last set, and logs past the planned sets', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
-      await complete(2, 'Bench Press');
+      await startWithLogged(2);
       await pickReps(8, 'Bench Press', 3);
       await complete(3, 'Bench Press');
 
@@ -789,16 +722,8 @@ describe('WorkoutScreen (/workout)', () => {
   });
 
   describe('correcting a logged set', () => {
-    async function startWithTwoLogged() {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
-      await complete(2, 'Bench Press');
-    }
-
     it('changes the reps and weight of that set only, and keeps it logged', async () => {
-      await startWithTwoLogged();
+      await startWithLogged(2);
 
       await goTo(1, 'Bench Press');
       await pickReps(9, 'Bench Press', 1);
@@ -812,7 +737,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Done uses a typed weight', async () => {
-      await startWithTwoLogged();
+      await startWithLogged(2);
 
       await goTo(1, 'Bench Press');
       await openWeight(1, 'Bench Press');
@@ -824,7 +749,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('marking it not done keeps its place, reps and weight, and leaves the others logged', async () => {
-      await startWithTwoLogged();
+      await startWithLogged(2);
 
       await goTo(1, 'Bench Press');
       await press(screen.getByLabelText('Mark set 1 of Bench Press not done'));
@@ -837,7 +762,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('marking a later set not done keeps the controls on it', async () => {
-      await startWithTwoLogged();
+      await startWithLogged(2);
       await goTo(1, 'Bench Press');
       await press(screen.getByLabelText('Mark set 1 of Bench Press not done'));
 
@@ -848,7 +773,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('stays on the exercise when a finished one is corrected', async () => {
-      await startWithTwoLogged();
+      await startWithLogged(2);
       await complete(3, 'Bench Press');
 
       await press(screen.getByText('Bench Press'));
@@ -863,9 +788,7 @@ describe('WorkoutScreen (/workout)', () => {
 
   describe('logging weight', () => {
     it("steps a set's weight by 5 lbs, carries it to the later sets, and completes at the new weight", async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('More weight for Bench Press set 1'));
       await press(screen.getByLabelText('More weight for Bench Press set 1'));
@@ -877,9 +800,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('changes the later sets but not the earlier ones', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await goTo(2, 'Bench Press');
       await press(screen.getByLabelText('Less weight for Bench Press set 2'));
@@ -890,10 +811,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('keeps logged sets at the weight they were completed at', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
+      await startWithLogged(1);
 
       await press(screen.getByLabelText('Less weight for Bench Press set 2'));
 
@@ -902,9 +820,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('disables − with no weight, and + makes it 5 lbs', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(3);
+      await openDay(3);
 
       expect(screen.getByLabelText('Less weight for Pull-Up set 1')).toBeDisabled();
       await press(screen.getByLabelText('More weight for Pull-Up set 1'));
@@ -913,18 +829,14 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('disables − at 0 lbs', async () => {
-      await storeProgram(seededProgram([{ exercises: [{ exerciseId: 'bench-press', sets: 1 }] }], [{ ...bench, weight: 0 }]));
-      await renderPicker();
-      await startDay(1);
+      await openDay(1, seededProgram([{ exercises: [{ exerciseId: 'bench-press', sets: 1 }] }], [{ ...bench, weight: 0 }]));
 
       expect(weightOf('bench-press', 1)).toHaveTextContent('0 lbs');
       expect(screen.getByLabelText('Less weight for Bench Press set 1')).toBeDisabled();
     });
 
     it('sets a typed weight, reading a comma as a decimal point, and closes the field', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await openWeight(1, 'Bench Press');
       expect(screen.getByLabelText('Weight for Bench Press set 1')).toHaveDisplayValue('135');
@@ -936,9 +848,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('changes nothing and keeps the field open for a typed weight that is not a number', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await openWeight(1, 'Bench Press');
       await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), 'heavy');
@@ -949,9 +859,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('makes a cleared typed weight No weight, and the completed set reads as reps only', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await openWeight(1, 'Bench Press');
       await fireEvent.changeText(screen.getByLabelText('Weight for Bench Press set 1'), '');
@@ -965,9 +873,7 @@ describe('WorkoutScreen (/workout)', () => {
 
   describe('a typed value that was not Set', () => {
     it('Complete logs a typed weight and carries it to the later sets', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await openWeight(1, 'Bench Press');
       await typeInto('Weight for Bench Press set 1', '145');
@@ -978,9 +884,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Complete logs typed reps instead of the reps picked', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await typeInto('Reps for Bench Press set 1', '12');
@@ -990,9 +894,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Complete works on a set with no reps picked once reps are typed', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(3);
+      await openDay(3);
 
       await press(screen.getByLabelText('Type reps for Pull-Up set 1'));
       expect(screen.getByLabelText('Complete set 1 of Pull-Up')).toBeDisabled();
@@ -1004,9 +906,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Complete with an empty reps field logs the reps picked', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await complete(1, 'Bench Press');
@@ -1015,9 +915,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Complete with a typed weight that is not valid logs nothing and says why', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await openWeight(1, 'Bench Press');
       await typeInto('Weight for Bench Press set 1', 'heavy');
@@ -1032,9 +930,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Complete with typed reps that are not valid logs nothing and says why', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await typeInto('Reps for Bench Press set 1', '2.5');
@@ -1045,9 +941,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Add set keeps a typed weight', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await goTo(3, 'Bench Press');
       await openWeight(3, 'Bench Press');
@@ -1060,10 +954,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('going to another set keeps what was typed', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
+      await startWithLogged(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 2'));
       await typeInto('Reps for Bench Press set 2', '6');
@@ -1074,9 +965,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('going to another set with a typed value that is not valid stays put and says why', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await openWeight(1, 'Bench Press');
       await typeInto('Weight for Bench Press set 1', '-5');
@@ -1087,9 +976,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('steps from the typed weight and closes the field, so Complete logs the stepped weight', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await openWeight(1, 'Bench Press');
       await typeInto('Weight for Bench Press set 1', '150');
@@ -1100,9 +987,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('a rep tapped after typing reps wins', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await typeInto('Reps for Bench Press set 1', '12');
@@ -1114,9 +999,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('opening the other field keeps what was typed', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await openWeight(1, 'Bench Press');
       await typeInto('Weight for Bench Press set 1', '150');
@@ -1127,9 +1010,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('tapping Other again keeps what was typed', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
       await typeInto('Reps for Bench Press set 1', '15');
@@ -1137,16 +1018,6 @@ describe('WorkoutScreen (/workout)', () => {
 
       expect(screen.getByLabelText('Reps for Bench Press set 1')).toHaveDisplayValue('15');
     });
-
-    /** Starts Day 1 with the first `count` Bench Press sets logged. */
-    async function startWithLogged(count: number) {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      for (let set = 1; set <= count; set += 1) {
-        await complete(set, 'Bench Press');
-      }
-    }
 
     /** Opens a field on a Bench Press set that has the controls, and types in it without setting it. */
     async function typeFor(field: 'weight' | 'reps', set: number, text: string) {
@@ -1303,9 +1174,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Complete explains typed reps that are not valid on a set with no reps picked', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(3);
+      await openDay(3);
 
       await press(screen.getByLabelText('Type reps for Pull-Up set 1'));
       await typeInto('Reps for Pull-Up set 1', '0');
@@ -1317,9 +1186,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Complete explains a typed weight that is not valid on a set with no reps picked', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(3);
+      await openDay(3);
 
       await openWeight(1, 'Pull-Up');
       await typeInto('Weight for Pull-Up set 1', '1.2.3');
@@ -1339,9 +1206,7 @@ describe('WorkoutScreen (/workout)', () => {
     ] as const)(
       'Complete is disabled again once the typed weight is valid, on a set with no reps picked: %s',
       async (_what, text, weight) => {
-        await storeProgram(seededProgram());
-        await renderPicker();
-        await startDay(3);
+        await openDay(3);
 
         await openWeight(1, 'Pull-Up');
         await typeInto('Weight for Pull-Up set 1', '1.2.3');
@@ -1378,9 +1243,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('− explains typed reps that are not valid on a set with no weight', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(3);
+      await openDay(3);
 
       await press(screen.getByLabelText('Type reps for Pull-Up set 1'));
       await typeInto('Reps for Pull-Up set 1', '0');
@@ -1395,9 +1258,7 @@ describe('WorkoutScreen (/workout)', () => {
       ['0', '0'],
       ['an emptied field', ''],
     ])("− stays disabled while what's typed is valid but can't go lower: %s", async (_what, text) => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(3);
+      await openDay(3);
 
       await openWeight(1, 'Pull-Up');
       await typeInto('Weight for Pull-Up set 1', '1.2.3');
@@ -1531,9 +1392,7 @@ describe('WorkoutScreen (/workout)', () => {
 
   describe('resuming an unfinished workout', () => {
     it('keeps a logged set and a change to one not completed yet', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await pickReps(9, 'Bench Press', 1);
       await complete(1, 'Bench Press');
@@ -1619,11 +1478,7 @@ describe('WorkoutScreen (/workout)', () => {
 
   describe('finishing a workout', () => {
     it('saves straight away when finished early, clears the unfinished workout, and shows what was saved', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
-      await complete(2, 'Bench Press');
+      await startWithLogged(2);
 
       await press(screen.getByLabelText('Finish workout'));
 
@@ -1647,10 +1502,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('ignores a Complete tap made while the save is still being stored', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
+      await startWithLogged(1);
 
       const save = holdNext('withTransactionAsync');
       try {
@@ -1682,9 +1534,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('with nothing logged, offers to discard instead of save', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
+      await openDay(1);
 
       await press(screen.getByLabelText('Finish workout'));
 
@@ -1700,10 +1550,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('Done after saving goes back to the screen underneath', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
+      await startWithLogged(1);
       await press(screen.getByLabelText('Finish workout'));
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
@@ -1717,10 +1564,7 @@ describe('WorkoutScreen (/workout)', () => {
 
     it('Done after saving goes home when there is nothing underneath', async () => {
       mockCanGoBack.mockReturnValue(false);
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
+      await startWithLogged(1);
       await press(screen.getByLabelText('Finish workout'));
       await waitFor(() => {
         expect(screen.getByText('Workout saved')).toBeOnTheScreen();
@@ -1735,10 +1579,7 @@ describe('WorkoutScreen (/workout)', () => {
 
   describe('discarding a workout', () => {
     it('Keep going goes back to the workout as it was', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
+      await startWithLogged(1);
       const before = await getCurrentWorkout();
 
       await press(screen.getByLabelText('Discard workout'));
@@ -1749,10 +1590,7 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('asks first, then returns to the day picker without saving anything', async () => {
-      await storeProgram(seededProgram());
-      await renderPicker();
-      await startDay(1);
-      await complete(1, 'Bench Press');
+      await startWithLogged(1);
 
       await press(screen.getByLabelText('Discard workout'));
       expect(screen.getByText("Discard this workout? Its logged sets won't be saved.")).toBeOnTheScreen();

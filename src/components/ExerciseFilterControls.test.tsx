@@ -5,6 +5,7 @@ import { ExerciseFilterControls } from './ExerciseFilterControls';
 import { EMPTY_FILTERS } from '@/data/exerciseFilters';
 import type { ExerciseFilters } from '@/data/exerciseFilters';
 import type { Exercise } from '@/data/exercises';
+import { press } from '@/testing/press';
 
 // Muscles and equipment deliberately appear here out of both the
 // `MUSCLE_GROUPS` order and alphabetical order, so the option-order tests
@@ -94,7 +95,7 @@ describe('ExerciseFilterControls', () => {
 
     await fireEvent.press(equipmentButton());
     await fireEvent.press(screen.getByLabelText('Filter by equipment: Cable'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await press('Done');
 
     expect(screen.queryByLabelText('Filter by equipment: Cable')).not.toBeOnTheScreen();
     expect(within(equipmentButton()).getByText('Cable')).toBeOnTheScreen();
@@ -116,7 +117,7 @@ describe('ExerciseFilterControls', () => {
     await fireEvent.press(screen.getByLabelText('Filter by Biceps'));
     expect(within(musclesButton()).getByText('Chest +2')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await press('Done');
     expect(within(musclesButton()).getByText('Chest +2')).toBeOnTheScreen();
   });
 
@@ -140,7 +141,7 @@ describe('ExerciseFilterControls', () => {
 
     await fireEvent.press(screen.getByLabelText('Filter by Chest'));
     await fireEvent.press(screen.getByLabelText('Filter by Lats'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Clear muscles filter' }));
+    await press('Clear muscles filter');
 
     expect(within(musclesButton()).getByText('Any')).toBeOnTheScreen();
     expect(screen.getByLabelText('Filter by Chest')).not.toBeSelected();
@@ -155,7 +156,7 @@ describe('ExerciseFilterControls', () => {
     await fireEvent.press(screen.getByLabelText('Filter by equipment: Cable'));
     await fireEvent.press(musclesButton());
     await fireEvent.press(screen.getByLabelText('Filter by Chest'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Clear muscles filter' }));
+    await press('Clear muscles filter');
 
     expect(within(musclesButton()).getByText('Any')).toBeOnTheScreen();
     expect(within(equipmentButton()).getByText('Cable')).toBeOnTheScreen();
