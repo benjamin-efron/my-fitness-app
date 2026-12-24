@@ -1,10 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
 
 import CalibrationForm from './[id]';
 import { getCalibration, saveCalibration } from '@/data/calibrationStorage';
 import { deleteEverything } from '@/data/database';
-import { rowsOf } from '@/testing/database';
+import { failStatements, holdNext, rowsOf } from '@/testing/database';
 
 const mockBack = jest.fn();
 const mockUseLocalSearchParams = jest.fn();
@@ -54,6 +54,7 @@ describe('CalibrationForm', () => {
   });
 
   afterEach(async () => {
+    jest.restoreAllMocks();
     mockBack.mockClear();
     await deleteEverything();
   });
@@ -206,6 +207,58 @@ describe('CalibrationForm', () => {
       time: { kind: 'precise', seconds: 42 },
       effort: 4,
       notes: '',
+    });
+  });
+
+  it('saves and goes back once when Save is tapped twice', async () => {
+    await render(<CalibrationForm />);
+    await fillValidForm();
+    const saving = holdNext('withTransactionAsync');
+
+    // Unlike `fireEvent`, this doesn't wait for the save, which is being held.
+    const user = userEvent.setup();
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    await user.press(screen.getByRole('button', { name: 'Save' }));
+    expect(mockBack).not.toHaveBeenCalled();
+    await act(async () => saving.release());
+
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    // Waits for any second save, and then for anything the form does after it.
+    await act(async () => void (await getCalibration('barbell-bench-press')));
+    expect(saving.spy).toHaveBeenCalledTimes(1);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a tap on Save after it has saved', async () => {
+    await render(<CalibrationForm />);
+    await fillValidForm();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open when saving fails, and can be saved again', async () => {
+    await render(<CalibrationForm />);
+    await fillValidForm();
+    const failing = failStatements('INSERT INTO calibration');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(failing).toHaveBeenCalledWith(expect.stringMatching(/^INSERT INTO calibration/), expect.anything());
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(await getCalibration('barbell-bench-press')).toBeNull();
+
+    failing.mockRestore();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(await getCalibration('barbell-bench-press')).toMatchObject({
+      repsCompleted: 8,
+      weightUsed: 135,
+      time: { kind: 'precise', seconds: 42 },
+      effort: 4,
     });
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { InputAccessoryView, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -51,6 +51,8 @@ export default function CalibrationForm() {
   const [elapsedDisplay, setElapsedDisplay] = useState(0);
   const [timeMode, setTimeMode] = useState<'precise' | 'approximate'>('precise');
   const [bucket, setBucket] = useState<TimeBucket | null>(null);
+  // A second tap on Save would save twice and go back twice.
+  const saving = useRef(false);
 
   // Ticks the on-screen elapsed display once a second while the
   // stopwatch is running. The value actually written to the time
@@ -158,9 +160,10 @@ export default function CalibrationForm() {
   }
 
   async function handleSave() {
-    if (!canSave || !exercise || effort === null) {
+    if (saving.current || !canSave || !exercise || effort === null) {
       return;
     }
+    saving.current = true;
 
     // canSave already guarantees the field for the active mode is
     // filled in (numeric seconds for precise, a picked bucket for
@@ -170,17 +173,23 @@ export default function CalibrationForm() {
         ? { kind: 'precise', seconds: stopwatchStartedAt === null ? secondsValue : secondsSince(stopwatchStartedAt) }
         : { kind: 'approximate', bucket: bucket! };
 
-    await saveCalibration({
-      exerciseId: exercise.id,
-      repsCompleted: repsValue,
-      weightUsed: noWeight ? null : weightValue,
-      time,
-      effort,
-      notes,
-      // Overwritten by saveCalibration itself, which always stamps the
-      // current time on save — see src/data/calibrationStorage.ts.
-      calibratedAt: '',
-    });
+    try {
+      await saveCalibration({
+        exerciseId: exercise.id,
+        repsCompleted: repsValue,
+        weightUsed: noWeight ? null : weightValue,
+        time,
+        effort,
+        notes,
+        // Overwritten by saveCalibration itself, which always stamps the
+        // current time on save — see src/data/calibrationStorage.ts.
+        calibratedAt: '',
+      });
+    } catch {
+      // Nothing was saved, and the form stays open to try again.
+      saving.current = false;
+      return;
+    }
 
     router.back();
   }
