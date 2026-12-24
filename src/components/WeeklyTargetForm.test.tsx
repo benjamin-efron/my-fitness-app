@@ -1,13 +1,15 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import type { ComponentProps } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 import { WeeklyTargetForm } from './WeeklyTargetForm';
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import type { Exercise } from '@/data/exercises';
 import type { ProgramExerciseTarget } from '@/data/programStorage';
+import { barMotion, MOVES, STAYS_STILL } from '@/testing/barMotion';
 import { calibration } from '@/testing/calibration';
-import { press } from '@/testing/press';
+import { press, pressWithoutWaiting } from '@/testing/press';
 
 const mockGetCalibration = jest.fn<Promise<CalibrationResult | null>, [string]>();
 
@@ -172,7 +174,7 @@ describe('WeeklyTargetForm', () => {
       const calves = within(screen.getByTestId('effect-row-calves'));
       expect(calves.getByText('Calves')).toBeOnTheScreen();
       expect(calves.getByText('No tier yet → Maintain')).toBeOnTheScreen();
-      expect(calves.getByTestId('effect-striped-2-calves')).toBeOnTheScreen();
+      expect(calves.getByTestId('effect-added-2-calves')).toBeOnTheScreen();
     });
 
     it('says which groups it works indirectly', async () => {
@@ -206,11 +208,62 @@ describe('WeeklyTargetForm', () => {
       const chest = within(screen.getByTestId('effect-row-chest'));
       expect(chest.getByText('Build')).toBeOnTheScreen();
       expect(chest.getAllByTestId(/^effect-solid-/).map((part) => part.props.testID)).toEqual(['effect-solid-1-chest']);
-      expect(chest.getAllByTestId(/^effect-striped-/).map((part) => part.props.testID)).toEqual([
-        'effect-striped-2-chest',
-        'effect-striped-3-chest',
-        'effect-striped-4-chest',
+      expect(chest.getAllByTestId(/^effect-added-/).map((part) => part.props.testID)).toEqual([
+        'effect-added-2-chest',
+        'effect-added-3-chest',
+        'effect-added-4-chest',
       ]);
+    });
+
+    describe('as the sets change', () => {
+      const CHEST_BAR = /^effect-(solid|added)-\d-chest$/;
+
+      // Already a mock that every test here shares, so set it each time.
+      const reduceMotionEnabled = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
+      beforeEach(() => reduceMotionEnabled.mockResolvedValue(false));
+      afterAll(() => reduceMotionEnabled.mockResolvedValue(false));
+
+      it('moves the bars as the sets change', async () => {
+        await renderForm();
+        await press('One more set a week');
+
+        // 4 sets fill two steps.
+        expect(barMotion(CHEST_BAR)).toEqual([MOVES, MOVES]);
+      });
+
+      it('changes the bars at once with Reduce Motion on', async () => {
+        reduceMotionEnabled.mockResolvedValue(true);
+        await renderForm();
+        await press('One more set a week');
+
+        expect(barMotion(CHEST_BAR)).toEqual([STAYS_STILL, STAYS_STILL]);
+      });
+
+      it('changes the bars at once when Reduce Motion is turned on while the form is open', async () => {
+        const listen = jest.mocked(AccessibilityInfo.addEventListener).mockClear();
+        await renderForm();
+        expect(barMotion(CHEST_BAR)).toEqual([MOVES, MOVES]);
+
+        const [, change] = listen.mock.calls.find(([event]) => event === 'reduceMotionChanged')!;
+        await act(async () => (change as unknown as (on: boolean) => void)(true));
+        await press('One more set a week');
+
+        expect(barMotion(CHEST_BAR)).toEqual([STAYS_STILL, STAYS_STILL]);
+      });
+
+      it('ends at the last number after quick taps', async () => {
+        await renderForm();
+
+        await pressWithoutWaiting(screen.getByRole('button', { name: 'One more set a week' }), 3);
+        await pressWithoutWaiting(screen.getByRole('button', { name: 'One less set a week' }));
+
+        expect(screen.getByTestId('weekly-sets')).toHaveTextContent('5');
+        const chest = within(screen.getByTestId('effect-row-chest'));
+        expect(chest.getByText('No tier yet → Maintain')).toBeOnTheScreen();
+        expect(chest.getAllByTestId(/^effect-added-/)).toHaveLength(3);
+        expect(chest.getByTestId('effect-added-2-chest')).toHaveStyle({ width: '100%' });
+        expect(chest.getByTestId('effect-added-3-chest')).toHaveStyle({ width: '50%' });
+      });
     });
 
     it('shows one tier when the tier stays the same', async () => {

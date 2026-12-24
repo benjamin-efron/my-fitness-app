@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react-native';
 
 import { deleteEverything } from '@/data/database';
+import { barMotion, STAYS_STILL } from '@/testing/barMotion';
 import { address, goBack } from '@/testing/navigation';
 import { press } from '@/testing/press';
 import { openProgram, program, target } from '@/testing/program';
@@ -27,6 +28,13 @@ describe('A muscle group (/program/group/[group])', () => {
     expect(screen.getByText('8 of 12 effective sets toward Grow')).toBeOnTheScreen();
     expect(screen.getByText('6 direct + 4 indirect sets')).toBeOnTheScreen();
     expect(within(screen.getByTestId('group-bar-chest')).getAllByTestId(/^group-solid-/)).toHaveLength(4);
+  });
+
+  it('keeps its bars still', async () => {
+    await openProgram(['/program', '/program/group/chest'], { program: chestProgram });
+
+    const parts = barMotion(/^group-(solid|added)-/);
+    expect(parts).toEqual(parts.map(() => STAYS_STILL));
   });
 
   it('lists the exercises that work it directly and indirectly, and no others', async () => {

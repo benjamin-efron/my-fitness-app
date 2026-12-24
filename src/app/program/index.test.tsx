@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { deleteEverything } from '@/data/database';
+import { barMotion, STAYS_STILL } from '@/testing/barMotion';
 import { calibration } from '@/testing/calibration';
 import { holdNext, makeOutdated, runSql } from '@/testing/database';
 import { address, goBack, openOnTop } from '@/testing/navigation';
@@ -113,6 +114,14 @@ describe('Muscle groups tab', () => {
     expect(chest.getByText('6 direct + 4 indirect sets')).toBeOnTheScreen();
     expect(chest.getAllByTestId(/^group-solid-/)).toHaveLength(4);
     expect(within(screen.getByTestId('group-row-calves')).getByText('No sets yet')).toBeOnTheScreen();
+  });
+
+  it('keeps its bars still', async () => {
+    await openProgram(['/program'], { program: program([bench6]) });
+    await press('Muscle groups');
+
+    const parts = barMotion(/^group-(solid|added)-/);
+    expect(parts).toEqual(parts.map(() => STAYS_STILL));
   });
 
   it('explains all five tiers', async () => {
