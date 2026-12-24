@@ -1,12 +1,11 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { deleteEverything } from '@/data/database';
+import { holdNext, makeOutdated, runSql } from '@/testing/database';
 import { address, goBack, openProgram, program, savedProgram, target } from '@/testing/program';
+import { saveData } from '@/testing/savedData';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
 }));
@@ -24,7 +23,7 @@ function onDays(...days: Record<string, number>[]) {
 const bench6 = target('bench-press', { weeklySets: 6 });
 const squat4 = target('squat', { weeklySets: 4 });
 
-beforeEach(() => AsyncStorage.clear());
+afterEach(deleteEverything);
 
 describe('Program (/program)', () => {
   it('opens on the exercises, with the muscle groups and then the days after them', async () => {
@@ -63,19 +62,29 @@ describe('Program (/program)', () => {
     await openProgram(['/program?tab=days'], { program: program([squat4]) });
     await act(async () => router.push('/program/warmups'));
 
-    let finishReading = (_stored: string) => {};
-    jest.mocked(AsyncStorage.getItem).mockImplementationOnce(() => new Promise((resolve) => (finishReading = resolve)));
-    const setItem = jest.mocked(AsyncStorage.setItem).mockClear();
+    const saved = program([bench6, squat4]);
+    await saveData({ program: saved });
+
+    const reading = holdNext('getAllAsync');
     await goBack();
     await press('One more set of Squat on Day 1');
-    expect(setItem).not.toHaveBeenCalled();
 
-    await act(async () => finishReading(JSON.stringify(program([bench6, squat4]))));
-    expect(screen.getByTestId('day-row-bench-press')).toBeOnTheScreen();
+    await act(async () => reading.release());
+    await waitFor(() => expect(screen.getByTestId('day-row-bench-press')).toBeOnTheScreen());
+    expect(await savedProgram()).toEqual(saved);
   });
 
   it("starts empty when the saved program can't be read", async () => {
-    await AsyncStorage.setItem('program', '{not json');
+    await saveData({ program: program([bench6]) });
+    await runSql("UPDATE program_exercise SET weekly_sets = 'many'");
+    await openProgram(['/program']);
+
+    expect(screen.getByText('No exercises yet.')).toBeOnTheScreen();
+  });
+
+  it('opens with no exercises when the program is from an older version', async () => {
+    await saveData({ program: program([bench6]) });
+    await makeOutdated('program_exercise', 'weekly_sets');
     await openProgram(['/program']);
 
     expect(screen.getByText('No exercises yet.')).toBeOnTheScreen();
@@ -273,7 +282,7 @@ describe('Days tab', () => {
   });
 
   it('shows how much work the day is', async () => {
-    await openDays([{ 'bench-press': 4 }], { 'calibration:bench-press': calibration('bench-press') });
+    await openDays([{ 'bench-press': 4 }], { calibrations: [calibration('bench-press')] });
 
     await waitFor(() => expect(screen.getByTestId('day-enjoyment')).toHaveTextContent('👍 ×1'));
     // 40 s for 12 reps to failure, scaled to 10 reps: 4 × (33 s + 90 s rest) = 493 s.

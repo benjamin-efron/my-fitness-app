@@ -106,6 +106,16 @@ describe('WeeklyTargetForm', () => {
     expect(onSave).toHaveBeenCalledWith({ exerciseId: 'uncalibrated-id', weeklySets: 3, reps: null, weight: null, restSeconds: 90 });
   });
 
+  // Saved as it is, one would make the whole program count as damaged.
+  it('saves a number too big to store as not set', async () => {
+    const onSave = await renderForm({ initialTarget: savedTarget });
+
+    await fireEvent.changeText(screen.getByLabelText('Reps'), '9'.repeat(400));
+    await press('Save');
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reps: null, weight: 135 }));
+  });
+
   it("can't be saved at 0 sets, or go below", async () => {
     const onSave = await renderForm();
 

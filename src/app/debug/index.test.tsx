@@ -1,15 +1,16 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { SQLiteDatabase } from 'expo-sqlite';
 
 import DebugScreen from './index';
-
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+import type { CalibrationResult } from '@/data/calibrationStorage';
+import { deleteEverything } from '@/data/database';
+import type { Program } from '@/data/programStorage';
+import { failStatements, rowsOf, runSql } from '@/testing/database';
+import { saveData } from '@/testing/savedData';
 
 const ROW_LABELS = ['Unfinished workout', 'Workout history', 'Calibration', 'Program', 'My Gym'];
 
-const calibration = (exerciseId: string) => ({
+const calibration = (exerciseId: string): CalibrationResult => ({
   exerciseId,
   repsCompleted: 10,
   weightUsed: 100,
@@ -19,7 +20,7 @@ const calibration = (exerciseId: string) => ({
   calibratedAt: '2026-12-01T00:00:00.000Z',
 });
 
-const program = {
+const program: Program = {
   exercises: [{ exerciseId: 'bench', weeklySets: 6, reps: 10, weight: 135, restSeconds: 90 }],
   days: [],
   warmupExerciseIds: [],
@@ -27,11 +28,7 @@ const program = {
 };
 
 async function storeCalibrationsAndProgram() {
-  await AsyncStorage.multiSet([
-    ['calibration:bench', JSON.stringify(calibration('bench'))],
-    ['calibration:row', JSON.stringify(calibration('row'))],
-    ['program', JSON.stringify(program)],
-  ]);
+  await saveData({ calibrations: [calibration('bench'), calibration('row')], program });
 }
 
 const row = (label: string) => screen.getByTestId(`debug-row-${label}`);
@@ -47,7 +44,7 @@ async function renderDebug() {
 
 afterEach(async () => {
   jest.restoreAllMocks();
-  await AsyncStorage.clear();
+  await deleteEverything();
 });
 
 describe('DebugScreen', () => {
@@ -80,7 +77,7 @@ describe('DebugScreen', () => {
     await fireEvent.press(clearButton('Calibration'));
 
     expect(within(row('Calibration')).getByText("Clear every calibration? This can't be undone.")).toBeOnTheScreen();
-    expect(await AsyncStorage.getItem('calibration:bench')).not.toBeNull();
+    expect(await rowsOf('calibration')).toHaveLength(2);
   });
 
   it('clears only that kind once confirmed, and says so', async () => {
@@ -94,9 +91,8 @@ describe('DebugScreen', () => {
       expect(within(row('Calibration')).getByText('Nothing saved')).toBeOnTheScreen();
     });
     expect(screen.getByText('Cleared every calibration.')).toBeOnTheScreen();
-    expect(await AsyncStorage.getItem('calibration:bench')).toBeNull();
-    expect(await AsyncStorage.getItem('calibration:row')).toBeNull();
-    expect(await AsyncStorage.getItem('program')).not.toBeNull();
+    expect(await rowsOf('calibration')).toEqual([]);
+    expect(await rowsOf('program')).toHaveLength(1);
     expect(within(row('Program')).getByText('1 exercise')).toBeOnTheScreen();
     expect(clearButton('Calibration')).toBeDisabled();
   });
@@ -110,7 +106,7 @@ describe('DebugScreen', () => {
 
     expect(screen.queryByText("Clear every calibration? This can't be undone.")).toBeNull();
     expect(within(row('Calibration')).getByText('2 exercises calibrated')).toBeOnTheScreen();
-    expect(await AsyncStorage.getItem('calibration:bench')).not.toBeNull();
+    expect(await rowsOf('calibration')).toHaveLength(2);
   });
 
   it('asks about one thing at a time: starting a second clear closes the first question', async () => {
@@ -127,14 +123,14 @@ describe('DebugScreen', () => {
     expect(screen.getAllByRole('button', { name: 'Yes, clear' })).toHaveLength(1);
   });
 
-  it('clears everything, including keys the app does not know about, after asking', async () => {
+  it('clears everything, including tables the app does not know about, after asking', async () => {
     await storeCalibrationsAndProgram();
-    await AsyncStorage.setItem('somethingElse', JSON.stringify('left over'));
+    await runSql('CREATE TABLE something_else (id INTEGER)');
     await renderDebug();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Clear everything' }));
     expect(screen.getByText("Clear everything the app has saved? This can't be undone.")).toBeOnTheScreen();
-    expect(await AsyncStorage.getAllKeys()).toHaveLength(4);
+    expect(await rowsOf('calibration')).toHaveLength(2);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear' }));
 
@@ -143,13 +139,13 @@ describe('DebugScreen', () => {
     });
     expect(within(row('Program')).getByText('Nothing saved')).toBeOnTheScreen();
     expect(screen.getByText('Cleared everything.')).toBeOnTheScreen();
-    expect(await AsyncStorage.getAllKeys()).toHaveLength(0);
+    await expect(rowsOf('something_else')).rejects.toThrow('no such table');
   });
 
   it('says when a clear fails, and leaves the row as it was', async () => {
     await storeCalibrationsAndProgram();
     await renderDebug();
-    const multiRemove = jest.spyOn(AsyncStorage, 'multiRemove').mockRejectedValueOnce(new Error('disk full'));
+    failStatements('DELETE FROM calibration');
 
     await fireEvent.press(clearButton('Calibration'));
     await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear' }));
@@ -158,7 +154,6 @@ describe('DebugScreen', () => {
       expect(screen.getByText("Couldn't clear that. Try again.")).toBeOnTheScreen();
     });
     expect(within(row('Calibration')).getByText('2 exercises calibrated')).toBeOnTheScreen();
-    expect(multiRemove).toHaveBeenCalled();
   });
 
   it('opens no question when a Clear with nothing saved is tapped', async () => {
@@ -170,7 +165,7 @@ describe('DebugScreen', () => {
   });
 
   it('says when what is saved cannot be read, instead of staying on Checking', async () => {
-    jest.spyOn(AsyncStorage, 'getAllKeys').mockRejectedValueOnce(new Error('storage unavailable'));
+    jest.spyOn(SQLiteDatabase.prototype, 'getAllAsync').mockRejectedValueOnce(new Error('storage unavailable'));
 
     await render(<DebugScreen />);
 
@@ -182,11 +177,8 @@ describe('DebugScreen', () => {
   it('leaves the buttons usable when reading again after a clear fails', async () => {
     await storeCalibrationsAndProgram();
     await renderDebug();
-    // The clear's own key lookup works; the read afterwards fails.
-    jest
-      .spyOn(AsyncStorage, 'getAllKeys')
-      .mockImplementationOnce(async () => ['calibration:bench', 'calibration:row', 'program'])
-      .mockRejectedValueOnce(new Error('storage unavailable'));
+    // Clearing reads nothing, so only the read afterwards fails.
+    jest.spyOn(SQLiteDatabase.prototype, 'getAllAsync').mockRejectedValueOnce(new Error('storage unavailable'));
 
     await fireEvent.press(clearButton('Calibration'));
     await fireEvent.press(screen.getByRole('button', { name: 'Yes, clear' }));

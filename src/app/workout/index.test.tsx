@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createRef } from 'react';
 import { ScrollView } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
@@ -6,13 +5,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import WorkoutScreen from './index';
 import { colors } from '@/constants/theme';
+import { deleteEverything } from '@/data/database';
 import type { Program, ProgramDay, ProgramExerciseTarget } from '@/data/programStorage';
 import type { Workout, WorkoutExercise, WorkoutSet } from '@/data/workout';
 import { getCurrentWorkout, getFinishedWorkouts } from '@/data/workoutStorage';
-
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+import { holdNext, makeOutdated, runSql } from '@/testing/database';
+import { saveData } from '@/testing/savedData';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -78,7 +76,7 @@ function seededProgram(days: ProgramDay[] = splitDays, exercises: ProgramExercis
 }
 
 async function storeProgram(program: Program) {
-  await AsyncStorage.setItem('program', JSON.stringify(program));
+  await saveData({ program });
 }
 
 function workoutExercise(overrides: Partial<WorkoutExercise> & { exerciseId: string; name: string }): WorkoutExercise {
@@ -94,8 +92,8 @@ function logged(reps: number, weight: number | null): WorkoutSet {
   return { reps, weight, done: true };
 }
 
-async function storeWorkout(workout: unknown) {
-  await AsyncStorage.setItem('currentWorkout', JSON.stringify(workout));
+async function storeWorkout(currentWorkout: Workout) {
+  await saveData({ currentWorkout });
 }
 
 async function renderPicker() {
@@ -174,10 +172,7 @@ describe('WorkoutScreen (/workout)', () => {
   });
 
   afterEach(async () => {
-    // Waits for any save still queued by the test before wiping storage, so
-    // it can't land in the next test.
-    await getCurrentWorkout();
-    await AsyncStorage.clear();
+    await deleteEverything();
     jest.clearAllMocks();
   });
 
@@ -205,8 +200,9 @@ describe('WorkoutScreen (/workout)', () => {
       });
     });
 
-    it('treats a stored program that is not valid JSON as no program instead of crashing', async () => {
-      await AsyncStorage.setItem('program', '{broken');
+    it('treats a damaged program as no program instead of crashing', async () => {
+      await storeProgram(seededProgram());
+      await runSql("UPDATE program_exercise SET weekly_sets = 'many'");
 
       await render(<WorkoutScreen />);
 
@@ -1131,18 +1127,19 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it.each([
-      ['broken', '{"dayNumber": 1, "exercises": "no"}'],
-      [
-        'in the old format',
-        JSON.stringify({
+      ['damaged', () => runSql("UPDATE workout SET day_number = 'monday'")],
+      ['missing planned sets', () => runSql('DELETE FROM workout_set WHERE position = 0')],
+      ['from an older version', () => makeOutdated('workout', 'finished_at')],
+    ])('offers the days when the unfinished workout is %s', async (_what, damage) => {
+      await saveData({
+        program: seededProgram(),
+        currentWorkout: {
           dayNumber: 1,
           startedAt: '2026-02-01T09:00:00.000Z',
-          exercises: [{ ...workoutExercise({ exerciseId: 'squat', name: 'Squat' }), sets: [], cards: [{ reps: 5, weight: 225 }] }],
-        }),
-      ],
-    ])('shows the day picker when the saved unfinished workout is %s', async (_what, saved) => {
-      await storeProgram(seededProgram());
-      await AsyncStorage.setItem('currentWorkout', saved);
+          exercises: [workoutExercise({ exerciseId: 'squat', name: 'Squat' })],
+        },
+      });
+      await damage();
 
       await renderPicker();
 
@@ -1185,51 +1182,28 @@ describe('WorkoutScreen (/workout)', () => {
       await startDay(1);
       await complete(1, 'Bench Press');
 
-      // Hold the write of the finished list until after the extra tap.
-      let release: () => void = () => {};
-      const held = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      let reachedHold: () => void = () => {};
-      const atHold = new Promise<void>((resolve) => {
-        reachedHold = resolve;
-      });
-      // The storage mock's setItem is already a jest.fn, so this wraps its own
-      // implementation and puts it back afterwards.
-      const setItem = jest.mocked(AsyncStorage.setItem);
-      const realSetItem = setItem.getMockImplementation();
-      if (!realSetItem) {
-        throw new Error('The AsyncStorage mock has no setItem implementation');
-      }
-      setItem.mockImplementation(async (key, value) => {
-        if (key === 'workouts') {
-          reachedHold();
-          await held;
-        }
-        return realSetItem(key, value);
-      });
-
+      const save = holdNext('withTransactionAsync');
       try {
         // A press resolves only once its handler has, so the save is started
         // here and waited for after the hold is let go.
         const saving = press(screen.getByLabelText('Finish workout'));
-        await atHold;
+        await save.reached;
         // The Finish press's act() scope closes on a later task. A second press
         // inside it would overlap the two scopes and leave React's act state
         // broken for every test after this one, so the tap waits for it.
         await new Promise((resolve) => setTimeout(resolve, 50));
         await press(screen.getByLabelText('Complete set 2 of Bench Press'));
-        release();
+        save.release();
         await saving;
 
         await waitFor(() => {
           expect(screen.getByText('Workout saved')).toBeOnTheScreen();
         });
       } finally {
-        // Lets the held write through and restores setItem even when the test
-        // fails, so storage isn't left stuck for the tests after this one.
-        release();
-        setItem.mockImplementation(realSetItem);
+        // Lets the save through even when the test fails, so storage isn't
+        // left stuck for the tests after this one.
+        save.release();
+        save.spy.mockRestore();
       }
       expect(await getCurrentWorkout()).toBeNull();
       const finished = await getFinishedWorkouts();

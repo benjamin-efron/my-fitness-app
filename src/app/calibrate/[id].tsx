@@ -72,7 +72,7 @@ export default function CalibrationForm() {
 
   // Re-calibration pre-fill: load any
   // existing result for this exercise and seed the form with it once
-  // it comes back from AsyncStorage. `cancelled` guards against
+  // it's been read. `cancelled` guards against
   // setting state after the id changes (or the component unmounts)
   // mid-fetch, which would otherwise clobber a newer render's state
   // with a stale lookup's result.

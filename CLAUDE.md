@@ -9,7 +9,7 @@ Exact versions are in `package.json`.
 - **Expo** with Expo Router (file-based routing, `src/app/` directory)
 - **React Native** and **React**
 - **TypeScript**
-- **AsyncStorage** for all persistence (JSON blobs)
+- **expo-sqlite** for everything the app saves, with plain SQL and no ORM
 - **react-native-reanimated** and **react-native-gesture-handler** already installed
 
 ## Commands
@@ -39,7 +39,8 @@ src/
   components/    # Shared UI components
   hooks/         # Custom hooks
   constants/     # Theme, colors, etc.
-  testing/       # Helpers for tests that go through several screens
+  testing/       # Helpers for tests, and for giving the app sample data
+__mocks__/       # Stand-ins for packages Jest can't run, used by every test
 e2e/             # The screens to take pictures of, and sample data for them
 design/          # Maps of the app, in D2
 prototypes/      # Throwaway HTML sketches of ideas, which Git ignores. See its CLAUDE.md
@@ -58,14 +59,11 @@ OpenSpec is one of this project's packages, not installed on the computer. Its s
 
 ## Data & Storage
 
-- **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data — not persisted via AsyncStorage.
-- **All app state** (calibration results, program, workout history) is stored via AsyncStorage as JSON blobs.
+- **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data, so it isn't in the SQLite database.
+- **Everything the app saves** (gym, calibrations, program, workouts) is in SQLite tables on the phone, defined in `src/data/schema.ts`.
+- **Everything goes through `src/data/database.ts`**, which keeps saves complete and in order. Read its comment before writing a query. SQL stays in `src/data/`, and has to work on Postgres too, since the data may move there later.
+- **There are no migrations.** Changing a table does nothing for a phone that already has it: what's saved in it stops being read, and nothing new of that kind can be saved. So a pull request that changes a table has to tell the user to use "Clear everything" in the debug tools.
 - No backend, no networking, no auth.
-
-Install AsyncStorage when needed:
-```bash
-npx expo install @react-native-async-storage/async-storage
-```
 
 ## How Development Works
 

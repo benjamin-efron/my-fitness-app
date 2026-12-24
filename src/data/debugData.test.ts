@@ -1,13 +1,20 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SQLiteDatabase } from 'expo-sqlite';
 
+import { getCalibrations } from './calibrationStorage';
+import type { CalibrationResult } from './calibrationStorage';
+import { deleteEverything } from './database';
 import { clearAllData, clearSavedData, DATA_KINDS, summarizeSavedData } from './debugData';
 import type { DataKind } from './debugData';
+import { getProgram, saveProgram } from './programStorage';
+import type { Program } from './programStorage';
+import type { FinishedWorkout, Workout } from './workout';
+import { getCurrentWorkout, getFinishedWorkouts, saveCurrentWorkout } from './workoutStorage';
+import { makeOutdated, rowsOf, runSql } from '@/testing/database';
+import { saveData } from '@/testing/savedData';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+const UNREADABLE = "Saved, but can't be read";
 
-const calibration = (exerciseId: string) => ({
+const calibration = (exerciseId: string): CalibrationResult => ({
   exerciseId,
   repsCompleted: 10,
   weightUsed: 100,
@@ -17,7 +24,7 @@ const calibration = (exerciseId: string) => ({
   calibratedAt: '2026-12-01T00:00:00.000Z',
 });
 
-const program = {
+const program: Program = {
   exercises: [
     { exerciseId: 'bench', weeklySets: 6, reps: 10, weight: 135, restSeconds: 90 },
     { exerciseId: 'row', weeklySets: 6, reps: 10, weight: 95, restSeconds: 90 },
@@ -40,13 +47,13 @@ const exercise = {
   sets: [{ reps: 10, weight: 135 }],
 };
 
-const currentWorkout = {
+const currentWorkout: Workout = {
   dayNumber: 2,
   startedAt: '2026-12-10T17:00:00.000Z',
   exercises: [{ ...exercise, plannedSets: 1, sets: [{ reps: 10, weight: 135, done: false }] }],
 };
 
-const finished = (finishedAt: string) => ({
+const finished = (finishedAt: string): FinishedWorkout => ({
   dayNumber: 1,
   startedAt: finishedAt,
   finishedAt,
@@ -55,25 +62,21 @@ const finished = (finishedAt: string) => ({
 
 const gym = { equipment: ['dumbbell', 'cable', 'machine'], updatedAt: '2026-12-01T00:00:00.000Z' };
 
-/** One of everything, plus a key the app doesn't know about. */
+/** One of everything, plus a table the app doesn't know about. */
 async function storeEverything() {
-  await AsyncStorage.multiSet([
-    ['calibration:bench', JSON.stringify(calibration('bench'))],
-    ['calibration:row', JSON.stringify(calibration('row'))],
-    ['program', JSON.stringify(program)],
-    ['currentWorkout', JSON.stringify(currentWorkout)],
-    ['workouts', JSON.stringify([finished('2026-12-07T18:00:00.000Z'), finished('2026-12-09T18:00:00.000Z')])],
-    ['gym', JSON.stringify(gym)],
-    ['somethingElse', JSON.stringify('left over')],
-  ]);
-}
-
-async function storedKeys(): Promise<string[]> {
-  return [...(await AsyncStorage.getAllKeys())].sort();
+  await saveData({
+    calibrations: [calibration('bench'), calibration('row')],
+    program,
+    currentWorkout,
+    workouts: [finished('2026-12-07T18:00:00.000Z'), finished('2026-12-09T18:00:00.000Z')],
+    gym,
+  });
+  await runSql('CREATE TABLE something_else (id INTEGER)');
 }
 
 afterEach(async () => {
-  await AsyncStorage.clear();
+  jest.restoreAllMocks();
+  await deleteEverything();
 });
 
 describe('DATA_KINDS', () => {
@@ -112,12 +115,12 @@ describe('summarizeSavedData', () => {
   });
 
   it('uses the singular for one of something, and leaves days out of a program not split into days', async () => {
-    await AsyncStorage.multiSet([
-      ['calibration:bench', JSON.stringify(calibration('bench'))],
-      ['program', JSON.stringify({ ...program, exercises: program.exercises.slice(0, 1), days: [] })],
-      ['workouts', JSON.stringify([finished('2026-12-07T18:00:00.000Z')])],
-      ['gym', JSON.stringify({ ...gym, equipment: ['dumbbell'] })],
-    ]);
+    await saveData({
+      calibrations: [calibration('bench')],
+      program: { ...program, exercises: program.exercises.slice(0, 1), days: [] },
+      workouts: [finished('2026-12-07T18:00:00.000Z')],
+      gym: { ...gym, equipment: ['dumbbell'] },
+    });
 
     const summary = await summarizeSavedData();
 
@@ -128,105 +131,164 @@ describe('summarizeSavedData', () => {
   });
 
   it('describes a gym with nothing ticked', async () => {
-    await AsyncStorage.setItem('gym', JSON.stringify({ ...gym, equipment: [] }));
+    await saveData({ gym: { ...gym, equipment: [] } });
 
     expect((await summarizeSavedData()).gym).toBe('Bodyweight only');
   });
 
-  it("says something is saved but can't be read, without throwing, when a key holds text that isn't JSON", async () => {
-    await AsyncStorage.multiSet([
-      ['program', '{not json'],
-      ['currentWorkout', '{not json'],
-      ['workouts', '{not json'],
-      ['gym', '{not json'],
-    ]);
+  it("says something is saved but can't be read, without throwing, when it's damaged", async () => {
+    await storeEverything();
+    await runSql("UPDATE program SET updated_at = x'00'");
+    await runSql("UPDATE workout SET started_at = x'00'");
+    await runSql("UPDATE gym SET updated_at = x'00'");
+    await runSql("UPDATE calibration SET notes = x'00'");
 
-    const summary = await summarizeSavedData();
-
-    expect(summary.program).toBe("Saved, but can't be read");
-    expect(summary.currentWorkout).toBe("Saved, but can't be read");
-    expect(summary.workouts).toBe("Saved, but can't be read");
-    expect(summary.gym).toBe("Saved, but can't be read");
+    expect(await summarizeSavedData()).toEqual({
+      currentWorkout: UNREADABLE,
+      workouts: UNREADABLE,
+      calibration: UNREADABLE,
+      program: UNREADABLE,
+      gym: UNREADABLE,
+    });
   });
 
   it("counts only calibrations that can be read, and says how many can't be", async () => {
-    await AsyncStorage.multiSet([
-      ['calibration:bench', JSON.stringify(calibration('bench'))],
-      ['calibration:row', JSON.stringify(calibration('row'))],
-      ['calibration:squat', '{not json'],
-    ]);
+    await saveData({ calibrations: [calibration('bench'), calibration('row'), calibration('squat')] });
+    await runSql("UPDATE calibration SET notes = x'00' WHERE exercise_id = 'squat'");
 
     expect((await summarizeSavedData()).calibration).toBe("2 exercises calibrated, 1 can't be read");
   });
 
-  it("says calibration is saved but can't be read when no calibration can be", async () => {
-    await AsyncStorage.multiSet([
-      ['calibration:squat', '{not json'],
-      ['calibration:row', JSON.stringify({ notes: 'no exercise id' })],
-    ]);
+  it("says a program from an older version can't be read, still describes the rest, and can clear it", async () => {
+    await storeEverything();
+    await makeOutdated('program_exercise', 'weekly_sets');
 
-    expect((await summarizeSavedData()).calibration).toBe("Saved, but can't be read");
+    const summary = await summarizeSavedData();
+    expect(summary).toMatchObject({ program: UNREADABLE, calibration: '2 exercises calibrated', gym: '3 kinds of equipment' });
+
+    await clearSavedData('program');
+    expect(await summarizeSavedData()).toEqual({ ...summary, program: null });
   });
 
-  it('counts a calibration the app would ignore as one that can\'t be read', async () => {
-    await AsyncStorage.multiSet([
-      ['calibration:bench', JSON.stringify(calibration('bench'))],
-      ['calibration:row', JSON.stringify({ exerciseId: 'row', notes: 'nothing else' })],
-    ]);
+  it.each([
+    ['calibration', 'effort', 'calibration'],
+    ['calibration', 'exercise_id', 'calibration'],
+    ['gym', 'updated_at', 'gym'],
+  ] as const)("says and clears the same for an outdated %s table without %s", async (table, column, kind) => {
+    await storeEverything();
+    if (column === 'exercise_id') {
+      // A primary key can't be dropped, so make the table again without it.
+      await runSql('DROP TABLE calibration');
+      await runSql('CREATE TABLE calibration (notes TEXT)');
+      await runSql("INSERT INTO calibration (notes) VALUES ('old')");
+    } else {
+      await makeOutdated(table, column);
+    }
 
-    expect((await summarizeSavedData()).calibration).toBe("1 exercise calibrated, 1 can't be read");
+    expect((await summarizeSavedData())[kind]).toBe(UNREADABLE);
+
+    await clearSavedData(kind);
+    expect((await summarizeSavedData())[kind]).toBeNull();
   });
 
-  it("says a program saved without a list of exercises can't be read", async () => {
-    await AsyncStorage.setItem('program', JSON.stringify({ updatedAt: '2026-12-01T00:00:00.000Z' }));
+  it("counts a finished workout that's damaged as saved", async () => {
+    await saveData({ workouts: [finished('2026-12-07T18:00:00.000Z')] });
+    await runSql("UPDATE workout_set SET reps = 'ten'");
 
-    expect((await summarizeSavedData()).program).toBe("Saved, but can't be read");
+    expect(await summarizeSavedData()).toMatchObject({ workouts: UNREADABLE, currentWorkout: null });
+  });
+
+  it("says both kinds of workout can't be read when the workout table has rows but no finished_at, and clearing everything fixes it", async () => {
+    await makeOutdated('workout', 'finished_at');
+    expect(await summarizeSavedData()).toMatchObject({ currentWorkout: null, workouts: null });
+    await runSql("INSERT INTO workout (id, day_number, started_at) VALUES (1, 1, '2026-12-07T18:00:00.000Z')");
+
+    expect(await summarizeSavedData()).toMatchObject({ currentWorkout: UNREADABLE, workouts: UNREADABLE });
+    await expect(clearSavedData('currentWorkout')).rejects.toThrow('finished_at');
+
+    await clearAllData();
+    await saveCurrentWorkout(currentWorkout);
+    expect(await getCurrentWorkout()).toEqual(currentWorkout);
+  });
+
+  it("fails when storage can't be read at all", async () => {
+    await storeEverything();
+    jest.spyOn(SQLiteDatabase.prototype, 'getAllAsync').mockRejectedValue(new Error('disk error'));
+
+    await expect(summarizeSavedData()).rejects.toThrow('disk error');
   });
 });
 
 describe('clearSavedData', () => {
-  const keysOf: Record<DataKind, string[]> = {
-    currentWorkout: ['currentWorkout'],
-    workouts: ['workouts'],
-    calibration: ['calibration:bench', 'calibration:row'],
-    program: ['program'],
-    gym: ['gym'],
-  };
-  const everyKey = [...Object.values(keysOf).flat(), 'somethingElse'].sort();
-
-  it.each(Object.keys(keysOf) as DataKind[])('clearing %s removes only its own keys', async (kind) => {
+  it.each(DATA_KINDS.map(({ kind }) => kind))('clearing %s removes all of it and nothing else', async (kind: DataKind) => {
     await storeEverything();
+    const before = await summarizeSavedData();
 
     await clearSavedData(kind);
 
-    expect(await storedKeys()).toEqual(everyKey.filter((key) => !keysOf[kind].includes(key)));
+    expect(await summarizeSavedData()).toEqual({ ...before, [kind]: null });
+    expect(await rowsOf('something_else')).toEqual([]);
   });
 
-  it('reports nothing saved for a kind once it is cleared', async () => {
+  it('clearing the program takes its days and warmups with it', async () => {
+    await saveData({ program: { ...program, warmupExerciseIds: ['jacks'] } });
+
+    await clearSavedData('program');
+
+    for (const table of ['program', 'program_exercise', 'program_day', 'program_day_exercise', 'program_warmup']) {
+      expect(await rowsOf(table)).toEqual([]);
+    }
+  });
+
+  it('clearing the unfinished workout keeps finished ones, and the other way round', async () => {
     await storeEverything();
+    const history = await getFinishedWorkouts();
 
-    await clearSavedData('calibration');
+    await clearSavedData('currentWorkout');
+    expect(await getCurrentWorkout()).toBeNull();
+    expect(await getFinishedWorkouts()).toEqual(history);
 
-    const summary = await summarizeSavedData();
-    expect(summary.calibration).toBeNull();
-    expect(summary.program).toBe('2 exercises on 3 days');
+    await saveCurrentWorkout(currentWorkout);
+    await clearSavedData('workouts');
+    expect(await getFinishedWorkouts()).toEqual([]);
+    expect(await getCurrentWorkout()).toEqual(currentWorkout);
   });
 
   it('does nothing, without throwing, when the kind has nothing saved', async () => {
-    await AsyncStorage.setItem('program', JSON.stringify(program));
+    await saveData({ program });
 
     await clearSavedData('calibration');
 
-    expect(await storedKeys()).toEqual(['program']);
+    expect(await getProgram()).toEqual(program);
   });
 });
 
 describe('clearAllData', () => {
-  it("removes every key, including ones the app doesn't know about", async () => {
+  it("removes everything, including a table the app doesn't know about", async () => {
     await storeEverything();
 
     await clearAllData();
 
-    expect(await storedKeys()).toEqual([]);
+    expect(Object.values(await summarizeSavedData())).toEqual([null, null, null, null, null]);
+    expect((await getCalibrations(['bench'])).size).toBe(0);
+    await expect(rowsOf('something_else')).rejects.toThrow('no such table');
+  });
+
+  it('works with nothing saved', async () => {
+    await clearAllData();
+    await clearAllData();
+
+    expect(await getProgram()).toBeNull();
+  });
+
+  it('after clearing everything, a program from an older version can be replaced by a new one', async () => {
+    await saveProgram(program);
+    await makeOutdated('program_exercise', 'weekly_sets');
+    await expect(saveProgram(program)).rejects.toThrow('weekly_sets');
+
+    await clearAllData();
+    await saveProgram(program);
+
+    expect((await getProgram())?.exercises).toEqual(program.exercises);
   });
 });

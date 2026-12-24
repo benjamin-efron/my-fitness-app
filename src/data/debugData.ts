@@ -1,8 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-import { readCalibration } from './calibrationStorage';
-import { getGym } from './gymStorage';
-import { getProgram } from './programStorage';
+import { clearCalibrations, getCalibrations } from './calibrationStorage';
+import { deleteEverything, isOutdated, read } from './database';
+import type { Database, Row } from './database';
+import { clearGym, getGym } from './gymStorage';
+import { clearProgram, getProgram } from './programStorage';
 import { clearFinishedWorkouts, discardCurrentWorkout, getCurrentWorkout, getFinishedWorkouts } from './workoutStorage';
 
 /** One kind of saved data the debug screen can clear on its own. */
@@ -30,21 +30,8 @@ export type DataSummary = Record<DataKind, string | null>;
 
 const UNREADABLE = "Saved, but can't be read";
 
-// The keys each storage module uses. Calibration saves one key per exercise.
-const SINGLE_KEYS: Record<Exclude<DataKind, 'calibration'>, string> = {
-  currentWorkout: 'currentWorkout',
-  workouts: 'workouts',
-  program: 'program',
-  gym: 'gym',
-};
-const CALIBRATION_PREFIX = 'calibration:';
-
 function count(amount: number, one: string, many: string): string {
   return `${amount} ${amount === 1 ? one : many}`;
-}
-
-async function calibrationKeys(): Promise<string[]> {
-  return (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith(CALIBRATION_PREFIX));
 }
 
 /**
@@ -52,21 +39,15 @@ async function calibrationKeys(): Promise<string[]> {
  * matches what the app sees. A reader that throws on something it can't
  * read gives the unreadable summary, never an error.
  */
-async function summarizeWith(read: () => Promise<string | null>): Promise<string> {
+async function summarizeWith(describe: () => Promise<string | null>): Promise<string> {
   try {
-    return (await read()) ?? UNREADABLE;
+    return (await describe()) ?? UNREADABLE;
   } catch {
     return UNREADABLE;
   }
 }
 
 async function describeProgram(): Promise<string | null> {
-  // `getProgram` reads a saved program with no exercise list as an empty
-  // one, which would read here as "0 exercises", so check the list first.
-  const raw: unknown = JSON.parse((await AsyncStorage.getItem(SINGLE_KEYS.program)) ?? 'null');
-  if (typeof raw !== 'object' || raw === null || !Array.isArray((raw as { exercises?: unknown }).exercises)) {
-    return null;
-  }
   const program = await getProgram();
   if (!program) {
     return null;
@@ -95,74 +76,81 @@ async function describeGym(): Promise<string | null> {
     : count(gym.equipment.length, 'kind of equipment', 'kinds of equipment');
 }
 
-/** Whether the app can use a saved calibration, or ignores it as damaged. */
-function isReadableCalibration(raw: string | null): boolean {
-  try {
-    return raw !== null && readCalibration(JSON.parse(raw)) !== null;
-  } catch {
-    return false;
-  }
-}
-
-/** Calibration saves one key per exercise, so some can be readable and others not. */
-function summarizeCalibrations(values: (string | null)[]): string | null {
-  if (values.length === 0) {
+/** Each calibration is separate, so some can be readable and others not. */
+async function describeCalibrations(rows: Row[]): Promise<string | null> {
+  const ids = rows.map((row) => row.exercise_id).filter((id) => typeof id === 'string');
+  const readable = (await getCalibrations(ids)).size;
+  if (readable === 0) {
     return null;
   }
-  const readable = values.filter(isReadableCalibration).length;
-  if (readable === 0) {
-    return UNREADABLE;
-  }
   const calibrated = count(readable, 'exercise calibrated', 'exercises calibrated');
-  const unreadable = values.length - readable;
+  const unreadable = rows.length - readable;
   return unreadable > 0 ? `${calibrated}, ${unreadable} can't be read` : calibrated;
 }
 
-/**
- * What each kind has saved: `null` when it has no key at all, otherwise a
- * few words on what the app reads from it, or that it can't be read. A key
- * that exists but can't be read still counts as saved, since that's the
- * kind of leftover a debug tool is for. Never throws for anything a key
- * holds.
- */
-export async function summarizeSavedData(): Promise<DataSummary> {
-  const keys = new Set(await AsyncStorage.getAllKeys());
-  const has = (kind: Exclude<DataKind, 'calibration'>) => keys.has(SINGLE_KEYS[kind]);
-  const calibrationEntries = await AsyncStorage.multiGet([...keys].filter((key) => key.startsWith(CALIBRATION_PREFIX)));
+async function countRows(db: Database, from: string): Promise<number> {
+  const [{ amount }] = await db.getAllAsync<{ amount: number }>(`SELECT COUNT(*) AS amount FROM ${from}`);
+  return amount;
+}
 
-  return {
-    currentWorkout: has('currentWorkout') ? await summarizeWith(describeWorkout) : null,
-    workouts: has('workouts') ? await summarizeWith(describeHistory) : null,
-    calibration: summarizeCalibrations(calibrationEntries.map(([, value]) => value)),
-    program: has('program') ? await summarizeWith(describeProgram) : null,
-    gym: has('gym') ? await summarizeWith(describeGym) : null,
-  };
+/** How many unfinished and finished workouts are saved, whether or not they can be read. */
+async function countWorkouts(db: Database) {
+  try {
+    return {
+      currentWorkout: await countRows(db, 'workout WHERE finished_at IS NULL'),
+      workouts: await countRows(db, 'workout WHERE finished_at IS NOT NULL'),
+    };
+  } catch (error) {
+    if (!isOutdated(error)) {
+      throw error;
+    }
+    // A table from before there was a `finished_at` can't say which kind its rows are, so they count as both.
+    const either = await countRows(db, 'workout');
+    return { currentWorkout: either, workouts: either };
+  }
 }
 
 /**
- * Removes one kind's saved data and nothing else. The workout keys go
- * through `workoutStorage`, whose writes are queued, so a slow save can't
- * land after the clear.
+ * What each kind has saved: `null` when it has no rows at all, otherwise a
+ * few words on what the app reads from it, or that it can't be read. Rows
+ * that can't be read still count as saved, since that's the kind of leftover a
+ * debug tool is for. Throws only when storage can't be read at all.
  */
-export async function clearSavedData(kind: DataKind): Promise<void> {
+export async function summarizeSavedData(): Promise<DataSummary> {
+  const saved = await read(async (db) => ({
+    ...(await countWorkouts(db)),
+    calibrations: await db.getAllAsync<Row>('SELECT * FROM calibration'),
+    program: await countRows(db, 'program'),
+    gym: await countRows(db, 'gym'),
+  }));
+
+  return {
+    currentWorkout: saved.currentWorkout > 0 ? await summarizeWith(describeWorkout) : null,
+    workouts: saved.workouts > 0 ? await summarizeWith(describeHistory) : null,
+    calibration:
+      saved.calibrations.length > 0 ? await summarizeWith(() => describeCalibrations(saved.calibrations)) : null,
+    program: saved.program > 0 ? await summarizeWith(describeProgram) : null,
+    gym: saved.gym > 0 ? await summarizeWith(describeGym) : null,
+  };
+}
+
+/** Removes one kind's saved data and nothing else. */
+export function clearSavedData(kind: DataKind): Promise<void> {
   switch (kind) {
     case 'currentWorkout':
       return discardCurrentWorkout();
     case 'workouts':
       return clearFinishedWorkouts();
-    case 'calibration': {
-      const keys = await calibrationKeys();
-      if (keys.length > 0) {
-        await AsyncStorage.multiRemove(keys);
-      }
-      return;
-    }
-    default:
-      await AsyncStorage.removeItem(SINGLE_KEYS[kind]);
+    case 'calibration':
+      return clearCalibrations();
+    case 'program':
+      return clearProgram();
+    case 'gym':
+      return clearGym();
   }
 }
 
-/** Removes every saved key, including any no kind covers, such as keys from older builds. */
-export async function clearAllData(): Promise<void> {
-  await AsyncStorage.clear();
+/** Removes everything saved, including what no kind covers and what can't be read. */
+export function clearAllData(): Promise<void> {
+  return deleteEverything();
 }

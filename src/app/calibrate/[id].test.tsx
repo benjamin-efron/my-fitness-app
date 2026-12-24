@@ -1,17 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Keyboard } from 'react-native';
 
 import CalibrationForm from './[id]';
 import { getCalibration, saveCalibration } from '@/data/calibrationStorage';
-
-// jest.mock calls are hoisted above imports by the babel-jest transform,
-// so this runs before `@/data/calibrationStorage` (and its AsyncStorage
-// import) is evaluated despite the source-order position here — same
-// reasoning as `src/data/calibrationStorage.test.ts`.
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
+import { deleteEverything } from '@/data/database';
+import { rowsOf } from '@/testing/database';
 
 const mockBack = jest.fn();
 const mockUseLocalSearchParams = jest.fn();
@@ -62,7 +55,7 @@ describe('CalibrationForm', () => {
 
   afterEach(async () => {
     mockBack.mockClear();
-    await AsyncStorage.clear();
+    await deleteEverything();
   });
 
   it('shows the exercise name, its named primary/secondary muscles, and equipment in the header', async () => {
@@ -399,8 +392,7 @@ describe('CalibrationForm', () => {
 
       await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
 
-      const keys = await AsyncStorage.getAllKeys();
-      expect(keys.filter((key) => key.startsWith('calibration:'))).toHaveLength(1);
+      expect(await rowsOf('calibration')).toHaveLength(1);
 
       const stored = await getCalibration('barbell-bench-press');
       expect(stored?.repsCompleted).toBe(12);

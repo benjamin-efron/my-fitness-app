@@ -1,13 +1,12 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { deleteEverything } from '@/data/database';
 import { equipmentDescription } from '@/data/equipmentDescriptions';
+import { getGym } from '@/data/gymStorage';
+import { runSql } from '@/testing/database';
+import { saveData } from '@/testing/savedData';
 
 import MyGymScreen from './index';
-
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -58,12 +57,7 @@ function tickedRows(): string[] {
 }
 
 async function storeGym(equipment: string[]) {
-  await AsyncStorage.setItem('gym', JSON.stringify({ equipment, updatedAt: '2026-12-01T00:00:00.000Z' }));
-}
-
-async function storedGym(): Promise<unknown> {
-  const raw = await AsyncStorage.getItem('gym');
-  return raw === null ? null : JSON.parse(raw);
+  await saveData({ gym: { equipment, updatedAt: '2026-12-01T00:00:00.000Z' } });
 }
 
 /** Renders the screen and waits for the saved gym to be read, which is when the rows appear. */
@@ -77,7 +71,7 @@ async function renderGym() {
 
 describe('MyGymScreen (/gym)', () => {
   afterEach(async () => {
-    await AsyncStorage.clear();
+    await deleteEverything();
     mockBack.mockClear();
     mockReplace.mockClear();
     mockCanGoBack.mockReset();
@@ -137,7 +131,8 @@ describe('MyGymScreen (/gym)', () => {
   });
 
   it('treats a broken save as not set up', async () => {
-    await AsyncStorage.setItem('gym', '{"equipment":"dumbbell"}');
+    await storeGym(['dumbbell']);
+    await runSql("UPDATE gym SET updated_at = x'00'");
 
     await renderGym();
 
@@ -152,7 +147,7 @@ describe('MyGymScreen (/gym)', () => {
     await fireEvent.press(row('Dumbbell'));
     await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
 
-    expect(await storedGym()).toEqual({ equipment: ['dumbbell', 'machine'], updatedAt: expect.any(String) });
+    expect(await getGym()).toEqual({ equipment: ['dumbbell', 'machine'], updatedAt: expect.any(String) });
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
   });
@@ -162,7 +157,7 @@ describe('MyGymScreen (/gym)', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
 
-    expect(await storedGym()).toEqual({ equipment: [], updatedAt: expect.any(String) });
+    expect(await getGym()).toEqual({ equipment: [], updatedAt: expect.any(String) });
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
@@ -173,7 +168,7 @@ describe('MyGymScreen (/gym)', () => {
     await fireEvent.press(row('Barbell'));
     await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
 
-    expect(await storedGym()).toEqual({ equipment: ['barbell'], updatedAt: expect.any(String) });
+    expect(await getGym()).toEqual({ equipment: ['barbell'], updatedAt: expect.any(String) });
     expect(mockReplace).toHaveBeenCalledWith('/');
     expect(mockBack).not.toHaveBeenCalled();
   });
@@ -184,7 +179,7 @@ describe('MyGymScreen (/gym)', () => {
     await fireEvent.press(row('Dumbbell'));
     await view.unmount();
 
-    expect(await AsyncStorage.getItem('gym')).toBeNull();
+    expect(await getGym()).toBeNull();
   });
 
   describe('equipment descriptions', () => {
@@ -273,7 +268,7 @@ describe('MyGymScreen (/gym)', () => {
       await fireEvent.press(row('Dumbbell'));
       await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
 
-      expect(await storedGym()).toEqual({ equipment: ['dumbbell'], updatedAt: expect.any(String) });
+      expect(await getGym()).toEqual({ equipment: ['dumbbell'], updatedAt: expect.any(String) });
     });
   });
 });

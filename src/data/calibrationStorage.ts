@@ -1,4 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { insertRows, isNumber, isOptionalNumber, read, write } from './database';
+import type { Database, Row } from './database';
 
 /**
  * How long a calibration's failure set took. A discriminated union
@@ -20,102 +21,109 @@ export type CalibrationResult = {
   calibratedAt: string; // ISO 8601 timestamp, set on every save
 };
 
-function calibrationKey(exerciseId: string): string {
-  return `calibration:${exerciseId}`;
-}
-
 /**
- * Persists a calibration result under `calibration:<exerciseId>`,
- * stamping `calibratedAt` with the current time (any value on the
- * passed-in `result` is ignored). A second save for the same
- * exercise overwrites the first outright — re-calibration has no
- * history, per openspec/specs/exercise-calibration/spec.md.
+ * Saves a calibration, stamping `calibratedAt` with the current time (any
+ * value on the passed-in `result` is ignored). A second save for the same
+ * exercise replaces the first outright: re-calibration has no history, per
+ * openspec/specs/exercise-calibration/spec.md.
  */
-export async function saveCalibration(result: CalibrationResult): Promise<void> {
-  const toStore: CalibrationResult = {
-    ...result,
-    calibratedAt: new Date().toISOString(),
-  };
+export function saveCalibration(result: CalibrationResult): Promise<void> {
+  const stamped = { ...result, calibratedAt: new Date().toISOString() };
+  return write((db) => writeCalibration(db, stamped));
+}
 
-  await AsyncStorage.setItem(calibrationKey(result.exerciseId), JSON.stringify(toStore));
+/** Replaces the exercise's calibration with this one, as it is, except that a weight of 0 means none. */
+export async function writeCalibration(db: Database, result: CalibrationResult): Promise<void> {
+  const { time } = result;
+  await db.runAsync('DELETE FROM calibration WHERE exercise_id = $1', [result.exerciseId]);
+  const row = {
+    exercise_id: result.exerciseId,
+    reps_completed: result.repsCompleted,
+    weight_used: result.weightUsed || null,
+    time_kind: time.kind,
+    time_seconds: time.kind === 'precise' ? time.seconds : null,
+    time_bucket: time.kind === 'approximate' ? time.bucket : null,
+    effort: result.effort,
+    notes: result.notes,
+    calibrated_at: result.calibratedAt,
+  };
+  await insertRows(db, 'calibration', Object.keys(row) as (keyof typeof row)[], [row]);
+}
+
+/** Removes every calibration. */
+export async function clearCalibrations(): Promise<void> {
+  await write((db) => db.runAsync('DELETE FROM calibration'));
 }
 
 /**
- * Returns the stored calibration result for an exercise, or `null` if
- * it hasn't been calibrated yet. A saved result that can't be read or
- * doesn't fit also reads as `null`, so one damaged save leaves that
- * exercise uncalibrated instead of breaking every list that checks it.
- * Calibrating the exercise again replaces it.
+ * Returns the saved calibration for an exercise, or `null` if it hasn't been
+ * calibrated yet. A saved one that can't be read or doesn't fit also reads as
+ * `null`, so one damaged save leaves that exercise uncalibrated instead of
+ * breaking every list that checks it. Calibrating the exercise again replaces
+ * it.
  */
 export async function getCalibration(exerciseId: string): Promise<CalibrationResult | null> {
   try {
-    const raw = await AsyncStorage.getItem(calibrationKey(exerciseId));
-    return raw === null ? null : readCalibration(JSON.parse(raw));
+    const [row] = await read((db) =>
+      db.getAllAsync<Row>('SELECT * FROM calibration WHERE exercise_id = $1', [exerciseId])
+    );
+    return row ? readCalibration(row) : null;
   } catch {
     return null;
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+/**
+ * Saved calibrations for several exercises at once, by exercise id. Exercises
+ * that haven't been calibrated, or whose calibration can't be read, are left
+ * out.
+ */
+export async function getCalibrations(exerciseIds: string[]): Promise<Map<string, CalibrationResult>> {
+  const wanted = new Set(exerciseIds);
+  const found = new Map<string, CalibrationResult>();
+  let rows: Row[];
+  try {
+    rows = await read((db) => db.getAllAsync<Row>('SELECT * FROM calibration'));
+  } catch {
+    return found;
+  }
+  for (const row of rows) {
+    const calibration = readCalibration(row);
+    if (calibration && wanted.has(calibration.exerciseId)) {
+      found.set(calibration.exerciseId, calibration);
+    }
+  }
+  return found;
 }
 
-function isNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
-
-function readTime(value: unknown): TimeTaken | null {
-  if (!isRecord(value)) {
-    return null;
+function readTime({ time_kind: kind, time_seconds: seconds, time_bucket: bucket }: Row): TimeTaken | null {
+  if (kind === 'precise' && isNumber(seconds)) {
+    return { kind, seconds };
   }
-  if (value.kind === 'precise' && isNumber(value.seconds)) {
-    return { kind: 'precise', seconds: value.seconds };
-  }
-  if (value.kind === 'approximate' && (value.bucket === 'short' || value.bucket === 'moderate' || value.bucket === 'long')) {
-    return { kind: 'approximate', bucket: value.bucket };
+  if (kind === 'approximate' && (bucket === 'short' || bucket === 'moderate' || bucket === 'long')) {
+    return { kind, bucket };
   }
   return null;
 }
 
-/**
- * A parsed calibration as the app can use it, or `null` when anything is
- * missing or the wrong kind. Exported so the debug screen counts the same
- * calibrations as damaged that the rest of the app ignores.
- */
-export function readCalibration(value: unknown): CalibrationResult | null {
-  if (!isRecord(value)) {
-    return null;
-  }
-  const { exerciseId, repsCompleted, weightUsed, effort, notes, calibratedAt } = value;
-  const time = readTime(value.time);
+/** A saved calibration as the app can use it, or `null` when anything is missing or the wrong kind. */
+function readCalibration(row: Row): CalibrationResult | null {
+  const { exercise_id: exerciseId, reps_completed: repsCompleted, weight_used: weightUsed } = row;
+  const { effort, notes, calibrated_at: calibratedAt } = row;
+  const time = readTime(row);
   if (
     typeof exerciseId !== 'string' ||
     !isNumber(repsCompleted) ||
-    !(weightUsed === null || isNumber(weightUsed)) ||
+    !isOptionalNumber(weightUsed) ||
+    !isNumber(effort) ||
     !Number.isInteger(effort) ||
-    (effort as number) < 1 ||
-    (effort as number) > 5 ||
+    effort < 1 ||
+    effort > 5 ||
     typeof notes !== 'string' ||
     typeof calibratedAt !== 'string' ||
     time === null
   ) {
     return null;
   }
-  // Weight used to be required, so 0 is what was typed when there was none.
-  return { exerciseId, repsCompleted, weightUsed: weightUsed || null, time, effort: effort as number, notes, calibratedAt };
-}
-
-/**
- * Stored calibration results for several exercises at once, keyed by
- * exercise id. Exercises that haven't been calibrated are left out.
- */
-export async function getCalibrations(exerciseIds: string[]): Promise<Map<string, CalibrationResult>> {
-  const results = await Promise.all(exerciseIds.map((exerciseId) => getCalibration(exerciseId)));
-  const found = new Map<string, CalibrationResult>();
-  results.forEach((result, index) => {
-    if (result) {
-      found.set(exerciseIds[index], result);
-    }
-  });
-  return found;
+  return { exerciseId, repsCompleted, weightUsed, time, effort, notes, calibratedAt };
 }
