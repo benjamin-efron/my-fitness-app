@@ -1,5 +1,8 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { createRef } from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { ScrollView } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 
 import CalibrationForm from '@/app/calibrate/[id]';
 import CalibrationGroupScreen from '@/app/calibrate/group/[group]';
@@ -96,6 +99,20 @@ async function fillIn({ weight }: { weight?: string } = {}) {
 async function calibrate(values: { weight?: string } = {}) {
   await fillIn(values);
   await press('Save');
+}
+
+/**
+ * Catches the lists on screen being scrolled. Every ScrollView in tests shares
+ * one mock, whose getScrollResponder returns nothing, so this has it return
+ * something to scroll.
+ */
+async function catchScrolling() {
+  const ref = createRef<ScrollViewInstance>();
+  const { unmount } = await render(<ScrollView ref={ref} />);
+  const scrollTo = jest.fn();
+  jest.mocked(ref.current!.getScrollResponder).mockReturnValue({ scrollTo } as never);
+  await unmount();
+  return scrollTo;
 }
 
 afterEach(async () => {
@@ -386,5 +403,153 @@ describe('searching', () => {
     await fireEvent.changeText(screen.getByLabelText('Search all exercises'), 'zzz');
 
     expect(screen.getByText('No exercise has “zzz” in its name.')).toBeOnTheScreen();
+  });
+});
+
+describe('searching a muscle group', () => {
+  const search = (group: string, text: string) =>
+    fireEvent.changeText(screen.getByLabelText(`Search ${group} exercises`), text);
+
+  it("lists only the group's exercises with that name", async () => {
+    await openCalibration();
+    await openGroup('biceps');
+    await search('biceps', 'fat');
+    expect(listed()).toEqual(['fat-grip-curl']);
+
+    await search('biceps', 'bench');
+    expect(listed()).toEqual([]);
+  });
+
+  it('keeps direct exercises before indirect ones', async () => {
+    await openCalibration();
+    await openGroup('chest');
+    await search('chest', 'u');
+
+    expect(listed()).toEqual(['dumbbell-fly', 'pull-up']);
+  });
+
+  it('searches the calibrated ones too, and counts the matches', async () => {
+    await openCalibration(['dumbbell-curl', 'fat-grip-curl']);
+    await openGroup('biceps');
+    await search('biceps', 'dumbbell');
+
+    expect(listed()).toEqual([]);
+    expect(screen.getByText('Nothing left to calibrate here has “dumbbell” in its name.')).toBeOnTheScreen();
+
+    await press('Calibrated (1)');
+    expect(listed()).toEqual(['dumbbell-curl']);
+    expect(screen.getByLabelText('Search biceps exercises')).toHaveProp('value', 'dumbbell');
+  });
+
+  it('says when no calibrated one has that name', async () => {
+    await openCalibration();
+    await openGroup('biceps');
+    await search('biceps', ' zzz ');
+    await press('Calibrated (0)');
+    expect(screen.getByText('Nothing calibrated here has “zzz” in its name.')).toBeOnTheScreen();
+
+    await search('biceps', '');
+    expect(screen.getByText('Nothing calibrated for this muscle group yet.')).toBeOnTheScreen();
+  });
+
+  it('applies the search and the filters together', async () => {
+    await openCalibration([], ['dumbbell']);
+    await openGroup('biceps');
+    await search('biceps', 'band');
+    expect(listed()).toEqual([]);
+    expect(screen.getByText('No exercises match these filters.')).toBeOnTheScreen();
+    expect(screen.queryByText(/in its name/)).not.toBeOnTheScreen();
+
+    await press('Clear filters');
+    expect(listed()).toEqual(['band-curl']);
+    expect(screen.getByLabelText('Search biceps exercises')).toHaveProp('value', 'band');
+    expect(screen.getByText('1 exercise')).toBeOnTheScreen();
+  });
+
+  it("doesn't blame the filters when no name matches", async () => {
+    await openCalibration([], ['dumbbell']);
+    await openGroup('biceps');
+    await search('biceps', 'zzz');
+
+    expect(screen.getByText('Nothing left to calibrate here has “zzz” in its name.')).toBeOnTheScreen();
+    expect(screen.queryByText('No exercises match these filters.')).not.toBeOnTheScreen();
+  });
+
+  it('blames neither the filters nor a search when everything is calibrated', async () => {
+    await openCalibration(['pull-up'], ['dumbbell']);
+    await openGroup('lats');
+
+    expect(screen.getByText('0 exercises')).toBeOnTheScreen();
+    expect(screen.queryByText('No exercises match these filters.')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Nothing left to calibrate here/)).not.toBeOnTheScreen();
+  });
+
+  it('treats only spaces as no search', async () => {
+    await openCalibration();
+    await openGroup('biceps');
+    await search('biceps', '  ');
+    expect(listed()).toEqual(['fat-grip-curl', 'band-curl', 'dumbbell-curl']);
+
+    await press('Calibrated (0)');
+    expect(screen.getByText('Nothing calibrated for this muscle group yet.')).toBeOnTheScreen();
+  });
+
+  it('counts only matches when choosing another muscle group', async () => {
+    await openCalibration();
+    await openGroup('biceps');
+    await search('biceps', 'band');
+    await press('Filters');
+
+    const sheet = within(screen.getByTestId('filters'));
+    expect(sheet.getByRole('button', { name: 'Also works Forearms, 0 left' })).toBeOnTheScreen();
+  });
+
+  it('keeps the search after calibrating one', async () => {
+    await openCalibration();
+    await openGroup('biceps');
+    await search('biceps', 'curl');
+    await fireEvent.press(screen.getByTestId('exercise-card-fat-grip-curl'));
+    await calibrate({ weight: '30' });
+    await waitFor(() => expect(screen.getByText('Calibrated (1)')).toBeOnTheScreen());
+
+    expect(screen.getByLabelText('Search biceps exercises')).toHaveProp('value', 'curl');
+    expect(listed()).toEqual(['band-curl', 'dumbbell-curl']);
+  });
+
+  it('goes back to the top when the search or filters change, but not after calibrating one', async () => {
+    const scrollTo = await catchScrolling();
+    const top = { y: 0, animated: false };
+    await openCalibration([], ['dumbbell']);
+    await openGroup('biceps');
+
+    scrollTo.mockClear();
+    await search('biceps', 'curl');
+    expect(scrollTo).toHaveBeenCalledWith(top);
+
+    scrollTo.mockClear();
+    await press('Clear filters');
+    expect(scrollTo).toHaveBeenCalledWith(top);
+
+    scrollTo.mockClear();
+    await fireEvent.press(screen.getByTestId('exercise-card-fat-grip-curl'));
+    await calibrate({ weight: '30' });
+    await waitFor(() => expect(screen.getByText('Calibrated (1)')).toBeOnTheScreen());
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    await press('Calibrated (1)');
+    scrollTo.mockClear();
+    await search('biceps', 'fat');
+    expect(scrollTo).toHaveBeenCalledWith(top);
+  });
+
+  it('starts empty for the next muscle group', async () => {
+    await openCalibration();
+    await openGroup('biceps');
+    await search('biceps', 'curl');
+    await goBack();
+    await openGroup('chest');
+
+    expect(screen.getByLabelText('Search chest exercises')).toHaveProp('value', '');
+    expect(listed()).toEqual(['bench-press', 'dumbbell-fly', 'pull-up']);
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router, Stack } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ExerciseSections } from '@/components/ExerciseSections';
 import { colors, typography } from '@/constants/theme';
@@ -9,7 +9,7 @@ import { displayName } from '@/data/displayNames';
 import { sortByMuscleCountDesc } from '@/data/exerciseOrder';
 import { loadExercises } from '@/data/exercises';
 import type { Exercise } from '@/data/exercises';
-import { applyFilters, NO_FILTERS, searchByName } from '@/exerciseFilters';
+import { applyFilters, NO_FILTERS, searchByName, SearchField } from '@/exerciseFilters';
 import { useCalibrations } from '@/hooks/useCalibrations';
 import { coverageRows } from '@/muscleGroupTiers';
 import type { CoverageRow } from '@/muscleGroupTiers';
@@ -56,16 +56,7 @@ export default function CalibrationScreen() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: 'Calibration' }} />
-      <TextInput
-        style={styles.search}
-        placeholder="Search all exercises"
-        placeholderTextColor={colors.textMuted}
-        value={query}
-        onChangeText={setQuery}
-        returnKeyType="done"
-        clearButtonMode="while-editing"
-        accessibilityLabel="Search all exercises"
-      />
+      <SearchField label="Search all exercises" value={query} onChange={setQuery} />
       {calibrations && query.trim() !== '' ? (
         <ExerciseSections
           sections={results()}
@@ -122,16 +113,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
-  },
-  search: {
-    backgroundColor: colors.cardBackground,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    margin: 16,
-    marginBottom: 0,
-    fontSize: 15,
-    color: colors.text,
   },
   content: {
     padding: 16,
