@@ -1,6 +1,6 @@
 ---
 name: builder
-description: Builds an OpenSpec change whose spec has passed review, through to make check passing. Normally started by the build workflow.
+description: Builds an OpenSpec change, or what's left of one, through to make check passing. Normally started by the build workflow.
 skills:
   - openspec-apply-change
   - testing

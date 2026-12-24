@@ -54,12 +54,13 @@ An agent can pick up any open bug, unless it's also labelled `not-ready`. That's
 
 ### Building without the user
 
-The `build` workflow takes one roadmap item from idea to working code. Separate agents plan it, fix its spec until `review-spec` passes, add the tests the plan missed, build it, and write the tests the build missed. Everything around that is yours:
+The `build` workflow takes a roadmap item, or anything else you ask for, to working code. Separate agents plan it, fix its spec until `review-spec` passes, add the tests the plan missed, build it, write the tests the build missed, and run `make check` at the end. It's there so these checks always run, not to limit how you use it. Everything around that is yours:
 
 1. Pick the item, and start a fresh branch. The agents leave their work uncommitted in your checkout.
 2. Run `build`, with the item's name.
-3. Read what it returns. `BUILT` means the builder says it's finished, so check that yourself. Anything else stopped early, and the result says where and why. Finish it yourself if you can, or log the item as blocked if only the user can settle it.
-4. Do "Before merging" below, log any bugs it found, update the roadmap, archive the change, and merge.
+3. Read what it returns, and check the work yourself. Even `BUILT` only means its agents think it's finished. `DO NOT MERGE` means `make check` fails, and `check` has its output. Otherwise `problems` lists what's left, or `reason` says why it stopped.
+4. If something isn't right, now or in a later review, run `build` again and say what's wrong, rather than fixing it yourself. If only the user can settle it, log the item as blocked.
+5. Do "Before merging" below, log any bugs it found, update the roadmap, archive the change, and merge.
 
 ## Before merging
 
