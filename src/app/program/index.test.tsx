@@ -414,7 +414,10 @@ describe('Undo', () => {
   });
 
   it('is offered after removing an exercise found in the picker', async () => {
-    await openProgram(['/program', '/program/group/chest', '/program/pick?group=chest'], { program: split });
+    await openProgram(['/program', '/program/group/chest', '/program/pick?group=chest'], {
+      calibrations: [calibration('bench-press')],
+      program: split,
+    });
     await waitFor(() => expect(screen.getByTestId('exercise-card-bench-press')).toBeOnTheScreen());
     await fireEvent.press(screen.getByTestId('exercise-card-bench-press'));
     await press('Remove from program');

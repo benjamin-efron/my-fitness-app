@@ -1,7 +1,7 @@
-import { FlatList, StyleSheet } from 'react-native';
+import { FlatList, StyleSheet, Text } from 'react-native';
 
 import { ExerciseCard } from '@/components/ExerciseCard';
-import { colors } from '@/constants/theme';
+import { colors, typography } from '@/constants/theme';
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import type { Exercise } from '@/data/exercises';
 
@@ -12,6 +12,8 @@ type Props = {
   /** Exercises to mark "In program" (the program's picker only). */
   inProgramIds?: ReadonlySet<string>;
   onExercisePress: (exercise: Exercise) => void;
+  /** Shown when there are no exercises. */
+  empty?: string;
   /**
    * FlatList virtualization override, left unset in production so
    * FlatList's own tuning applies against the real ~856-entry
@@ -32,7 +34,14 @@ type Props = {
  * exercise database, an unvirtualized render is a genuine on-device
  * performance/memory concern.
  */
-export function ExerciseList({ exercises, calibrations, inProgramIds, onExercisePress, initialNumToRender }: Props) {
+export function ExerciseList({
+  exercises,
+  calibrations,
+  inProgramIds,
+  onExercisePress,
+  empty,
+  initialNumToRender,
+}: Props) {
   return (
     <FlatList
       style={styles.container}
@@ -47,6 +56,7 @@ export function ExerciseList({ exercises, calibrations, inProgramIds, onExercise
           onPress={() => onExercisePress(item)}
         />
       )}
+      ListEmptyComponent={empty ? <Text style={styles.empty}>{empty}</Text> : undefined}
       initialNumToRender={initialNumToRender}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -62,5 +72,9 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     gap: 12,
+  },
+  empty: {
+    ...typography.label,
+    color: colors.textMuted,
   },
 });

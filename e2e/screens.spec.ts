@@ -195,6 +195,7 @@ const screens: Screen[] = [
       await page.getByRole('button', { name: 'Muscle groups', exact: true }).click();
       await page.getByTestId('group-row-calves').click();
       await page.getByRole('button', { name: 'Add an exercise' }).click();
+      await page.getByRole('switch', { name: 'Calibrated only' }).click();
       await page.getByTestId(/^exercise-card-/).first().click();
       await page.getByRole('button', { name: 'One more set a week' }).click();
       await expect(page.getByTestId('effect-row-calves')).toContainText('No tier yet → Maintain');
@@ -231,7 +232,7 @@ const screens: Screen[] = [
   {
     name: 'program-picker',
     path: '/program/pick',
-    data: sampleData,
+    data: coverageSampleData,
     steps: (page) => expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible(),
   },
   {
@@ -243,13 +244,14 @@ const screens: Screen[] = [
       await page.getByTestId('group-row-calves').click();
       await page.getByRole('button', { name: 'Add an exercise' }).click();
       await expect(page.getByRole('button', { name: 'Muscles', exact: true })).toContainText('Calves');
-      await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
+      // Nothing that works calves is calibrated.
+      await expect(page.getByText(/^No calibrated exercise matches/)).toBeVisible();
     },
   },
   {
     name: 'program-picker-search',
     path: '/program/pick',
-    data: sampleData,
+    data: coverageSampleData,
     steps: async (page) => {
       await page.getByPlaceholder('Search exercises').fill('Barbell Back Squat');
       await expect(page.getByText('In program').first()).toBeVisible();
@@ -258,7 +260,7 @@ const screens: Screen[] = [
   {
     name: 'program-picker-equipment-filter',
     path: '/program/pick',
-    data: sampleData,
+    data: coverageSampleData,
     steps: async (page) => {
       await page.getByRole('button', { name: 'Equipment', exact: true }).click();
       await page.getByRole('button', { name: 'Filter by equipment: Barbell' }).click();
@@ -498,7 +500,7 @@ const screens: Screen[] = [
   {
     name: 'program-picker-my-gym',
     path: '/program/pick',
-    data: gymSampleData,
+    data: { ...gymSampleData, calibrations: coverageSampleData.calibrations },
     steps: async (page) => {
       await expect(page.getByText('My gym only', { exact: true })).toBeVisible();
       await expect(page.getByTestId(/^exercise-card-/).first()).toBeVisible();
