@@ -53,6 +53,9 @@ Use the same filters as Calibration (see the `exercise-filters` spec) when picki
 
 In the program's exercise picker, turn "Calibrated only" on by default, and make exercises already in the program easier to spot. Their small "In program" badge is easy to miss.
 
+**Log:**
+- Built: "Calibrated only" is on by default (#94). Exercises already in the program aren't easier to spot yet.
+
 ### Program follows progress
 
 Update the program's reps and weight when workouts consistently beat it.

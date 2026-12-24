@@ -25,14 +25,14 @@ type Props = {
 /**
  * The list to pick a program exercise from: the same cards as Calibration, with its own search and
  * filters (`ExerciseFilterControls`), in database order,
- * plus its own "Calibrated only" toggle, off to begin with. With a gym
+ * plus its own "Calibrated only" toggle, on to begin with. With a gym
  * saved, "My gym only" narrows it to what the gym can do, starting on.
  * Every listed exercise can be picked, whatever the toggles say.
  */
 export function ExercisePicker({ inProgramIds, muscleGroup, onSelect }: Props) {
   const [exercises] = useState<Exercise[]>(() => loadExercises());
   const [calibrations, setCalibrations] = useState<ReadonlyMap<string, CalibrationResult>>(new Map());
-  const [calibratedOnly, setCalibratedOnly] = useState(false);
+  const [calibratedOnly, setCalibratedOnly] = useState(true);
   const [filters, setFilters] = useState<ExerciseFilters>(() =>
     muscleGroup ? { ...EMPTY_FILTERS, muscleGroups: new Set([muscleGroup]) } : EMPTY_FILTERS
   );
@@ -63,12 +63,14 @@ export function ExercisePicker({ inProgramIds, muscleGroup, onSelect }: Props) {
     };
   }, [exercises]);
 
+  /** What passes every filter but "Calibrated only". */
+  const matching = useMemo(
+    () => (gymEquipment === undefined ? [] : applyExerciseFilters(exercises, filters, gymEquipment)),
+    [exercises, filters, gymEquipment]
+  );
   const visibleExercises = useMemo(
-    () =>
-      (gymEquipment === undefined ? ([] as Exercise[]) : applyExerciseFilters(exercises, filters, gymEquipment)).filter(
-        (exercise) => !calibratedOnly || calibrations.has(exercise.id)
-      ),
-    [exercises, filters, gymEquipment, calibratedOnly, calibrations]
+    () => (calibratedOnly ? matching.filter((exercise) => calibrations.has(exercise.id)) : matching),
+    [matching, calibratedOnly, calibrations]
   );
 
   return (
@@ -89,6 +91,12 @@ export function ExercisePicker({ inProgramIds, muscleGroup, onSelect }: Props) {
         calibrations={calibrations}
         inProgramIds={inProgramIds}
         onExercisePress={onSelect}
+        // With nothing matching either way, turning the switch off wouldn't help.
+        empty={
+          matching.length > 0
+            ? 'No calibrated exercise matches. Turn off “Calibrated only” to see the others.'
+            : undefined
+        }
       />
     </View>
   );

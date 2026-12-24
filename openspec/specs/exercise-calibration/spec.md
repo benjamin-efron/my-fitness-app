@@ -85,7 +85,7 @@ A saved calibration that can't be read SHALL count as not calibrated everywhere 
 #### Scenario: One damaged calibration doesn't affect another
 
 - **WHEN** Squat's calibration can't be read and Bench Press's can
-- **THEN** both exercises are listed, and only Bench Press shows as calibrated
+- **THEN** Squat is listed wherever exercises that aren't calibrated are, and only Bench Press shows as calibrated
 
 ### Requirement: Calibration starts with how many calibrated exercises work each muscle group
 
