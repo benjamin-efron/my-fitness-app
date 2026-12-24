@@ -160,6 +160,20 @@ function weightOf(exerciseId: string, set: number) {
   return screen.getByTestId(`workout-weight-${exerciseId}-${set}`);
 }
 
+/** The scrollTo of the page's ScrollView. Every ScrollView in tests shares one mock, so this takes it from another. */
+async function mockedScrollTo() {
+  const ref = createRef<ScrollViewInstance>();
+  const { unmount } = await render(<ScrollView ref={ref} />);
+  const scrollTo = jest.mocked(ref.current?.scrollTo);
+  await unmount();
+  return scrollTo;
+}
+
+/** Says where something is in what holds it, as laying it out on a phone would. */
+async function layOut(testID: string, y: number) {
+  await fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { x: 0, y, width: 358, height: 400 } } });
+}
+
 async function savedSets(exercise = 0) {
   return (await getCurrentWorkout())?.exercises[exercise].sets;
 }
@@ -404,21 +418,15 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('scrolls to the exercise it opens, once it has been laid out there', async () => {
-      // Every ScrollView in tests shares one mocked scrollTo.
-      const ref = createRef<ScrollViewInstance>();
-      const { unmount } = await render(<ScrollView ref={ref} />);
-      const scrollTo = jest.mocked(ref.current?.scrollTo);
-      await unmount();
+      const scrollTo = await mockedScrollTo();
       await storeProgram(seededProgram(threeExercises));
       await renderPicker();
       await startDay(1);
-      const layOut = (id: string, y: number) =>
-        fireEvent(screen.getByTestId(`workout-exercise-${id}`), 'layout', { nativeEvent: { layout: { x: 0, y, width: 358, height: 400 } } });
 
-      await layOut('squat', 400);
+      await layOut('workout-exercise-squat', 400);
       expect(scrollTo).not.toHaveBeenCalled();
       await complete(1, 'Bench Press');
-      await layOut('squat', 100);
+      await layOut('workout-exercise-squat', 100);
 
       expect(scrollTo).toHaveBeenCalledTimes(1);
       expect(scrollTo).toHaveBeenCalledWith({ y: 84, animated: true });
@@ -463,17 +471,14 @@ describe('WorkoutScreen (/workout)', () => {
     });
 
     it('scrolls to Finish, which stands out, once all are done', async () => {
-      const ref = createRef<ScrollViewInstance>();
-      const { unmount } = await render(<ScrollView ref={ref} />);
-      const scrollTo = jest.mocked(ref.current?.scrollTo);
-      await unmount();
+      const scrollTo = await mockedScrollTo();
       await storeProgram(seededProgram([{ exercises: [{ exerciseId: 'squat', sets: 1 }] }]));
       await renderPicker();
       await startDay(1);
       expect(screen.getByLabelText('Finish workout')).not.toHaveStyle({ backgroundColor: colors.text });
 
       await complete(1, 'Squat');
-      await fireEvent(screen.getByTestId('workout-end'), 'layout', { nativeEvent: { layout: { x: 0, y: 200, width: 358, height: 100 } } });
+      await layOut('workout-end', 200);
 
       expect(screen.getByLabelText('Finish workout')).toHaveStyle({ backgroundColor: colors.text });
       expect(scrollTo).toHaveBeenCalledWith({ y: 184, animated: true });
@@ -1056,6 +1061,301 @@ describe('WorkoutScreen (/workout)', () => {
       await press(screen.getByLabelText('Type reps for Bench Press set 1'));
 
       expect(screen.getByLabelText('Reps for Bench Press set 1')).toHaveDisplayValue('15');
+    });
+
+    /** Starts Day 1 with the first `count` Bench Press sets logged. */
+    async function startWithLogged(count: number) {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(1);
+      for (let set = 1; set <= count; set += 1) {
+        await complete(set, 'Bench Press');
+      }
+    }
+
+    /** Opens a field on a Bench Press set that has the controls, and types in it without setting it. */
+    async function typeFor(field: 'weight' | 'reps', set: number, text: string) {
+      if (field === 'weight') {
+        await openWeight(set, 'Bench Press');
+        await typeInto(`Weight for Bench Press set ${set}`, text);
+      } else {
+        await press(screen.getByLabelText(`Type reps for Bench Press set ${set}`));
+        await typeInto(`Reps for Bench Press set ${set}`, text);
+      }
+    }
+
+    async function finishedSets() {
+      await waitFor(() => {
+        expect(screen.getByText('Workout saved')).toBeOnTheScreen();
+      });
+      return (await getFinishedWorkouts())[0].exercises[0].sets;
+    }
+
+    it.each([
+      ['weight', '125', { reps: 10, weight: 125 }],
+      ['reps', '6', { reps: 6, weight: 135 }],
+    ] as const)('Finish saves a %s typed on a logged set', async (field, text, expected) => {
+      await startWithLogged(1);
+      await goTo(1, 'Bench Press');
+
+      await typeFor(field, 1, text);
+      await press(screen.getByLabelText('Finish workout'));
+
+      expect(await finishedSets()).toEqual([expected]);
+    });
+
+    it.each([
+      ['weight on a logged set', 'weight', 1, '125', [logged(10, 125), ...toDo(2, 10, 135)]],
+      ['reps on a logged set', 'reps', 1, '6', [logged(6, 135), ...toDo(2, 10, 135)]],
+      ['weight on a set still to do', 'weight', 2, '125', [logged(10, 135), ...toDo(2, 10, 125)]],
+      ['reps on a set still to do', 'reps', 2, '6', [logged(10, 135), ...toDo(1, 6, 135), ...toDo(1, 10, 135)]],
+    ] as const)('opening another exercise keeps what was typed: %s', async (_what, field, set, text, expected) => {
+      await startWithLogged(1);
+      if (set === 1) {
+        await goTo(1, 'Bench Press');
+      }
+
+      await typeFor(field, set, text);
+      await press(screen.getByLabelText(/^Squat, /));
+
+      expect(screen.getByLabelText('Complete set 1 of Squat')).toBeOnTheScreen();
+      expect(await savedSets()).toEqual(expected);
+    });
+
+    it('closing the open exercise by its name keeps what was typed', async () => {
+      await startWithLogged(1);
+      await goTo(1, 'Bench Press');
+
+      await typeFor('weight', 1, '125');
+      await press(screen.getByLabelText(/^Bench Press, /));
+
+      expect(screen.queryByLabelText('Add a set of Bench Press')).not.toBeOnTheScreen();
+      expect(await savedSets()).toEqual([logged(10, 125), ...toDo(2, 10, 135)]);
+    });
+
+    it('a typed value is saved without another tap', async () => {
+      await startWithLogged(0);
+
+      await typeFor('weight', 1, '125');
+      await screen.unmount();
+      await renderWorkout();
+
+      expect(weightOf('bench-press', 1)).toHaveTextContent('125 lbs');
+      expect(toDoRow(2, 'Bench Press', '10 × 125 lbs')).toBeOnTheScreen();
+      expect(toDoRow(3, 'Bench Press', '10 × 125 lbs')).toBeOnTheScreen();
+    });
+
+    it('a number typed digit by digit ends at the whole number', async () => {
+      await storeWorkout({
+        dayNumber: 1,
+        startedAt: '2026-02-01T09:00:00.000Z',
+        exercises: [
+          workoutExercise({
+            exerciseId: 'bench-press',
+            name: 'Bench Press',
+            plannedSets: 5,
+            sets: [...toDo(1, 10, 135), logged(10, 135), ...toDo(1, 10, 135), logged(9, 140), ...toDo(1, 10, 135)],
+          }),
+        ],
+      });
+      await renderWorkout();
+      await goTo(3, 'Bench Press');
+
+      await typeFor('weight', 3, '1');
+      await typeInto('Weight for Bench Press set 3', '12');
+      await typeInto('Weight for Bench Press set 3', '125');
+
+      expect(await savedSets()).toEqual([
+        ...toDo(1, 10, 135),
+        logged(10, 135),
+        ...toDo(1, 10, 125),
+        logged(9, 140),
+        ...toDo(1, 10, 125),
+      ]);
+    });
+
+    it.each(['weight', 'reps'] as const)(
+      'text that stops being a value puts back what was there before typing: %s',
+      async (field) => {
+        const sets = [...toDo(1, 10, 135), ...toDo(1, 9, 145), ...toDo(1, 8, 155)];
+        await storeWorkout({
+          dayNumber: 1,
+          startedAt: '2026-02-01T09:00:00.000Z',
+          exercises: [workoutExercise({ exerciseId: 'bench-press', name: 'Bench Press', sets })],
+        });
+        await renderWorkout();
+
+        await typeFor(field, 1, '12');
+        expect(await savedSets()).not.toEqual(sets);
+        await typeInto(`${field === 'weight' ? 'Weight' : 'Reps'} for Bench Press set 1`, '12x');
+
+        expect(await savedSets()).toEqual(sets);
+      }
+    );
+
+    it("typing the weight a set already has leaves the later sets' weights alone", async () => {
+      const sets = [...toDo(1, 10, 135), ...toDo(1, 10, 145), ...toDo(1, 10, 155)];
+      await storeWorkout({
+        dayNumber: 1,
+        startedAt: '2026-02-01T09:00:00.000Z',
+        exercises: [workoutExercise({ exerciseId: 'bench-press', name: 'Bench Press', sets })],
+      });
+      await renderWorkout();
+
+      await typeFor('weight', 1, '13');
+      await typeInto('Weight for Bench Press set 1', '135');
+
+      expect(await savedSets()).toEqual(sets);
+    });
+
+    it('clearing typed reps puts back the reps before typing', async () => {
+      await startWithLogged(0);
+
+      await typeFor('reps', 1, '12');
+      expect(await savedSets()).toEqual([...toDo(1, 12, 135), ...toDo(2, 10, 135)]);
+      await typeInto('Reps for Bench Press set 1', '');
+
+      expect(await savedSets()).toEqual(toDo(3, 10, 135));
+    });
+
+    it('typing in one field and then the other keeps both', async () => {
+      await startWithLogged(0);
+
+      await typeFor('weight', 1, '150');
+      await typeFor('reps', 1, '8');
+
+      expect(await savedSets()).toEqual([...toDo(1, 8, 150), ...toDo(2, 10, 150)]);
+    });
+
+    it('Complete explains typed reps that are not valid on a set with no reps picked', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(3);
+
+      await press(screen.getByLabelText('Type reps for Pull-Up set 1'));
+      await typeInto('Reps for Pull-Up set 1', '0');
+      expect(screen.getByLabelText('Complete set 1 of Pull-Up')).toBeEnabled();
+      await complete(1, 'Pull-Up');
+
+      expect(screen.getByText('Type a whole number of reps, 1 or more.')).toBeOnTheScreen();
+      expect(await savedSets()).toEqual(toDo(4, null, null));
+    });
+
+    const WEIGHT_MESSAGE = 'Type a weight of 0 or more, or leave it empty for no weight.';
+    const REPS_MESSAGE = 'Type a whole number of reps, 1 or more.';
+
+    it.each([
+      ['weight', 'Weight', 'heavy', WEIGHT_MESSAGE, '125', { reps: 10, weight: 125 }],
+      ['reps', 'Reps', '0', REPS_MESSAGE, '6', { reps: 6, weight: 135 }],
+    ] as const)(
+      'Finish with a typed value that is not valid saves nothing and says why: %s',
+      async (field, label, typed, message, fixed, expected) => {
+        await startWithLogged(1);
+        await goTo(1, 'Bench Press');
+
+        await typeFor(field, 1, typed);
+        await press(screen.getByLabelText('Finish workout'));
+
+        expect(screen.getByText(message)).toBeOnTheScreen();
+        expect(screen.getByLabelText(`${label} for Bench Press set 1`)).toHaveDisplayValue(typed);
+        expect(await getFinishedWorkouts()).toEqual([]);
+
+        await typeInto(`${label} for Bench Press set 1`, fixed);
+        await press(screen.getByLabelText('Finish workout'));
+        expect(await finishedSets()).toEqual([expected]);
+      }
+    );
+
+    it('opening another exercise with a typed value that is not valid stays put and says why', async () => {
+      await startWithLogged(0);
+
+      await typeFor('weight', 1, '-5');
+      await press(screen.getByLabelText(/^Squat, /));
+
+      expect(screen.getByText(WEIGHT_MESSAGE)).toBeOnTheScreen();
+      expect(screen.getByLabelText('Weight for Bench Press set 1')).toHaveDisplayValue('-5');
+      expect(screen.queryByLabelText('Complete set 1 of Squat')).not.toBeOnTheScreen();
+    });
+
+    it('closing the open exercise with a typed value that is not valid keeps it open and says why', async () => {
+      await startWithLogged(0);
+
+      await typeFor('reps', 1, '2.5');
+      await press(screen.getByLabelText(/^Bench Press, /));
+
+      expect(screen.getByText(REPS_MESSAGE)).toBeOnTheScreen();
+      expect(screen.getByLabelText('Reps for Bench Press set 1')).toHaveDisplayValue('2.5');
+    });
+
+    it.each([
+      ['Finish', 'Finish workout'],
+      ["another exercise's name", /^Squat, /],
+      ['Add set', 'Add a set of Bench Press'],
+      ["another set's row", /^Go to set 3 of Bench Press,/],
+    ])("scrolls to the set's controls when a tap that may be far from them is stopped: %s", async (_what, target) => {
+      const scrollTo = await mockedScrollTo();
+      await startWithLogged(1);
+      await typeFor('weight', 2, 'heavy');
+      await layOut('workout-exercise-bench-press', 100);
+      await layOut('workout-sets-bench-press', 70);
+      await layOut('workout-controls-bench-press-2', 48);
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      await press(screen.getByLabelText(target));
+
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 202, animated: true });
+    });
+
+    it('a second tap right after Finish is stopped does nothing', async () => {
+      await startWithLogged(1);
+      await typeFor('weight', 2, 'heavy');
+
+      await fireEvent.press(screen.getByLabelText('Finish workout'));
+      await fireEvent.press(screen.getByLabelText('Discard workout'));
+
+      expect(screen.getByText(WEIGHT_MESSAGE)).toBeOnTheScreen();
+      expect(screen.queryByLabelText('Discard')).not.toBeOnTheScreen();
+    });
+
+    it('Finish with nothing logged still offers to discard when a typed value is not valid', async () => {
+      await startWithLogged(0);
+
+      await typeFor('weight', 1, 'heavy');
+      await press(screen.getByLabelText('Finish workout'));
+
+      expect(screen.getByText("No sets logged yet, so there's nothing to save.")).toBeOnTheScreen();
+    });
+
+    it('Discard works when a typed value is not valid', async () => {
+      await startWithLogged(1);
+
+      await typeFor('weight', 2, 'heavy');
+      await press(screen.getByLabelText('Discard workout'));
+      await press(screen.getByLabelText('Discard'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Pick a day')).toBeOnTheScreen();
+      });
+      expect(await getCurrentWorkout()).toBeNull();
+      expect(await getFinishedWorkouts()).toEqual([]);
+    });
+
+    it.each([
+      ['untouched', false],
+      ['empty', true],
+    ])('Finish with an %s reps field saves the reps logged', async (_what, clear) => {
+      await startWithLogged(1);
+      await goTo(1, 'Bench Press');
+
+      await press(screen.getByLabelText('Type reps for Bench Press set 1'));
+      if (clear) {
+        await typeInto('Reps for Bench Press set 1', '6');
+        await typeInto('Reps for Bench Press set 1', '');
+      }
+      await press(screen.getByLabelText('Finish workout'));
+
+      expect(await finishedSets()).toEqual([{ reps: 10, weight: 135 }]);
     });
   });
 

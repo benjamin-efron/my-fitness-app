@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { LayoutChangeEvent } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
 import { formatWeight, setRepOptions } from '@/data/workout';
@@ -26,6 +27,7 @@ type Props = {
   onTakeBack: () => void;
   /** Closes the controls of a logged set. Its changes are already kept. */
   onClose: () => void;
+  onLayout: (event: LayoutChangeEvent) => void;
 };
 
 /** One set's weight and reps, with Complete when it's still to do, or a way to take it back when it's logged. */
@@ -43,19 +45,21 @@ export function WorkoutSetControls({
   onComplete,
   onTakeBack,
   onClose,
+  onLayout,
 }: Props) {
   const { exerciseId, name, plannedReps, sets } = exercise;
   const { weight, reps, done } = sets[index];
   const number = index + 1;
   const which = `${name} set ${number}`;
   const canLower = weight !== null && weight > 0;
-  // Reps typed but not yet Set count, so the set can be completed with them.
+  // Typed reps that aren't valid leave the set with none, but Complete still
+  // takes the tap, so it can say why.
   const canComplete = reps !== null || (typing === 'reps' && text.trim() !== '');
 
   // As in the weekly target form, returnKeyType gives each number pad its
   // own Done toolbar, which submits the field.
   return (
-    <View style={styles.container} testID={`workout-controls-${exerciseId}-${number}`}>
+    <View style={styles.container} testID={`workout-controls-${exerciseId}-${number}`} onLayout={onLayout}>
       <Text style={styles.title}>{done ? `Change set ${number}` : `Set ${number} of ${sets.length}`}</Text>
 
       <View style={styles.weightRow}>

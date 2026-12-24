@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 
 import { WorkoutExerciseLogger } from '@/components/WorkoutExerciseLogger';
+import type { WorkoutExerciseLoggerHandle } from '@/components/WorkoutExerciseLogger';
 import { DOUBLE_TAP } from '@/constants/doubleTap';
 import { colors, typography } from '@/constants/theme';
 import {
@@ -30,11 +31,15 @@ type Props = {
 
 const PADDING = 16;
 
+// Outside the component because lint takes Date.now() in `handleTap` for one made while rendering.
+const readClock = () => Date.now();
+
 /**
  * The page for logging a workout: every exercise in a list, with one open
  * at a time (see `WorkoutExerciseLogger`). Completing an exercise's last set
  * opens the next one that isn't done and scrolls to it, or to Finish once
- * they all are.
+ * they all are. Finishing, or leaving the open exercise, waits while a typed
+ * value in it isn't valid, and scrolls to the field, which says why.
  */
 export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
   const [openId, setOpenId] = useState(() => firstUnfinishedExerciseId(workout));
@@ -43,6 +48,9 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
   // What to scroll to once it has been laid out: an exercise, or the buttons at the end.
   const scrollTo = useRef<string | null>(null);
   const movedAt = useRef(-Infinity);
+  const logger = useRef<WorkoutExerciseLoggerHandle>(null);
+  // How far down the page each exercise, and the buttons at the end, were laid out.
+  const tops = useRef(new Map<string, number>());
 
   const progress = workoutProgress(workout);
   const allDone = progress.exercisesDone === progress.exerciseCount;
@@ -53,7 +61,7 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
    * of a double tap could log a set, or confirm discarding the workout.
    */
   function handleTap(action: () => void, moves: boolean) {
-    const now = Date.now();
+    const now = readClock();
     if (now - movedAt.current < DOUBLE_TAP) {
       return;
     }
@@ -78,19 +86,45 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
     }
   }
 
+  /**
+   * Handles a tap that leaves the open exercise. When what's typed there isn't
+   * a value, it stays instead, and scrolls to it, since it can be off screen.
+   */
+  function leave(action: () => void) {
+    handleTap(() => {
+      if (logger.current === null || logger.current.closeField()) {
+        action();
+      } else {
+        scrollToControls();
+      }
+    }, true);
+  }
+
+  /** Scrolls to the controls of the open exercise. */
+  function scrollToControls() {
+    if (openId !== null && logger.current !== null) {
+      scrollToTop((tops.current.get(openId) ?? 0) + logger.current.controlsTop());
+    }
+  }
+
   /** Saves without asking, since the user can already finish early or discard. With nothing logged, there's nothing to save. */
   function finish() {
     if (progress.loggedSets > 0) {
-      handleTap(onSave, true);
+      leave(onSave);
     } else {
       ask('nothing');
     }
   }
 
+  function scrollToTop(y: number) {
+    scroll.current?.scrollTo({ y: Math.max(0, y - PADDING), animated: true });
+  }
+
   function laidOut(what: string, y: number) {
+    tops.current.set(what, y);
     if (scrollTo.current === what) {
       scrollTo.current = null;
-      scroll.current?.scrollTo({ y: Math.max(0, y - PADDING), animated: true });
+      scrollToTop(y);
     }
   }
 
@@ -123,7 +157,7 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
               onLayout={(event) => laidOut(exerciseId, event.nativeEvent.layout.y)}
             >
               <Pressable
-                onPress={() => handleTap(() => setOpenId(isOpen ? null : exerciseId), true)}
+                onPress={() => leave(() => setOpenId(isOpen ? null : exerciseId))}
                 accessibilityRole="button"
                 accessibilityLabel={`${name}, ${status}`}
                 accessibilityState={{ expanded: isOpen }}
@@ -139,10 +173,12 @@ export function WorkoutLog({ workout, onChange, onSave, onDiscard }: Props) {
               </Pressable>
               {isOpen && (
                 <WorkoutExerciseLogger
+                  ref={logger}
                   exercise={exercise}
                   onChange={(changed) => onChange(withExercise(workout, changed))}
                   onComplete={complete}
                   onTap={handleTap}
+                  onStopped={scrollToControls}
                 />
               )}
             </View>

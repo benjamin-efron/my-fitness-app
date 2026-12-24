@@ -30,7 +30,7 @@ async function readProgram(): Promise<Program | null> {
  * - With no unfinished workout, it asks which of the program's days to do,
  *   or points to Program, or its days, when there are no days to pick.
  * - Starting a day copies its plan into a new unfinished workout, saved at
- *   once and after every tap, so closing the app loses nothing. Opening the
+ *   once and after every change, so closing the app loses nothing. Opening the
  *   screen with one saved goes straight back to it. `WorkoutLog` logs it.
  * - Finishing saves it to the list of finished workouts and shows what was
  *   saved.

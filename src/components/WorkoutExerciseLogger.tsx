@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useImperativeHandle, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { WorkoutSetControls } from '@/components/WorkoutSetControls';
@@ -18,13 +19,24 @@ import {
 } from '@/data/workout';
 import type { WorkoutExercise } from '@/data/workout';
 
+/** What the page asks of the open exercise when the user is leaving it. */
+export type WorkoutExerciseLoggerHandle = {
+  /** Closes the field if one is open. When its text isn't a value, says why and returns false. */
+  closeField: () => boolean;
+  /** How far down the exercise's card the controls start. */
+  controlsTop: () => number;
+};
+
 type Props = {
+  ref?: Ref<WorkoutExerciseLoggerHandle>;
   exercise: WorkoutExercise;
   onChange: (exercise: WorkoutExercise) => void;
   /** A set was just completed. */
   onComplete: (exercise: WorkoutExercise) => void;
   /** Runs what a tap does, unless it's the second half of a double tap. Say whether it `moves` the buttons. */
   onTap: (action: () => void, moves: boolean) => void;
+  /** Scrolls to the controls, where the message is, when a tap that may be far from them is stopped. */
+  onStopped: () => void;
 };
 
 const INVALID_MESSAGE: Record<TypingKind, string> = {
@@ -39,82 +51,95 @@ const INVALID_MESSAGE: Record<TypingKind, string> = {
  * tapped, and a logged set can be tapped to correct it or take it back.
  *
  * Tapping the weight, or Other, opens a number field for the rare value the
- * buttons don't offer; nothing else opens the keyboard. The next tap in the
- * exercise first uses what's typed and closes the field, so typed text is
- * never dropped and never put back over a later tap. Text that isn't a value
- * stops the tap and says why. A field left untouched, or an empty reps
+ * buttons don't offer; nothing else opens the keyboard. What's typed is used
+ * and saved as it's typed, so nothing the user does next can lose it, and
+ * Set only closes the field. Any other tap in the exercise closes it too.
+ * Text that isn't a value leaves the set as it was before typing, and stops
+ * the next tap to say why, including one that would leave the exercise, which
+ * the page asks about through `ref`. A field left untouched, or an empty reps
  * field, is nothing typed; a weight field emptied by the user means no weight.
- *
- * The page mounts one of these per open exercise, so a half-typed value is
- * dropped when another exercise is opened.
  */
-export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }: Props) {
+export function WorkoutExerciseLogger({ ref, exercise, onChange, onComplete, onTap, onStopped }: Props) {
   const [picked, setPicked] = useState<number | null>(null);
   const [typing, setTyping] = useState<TypingKind | null>(null);
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
   // Only text the user changed counts as typed.
   const [edited, setEdited] = useState(false);
+  // The exercise when the field opened. Each change of the text starts from it
+  // again, so typing 125 leaves nothing behind from the 1 and the 12.
+  const [before, setBefore] = useState(exercise);
+  // Where this is in its card, and where the controls are in this.
+  const top = useRef(0);
+  const controlsTop = useRef(0);
   const { exerciseId, name, sets } = exercise;
   const current = picked ?? nextSetIndex(exercise);
+
+  /** The exercise as it was before typing with `typed` used, or `null` when that isn't a value. */
+  function withTyped(typed: string): WorkoutExercise | null {
+    if (current === null) {
+      return before;
+    }
+    if (typing === 'weight') {
+      const parsed = parseTypedWeight(typed);
+      if (!parsed.valid) {
+        return null;
+      }
+      // Typing the weight it already had isn't a change to carry to the later sets.
+      return parsed.weight === before.sets[current].weight ? before : withWeight(before, current, parsed.weight);
+    }
+    if (typed.trim() === '') {
+      return before;
+    }
+    const reps = parseTypedReps(typed);
+    return reps === null ? null : withReps(before, current, reps);
+  }
 
   function changeText(next: string) {
     setText(next);
     setInvalid(false);
     setEdited(true);
+    onChange(withTyped(next) ?? before);
   }
 
-  /** The exercise with what's typed used, or `null` when that isn't a value. */
-  function withTyped(): WorkoutExercise | null {
-    if (typing === null || current === null || !edited) {
-      return exercise;
+  /** Closes the field, whose value is already used. When its text isn't a value, says why and returns false. */
+  function closeField(): boolean {
+    if (typing !== null && edited && withTyped(text) === null) {
+      setInvalid(true);
+      return false;
     }
-    if (typing === 'weight') {
-      const typed = parseTypedWeight(text);
-      return typed.valid ? withWeight(exercise, current, typed.weight) : null;
-    }
-    if (text.trim() === '') {
-      return exercise;
-    }
-    const reps = parseTypedReps(text);
-    return reps === null ? null : withReps(exercise, current, reps);
+    setTyping(null);
+    return true;
   }
 
-  /** Handles a tap: uses what's typed first, or stops and says why when it isn't a value. */
-  function tap(action: (latest: WorkoutExercise) => void, moves = false) {
+  useImperativeHandle(ref, () => ({ closeField, controlsTop: () => top.current + controlsTop.current }));
+
+  /** Handles a tap: closes the field first, or stops when its text isn't a value. */
+  function tap(action: () => void, moves = false) {
     onTap(() => {
-      const latest = withTyped();
-      if (latest === null) {
-        setInvalid(true);
-        return;
+      if (closeField()) {
+        action();
+      } else if (moves) {
+        onStopped();
       }
-      setTyping(null);
-      action(latest);
     }, moves);
   }
 
   /** Shows the controls on another set, or goes back to the first still to do. */
   function pick(index: number | null) {
-    tap((latest) => {
-      if (latest !== exercise) {
-        onChange(latest);
-      }
-      setPicked(index);
-    }, true);
+    tap(() => setPicked(index), true);
   }
 
   function openTyping(kind: TypingKind) {
     if (typing === kind) {
       return;
     }
-    tap((latest) => {
-      if (latest !== exercise) {
-        onChange(latest);
-      }
-      const weight = current === null ? null : latest.sets[current].weight;
+    tap(() => {
+      const weight = current === null ? null : sets[current].weight;
       setText(kind === 'weight' && weight !== null ? String(weight) : '');
       setInvalid(false);
       setEdited(false);
+      setBefore(exercise);
       setTyping(kind);
     });
   }
@@ -125,11 +150,16 @@ export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }:
       setInvalid(true);
       return;
     }
-    tap(onChange);
+    tap(() => {});
   }
 
   return (
-    <View>
+    <View
+      testID={`workout-sets-${exerciseId}`}
+      onLayout={(event) => {
+        top.current = event.nativeEvent.layout.y;
+      }}
+    >
       {sets.map((set, index) => {
         const number = index + 1;
         if (index === current) {
@@ -144,24 +174,27 @@ export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }:
               onChangeText={changeText}
               onOpenTyping={openTyping}
               onSetTyped={setTyped}
-              onReps={(reps) => tap((latest) => onChange(withReps(latest, index, reps)))}
+              onReps={(reps) => tap(() => onChange(withReps(exercise, index, reps)))}
               onStepWeight={(direction) =>
-                tap((latest) => onChange(withWeight(latest, index, steppedWeight(latest.sets[index].weight, direction))))
+                tap(() => onChange(withWeight(exercise, index, steppedWeight(set.weight, direction))))
               }
               onComplete={() =>
-                tap((latest) => {
+                tap(() => {
                   setPicked(null);
-                  onComplete(withSetCompleted(latest, index));
+                  onComplete(withSetCompleted(exercise, index));
                 }, true)
               }
               onTakeBack={() =>
-                tap((latest) => {
+                tap(() => {
                   // Stays on the set just taken back, even if an earlier one is still to do.
                   setPicked(index);
-                  onChange(withSetTakenBack(latest, index));
+                  onChange(withSetTakenBack(exercise, index));
                 }, true)
               }
               onClose={() => pick(null)}
+              onLayout={(event) => {
+                controlsTop.current = event.nativeEvent.layout.y;
+              }}
             />
           );
         }
@@ -184,9 +217,9 @@ export function WorkoutExerciseLogger({ exercise, onChange, onComplete, onTap }:
 
       <Pressable
         onPress={() =>
-          tap((latest) => {
+          tap(() => {
             setPicked(null);
-            onChange(withSetAdded(latest));
+            onChange(withSetAdded(exercise));
           }, true)
         }
         accessibilityRole="button"
