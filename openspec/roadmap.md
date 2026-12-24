@@ -109,6 +109,10 @@ A map of how the app's code is organized, and custom lint rules that keep the co
 
 Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
 
+### Shared test helpers
+
+Refactor the tests to use shared helpers.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
