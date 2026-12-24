@@ -1,9 +1,9 @@
 export const meta = {
   name: 'build',
-  description: 'Plan a roadmap item, review its spec until it passes, add the tests it missed, build it, then write the tests the build missed. Leaves the work uncommitted.',
-  whenToUse: 'To build something without the user. Pass the name of a roadmap item, or describe the change. Start on a fresh branch.',
+  description: 'Plan a change, or what to put right in one, review its spec until it passes, add the tests it missed, build it, then write the tests the build missed. Leaves the work uncommitted.',
+  whenToUse: "To build something without the user, or to carry on with a change that isn't right or finished yet. Say what you want in your own words: a roadmap item, a bug, problems a review found, or the user's answer to a question. Start something new on a fresh branch.",
   phases: [
-    { title: 'Plan', detail: 'One agent explores the app and writes an OpenSpec change' },
+    { title: 'Plan', detail: 'One agent explores the app and writes an OpenSpec change, or updates one' },
     { title: 'Review', detail: 'review-spec checks the spec and another agent fixes it, for up to three reviews' },
     { title: 'Tests', detail: 'plan-tests adds the test cases the plan missed, if any' },
     { title: 'Build', detail: 'One agent builds the change, updates the maps and runs make check' },
@@ -29,7 +29,7 @@ const BUGS = strings('Bugs you noticed in the app that are not part of this chan
 const PLAN = {
   type: 'object',
   properties: {
-    change: { type: 'string', description: 'The name of the OpenSpec change, which is its folder in openspec/changes/. Empty if you did not write one.' },
+    change: { type: 'string', description: 'The name of the OpenSpec change you wrote or updated, which is its folder in openspec/changes/. Empty if there is none.' },
     summary: { type: 'string', description: 'What will be different for the user, in a sentence or two' },
     leftOut: strings('Parts of the request this change does not cover, and why. Empty if it covers everything.'),
     notes: NOTES,
@@ -64,22 +64,30 @@ const BUILD = {
 
 const list = items => items.map(item => `- ${typeof item === 'string' ? item : JSON.stringify(item)}`).join('\n') || '- None'
 
-if (!args) return { result: 'NOT STARTED', reason: 'Pass the name of a roadmap item, or describe the change.' }
+if (!args) return { result: 'NOT STARTED', reason: 'Say what to build, or what to put right.' }
 const task = typeof args === 'string' ? args : JSON.stringify(args)
+
+// The checks always run, but only the user can hold up the work. What a check can't settle is
+// listed here for whoever started this, who can run it again with what's left.
+const problems = []
 
 // Plan
 
 phase('Plan')
-const plan = await agent(`Plan this change to the app. If it names a roadmap item, the item in openspec/roadmap.md is the full request.\n\n${task}`, {
-  agentType: 'spec-writer',
-  label: 'plan',
-  schema: PLAN,
-})
+const plan = await agent(
+  `Plan this:
+
+${task}
+
+- If it names a roadmap item, the item in openspec/roadmap.md is the full request.
+- If it's about a change that's already in openspec/changes/, update that one instead of starting another. Look at what's been built, including uncommitted work, and add a task for each thing left to do. Leave the rest of the plan alone if it's still right.`,
+  { agentType: 'spec-writer', label: 'plan', schema: PLAN }
+)
 if (!plan) return { result: 'NOT PLANNED', reason: 'The planning agent failed or was stopped.' }
 if (plan.needsUser) return { result: 'NEEDS USER', reason: plan.needsUser, plan }
-if (!plan.change) return { result: 'NOT PLANNED', reason: 'The planning agent did not write a change.', plan }
+if (!plan.change) return { result: 'NOT PLANNED', reason: 'The planning agent did not name a change.', plan }
 
-// Review. Only a review that passed, or found that no spec has to change, gets past this loop.
+// Review, until the spec passes, no spec has to change, or the reviews run out.
 
 const { change } = plan
 const notes = [...plan.notes]
@@ -96,8 +104,13 @@ while (true) {
     notes.push('This change has no spec files on purpose: its .openspec.yaml sets skip_specs, because no spec has to change.')
     break
   }
-  if (review.result !== 'BLOCKED') return { result: 'SPEC NOT REVIEWED', reason: 'The review did not cover every spec file.', plan, notes, reviews }
-  if (reviews.length === MAX_REVIEWS) return { result: 'SPEC BLOCKED', reason: `Blocking problems remain after ${MAX_REVIEWS} reviews.`, plan, notes, reviews }
+  if (reviews.length === MAX_REVIEWS) {
+    const left = review.blocking.length ? review.blocking.map(problem => JSON.stringify(problem)) : ['it did not cover every spec file.']
+    problems.push(...left.map(problem => `The spec did not pass its last review: ${problem}`))
+    break
+  }
+  // It missed a file and found nothing to fix, so have another reviewer look.
+  if (!review.blocking.length) continue
 
   const fix = await agent(
     `Fix the spec of the OpenSpec change ${change}.
@@ -112,41 +125,49 @@ Notes from the agents before you:
 ${list(notes)}`,
     { agentType: 'spec-fixer', label: `fix ${reviews.length}`, phase: 'Review', schema: FIX }
   )
-  if (!fix) return { result: 'SPEC BLOCKED', reason: 'The fixing agent failed or was stopped.', plan, notes, reviews }
-  notes.push(...fix.notes, ...fix.notFixed.map(problem => `Left as it was after review ${reviews.length}: ${problem}`))
+  if (fix) notes.push(...fix.notes, ...fix.notFixed.map(problem => `Left as it was after review ${reviews.length}: ${problem}`))
 }
 
-// Tests. Extra test cases are a bonus, so the build goes on without them.
+// Tests
 
 phase('Tests')
 const tests = await workflow('plan-tests', change)
 log(`Tests: ${tests.result}, ${tests.added.length} added`)
 notes.push(...tests.notes)
-if (tests.result === 'NOT DONE') notes.push(`Adding test cases to tasks.md did not finish: ${tests.reason} Check that tasks.md is valid.`)
+if (tests.result === 'NOT DONE') {
+  problems.push(`Adding test cases to tasks.md did not finish: ${tests.reason}`)
+  notes.push('Check that tasks.md is valid.')
+}
 
 // Build
 
 phase('Build')
 const build = await agent(
-  `Build the OpenSpec change ${change}. ${reviews.at(-1).result === 'NO SPECS' ? 'It has no spec to review.' : 'Its spec has passed review.'}
+  `Build the OpenSpec change ${change}. Some of it may be built already.
+
+What was asked for, which the change now covers:
+${task}
 
 Notes from the agents before you:
-${list(notes)}`,
+${list([...notes, ...problems])}`,
   { agentType: 'builder', label: 'build', schema: BUILD }
 )
 
-if (build?.needsUser) return { result: 'NEEDS USER', reason: build.needsUser, change, plan, notes, reviews, tests, build }
-if (!build || !build.checkPassed || build.unfinished.length) {
-  return { result: 'UNFINISHED', reason: 'The build is not finished, so its tests were not reviewed.', change, plan, notes, reviews, tests, build }
+if (build?.needsUser) return { result: 'NEEDS USER', reason: build.needsUser, problems, change, plan, notes, reviews, tests, build }
+if (!build?.checkPassed) {
+  problems.push(`${build ? 'make check does not pass' : 'The building agent failed or was stopped'}, so nobody looked for missing tests.`)
 }
+problems.push(...(build?.unfinished ?? []).map(part => `Not finished: ${part}`))
+if (!build?.checkPassed) return { result: 'UNFINISHED', problems, change, plan, notes, reviews, tests, build }
 
-// Test. Only finished work gets a second look at its tests.
+// Test
 
 phase('Test')
-notes.push(...build.guesses.map(guess => `Guessed while building: ${guess}`))
+notes.push(...problems, ...build.guesses.map(guess => `Guessed while building: ${guess}`))
 const testPass = await workflow('write-tests', { change, notes })
 log(`Test: ${testPass.result}, ${testPass.added?.length ?? 0} added`)
 
-const tested = ['ADDED', 'NOTHING TO ADD', 'FIXED'].includes(testPass.result)
-const reason = tested ? '' : `Writing the missing tests did not finish cleanly: ${testPass.reason}`
-return { result: tested ? 'BUILT' : 'UNFINISHED', reason, change, plan, notes, reviews, tests, build, testPass }
+if (!['ADDED', 'NOTHING TO ADD', 'FIXED'].includes(testPass.result)) {
+  problems.push(`Writing the missing tests did not finish cleanly: ${testPass.reason}`)
+}
+return { result: problems.length ? 'UNFINISHED' : 'BUILT', problems, change, plan, notes, reviews, tests, build, testPass }
