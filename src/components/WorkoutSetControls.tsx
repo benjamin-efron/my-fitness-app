@@ -14,6 +14,8 @@ type Props = {
   /** Which field is open, if any. */
   typing: TypingKind | null;
   text: string;
+  /** Whether the open field's text isn't a value, so the next tap is stopped to say why. */
+  typedInvalid: boolean;
   /** Why the open field's text wasn't used, once a tap was tried. */
   invalidMessage: string | null;
   onChangeText: (text: string) => void;
@@ -36,6 +38,7 @@ export function WorkoutSetControls({
   index,
   typing,
   text,
+  typedInvalid,
   invalidMessage,
   onChangeText,
   onOpenTyping,
@@ -51,7 +54,9 @@ export function WorkoutSetControls({
   const { weight, reps, done } = sets[index];
   const number = index + 1;
   const which = `${name} set ${number}`;
-  const canLower = weight !== null && weight > 0;
+  // Text that isn't valid leaves the weight as it was, but − still takes the
+  // tap even when it can't go lower, so it can say why.
+  const canLower = typedInvalid || (weight !== null && weight > 0);
   // Typed reps that aren't valid leave the set with none, but Complete still
   // takes the tap, so it can say why.
   const canComplete = reps !== null || (typing === 'reps' && text.trim() !== '');

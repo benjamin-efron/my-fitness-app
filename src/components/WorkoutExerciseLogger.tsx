@@ -102,9 +102,12 @@ export function WorkoutExerciseLogger({ ref, exercise, onChange, onComplete, onT
     onChange(withTyped(next) ?? before);
   }
 
+  // Whether the open field's text isn't a value, which stops the next tap.
+  const typedInvalid = typing !== null && edited && withTyped(text) === null;
+
   /** Closes the field, whose value is already used. When its text isn't a value, says why and returns false. */
   function closeField(): boolean {
-    if (typing !== null && edited && withTyped(text) === null) {
+    if (typedInvalid) {
       setInvalid(true);
       return false;
     }
@@ -177,6 +180,7 @@ export function WorkoutExerciseLogger({ ref, exercise, onChange, onComplete, onT
               index={index}
               typing={typing}
               text={text}
+              typedInvalid={typedInvalid}
               invalidMessage={typing && invalid ? INVALID_MESSAGE[typing] : null}
               onChangeText={changeText}
               onOpenTyping={openTyping}
