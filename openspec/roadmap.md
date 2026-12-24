@@ -113,6 +113,10 @@ Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, wh
 
 Refactor the tests to use shared helpers.
 
+### Pushing changes back in the build workflow
+
+Give whoever runs the `build` workflow a way to push changes back to its agents. Today it only goes from a fresh start to complete. The session running it should only orchestrate, not write the code itself, so this escape hatch is pretty critical.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
