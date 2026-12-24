@@ -39,7 +39,7 @@ Sometimes the user works through something with you in the session. Skip the roa
 
 Being asked to build something covers everything through merging, unless the user is working through it with you. The OpenSpec skills stop between steps to ask or confirm. Keep going instead.
 
-- Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Work that doesn't change behavior doesn't need one. Run it as `npx openspec`.
+- Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Every capability in the app's code has a spec, including ones with nothing on screen, so adding or rewriting one needs a change even if every screen stays the same. Tidying code whose spec stays true doesn't, and neither does work on tooling. "What needs a spec" in the `spec-guidelines` skill has the details. Run it as `npx openspec`.
 - After writing or tidying a spec, run the `review-spec` workflow until it passes. Fix everything blocking, and use your judgment on its suggestions.
 - Once the spec passes, run the `plan-tests` workflow. A fresh agent adds the test cases the task list missed, if any.
 - Once the change is built and `make check` passes, run the `write-tests` workflow. A fresh agent writes the tests the build missed, if any, and another fixes the app once if they find bugs.

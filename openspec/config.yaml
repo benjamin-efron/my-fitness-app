@@ -5,6 +5,11 @@ context: |
   openspec/roadmap.md is what we want next; openspec/specs/ is what the app does now.
 
 rules:
+  proposal:
+    - >-
+      List every capability this change adds or rewrites, including ones with nothing on
+      screen, as "What needs a spec" in .claude/skills/spec-guidelines/SKILL.md says. "Every
+      screen works as before" doesn't mean there are none.
   specs:
     - Follow .claude/skills/spec-guidelines/SKILL.md.
   design:
