@@ -1,11 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
+import { deleteEverything } from '@/data/database';
 import { address, goBack, openProgram, program, savedProgram, target } from '@/testing/program';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
 }));
@@ -25,7 +22,7 @@ async function listed() {
 }
 
 describe('Pick an exercise (/program/pick)', () => {
-  beforeEach(() => AsyncStorage.clear());
+  afterEach(deleteEverything);
 
   it('lists every exercise, marking the ones in the program', async () => {
     await openProgram(['/program', '/program/pick'], { program: program([target('squat')]) });

@@ -1,11 +1,11 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { SQLiteDatabase } from 'expo-sqlite';
 
+import { deleteEverything } from '@/data/database';
+import { holdNext } from '@/testing/database';
 import { address, goBack, openProgram, program, savedProgram, target } from '@/testing/program';
+import { saveData } from '@/testing/savedData';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
 }));
@@ -17,7 +17,10 @@ async function press(name: string | RegExp) {
 }
 
 describe('Weekly target (/program/exercise/[id])', () => {
-  beforeEach(() => AsyncStorage.clear());
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await deleteEverything();
+  });
 
   it('adds an exercise to the end of the program, creating the program if there is none', async () => {
     await openProgram(['/program', '/program/exercise/squat']);
@@ -48,7 +51,7 @@ describe('Weekly target (/program/exercise/[id])', () => {
 
   it('adds to the program as it is when saving, not as it was when the screen opened', async () => {
     await openProgram(['/program', '/program/exercise/squat'], { program: program([]) });
-    await AsyncStorage.setItem('program', JSON.stringify(program([bench])));
+    await saveData({ program: program([bench]) });
 
     await press('Add to program');
 
@@ -57,22 +60,20 @@ describe('Weekly target (/program/exercise/[id])', () => {
 
   it('saves and goes back once when Save is tapped twice', async () => {
     await openProgram(['/program', '/program/group/chest', '/program/exercise/bench-press'], { program: program([bench]) });
-    let finishSaving = () => {};
-    const setItem = jest.mocked(AsyncStorage.setItem).mockClear();
-    setItem.mockImplementationOnce(() => new Promise<void>((resolve) => (finishSaving = resolve)));
+    const saving = holdNext('withTransactionAsync');
 
     await press('Save');
     await press('Save');
-    await act(async () => finishSaving());
+    await act(async () => saving.release());
 
-    expect(setItem).toHaveBeenCalledTimes(1);
-    expect(address()).toBe('/program/group/chest');
+    await waitFor(() => expect(address()).toBe('/program/group/chest'));
+    expect(saving.spy).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the program when it cannot be read while saving, and lets the user try again', async () => {
     const saved = program([bench]);
     await openProgram(['/program', '/program/exercise/squat'], { program: saved });
-    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('busy'));
+    jest.spyOn(SQLiteDatabase.prototype, 'getAllAsync').mockRejectedValueOnce(new Error('busy'));
 
     await press('Add to program');
     expect(await savedProgram()).toEqual(saved);
@@ -84,12 +85,13 @@ describe('Weekly target (/program/exercise/[id])', () => {
 
   it('goes back only once when the user goes back before the save finishes', async () => {
     await openProgram(['/program', '/program/group/chest', '/program/exercise/bench-press'], { program: program([bench]) });
-    let finishSaving = () => {};
-    jest.mocked(AsyncStorage.setItem).mockImplementationOnce(() => new Promise<void>((resolve) => (finishSaving = resolve)));
+    const saving = holdNext('withTransactionAsync');
 
     await press('Save');
     await goBack();
-    await act(async () => finishSaving());
+    await act(async () => saving.release());
+    // Waits for the save, and then for anything the screen does after it.
+    await act(async () => void (await savedProgram()));
 
     expect(address()).toBe('/program/group/chest');
   });

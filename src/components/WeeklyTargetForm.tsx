@@ -29,7 +29,7 @@ function parseOptionalNumber(text: string): number | null {
     return null;
   }
   const parsed = Number(text);
-  return Number.isNaN(parsed) ? null : parsed;
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 /**

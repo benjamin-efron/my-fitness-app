@@ -2,8 +2,9 @@ import type { CalibrationResult } from '@/data/calibrationStorage';
 import type { Gym } from '@/data/gym';
 import type { Program } from '@/data/programStorage';
 import type { FinishedWorkout, LoggedExercise, Workout } from '@/data/workout';
+import type { SavedData } from '@/testing/savedData';
 
-/** Saved data to start the app with, by storage key. Typed, so it can't drift from what the app really saves. */
+/** Saved data to start the app with. Typed, so it can't drift from what the app really saves. */
 
 const program: Program = {
   exercises: [
@@ -52,12 +53,12 @@ const calibration: CalibrationResult = {
   calibratedAt: '2026-01-01T00:00:00.000Z',
 };
 
-export const sampleData: Record<string, unknown> = {
+export const sampleData: SavedData = {
   program,
-  'calibration:barbell_bench_press': calibration,
+  calibrations: [calibration],
 };
 
-export const splitSampleData: Record<string, unknown> = {
+export const splitSampleData: SavedData = {
   ...sampleData,
   program: splitProgram,
 };
@@ -71,11 +72,14 @@ function calibrated(exerciseId: string, repsCompleted: number, weightUsed: numbe
  * calves, core and forearms have nothing, and biceps and quads are only
  * worked indirectly.
  */
-export const coverageSampleData: Record<string, unknown> = {
+export const coverageSampleData: SavedData = {
   ...sampleData,
-  'calibration:pull_up': calibrated('pull_up', 8, null),
-  'calibration:barbell_back_squat': calibrated('barbell_back_squat', 10, 185),
-  'calibration:romanian_deadlift': calibrated('romanian_deadlift', 10, 135),
+  calibrations: [
+    calibration,
+    calibrated('pull_up', 8, null),
+    calibrated('barbell_back_squat', 10, 185),
+    calibrated('romanian_deadlift', 10, 135),
+  ],
 };
 
 /**
@@ -114,7 +118,7 @@ const workoutInProgress: Workout = {
 };
 
 /** The split program with an unfinished workout, as if the app was closed mid-workout. */
-export const workoutSampleData: Record<string, unknown> = {
+export const workoutSampleData: SavedData = {
   ...splitSampleData,
   currentWorkout: workoutInProgress,
 };
@@ -160,7 +164,7 @@ export const historyNow = '2026-12-10T20:00:00.000Z';
  * Romanian Deadlift, a week with Back Squat skipped, and the week of
  * November 9 off.
  */
-export const historySampleData: Record<string, unknown> = {
+export const historySampleData: SavedData = {
   ...splitSampleData,
   workouts: [
     finishedOn('2026-11-03', 1, [benchPress([9, 9, 8]), backSquat([10, 10, 9])]),
@@ -184,7 +188,7 @@ const gym: Gym = {
   updatedAt: '2026-12-01T00:00:00.000Z',
 };
 
-export const gymSampleData: Record<string, unknown> = {
+export const gymSampleData: SavedData = {
   ...sampleData,
   gym,
 };
@@ -193,7 +197,7 @@ export const gymSampleData: Record<string, unknown> = {
  * Something saved for every kind the debug tools clear: history,
  * calibrations, the split program, a gym and an unfinished workout.
  */
-export const debugSampleData: Record<string, unknown> = {
+export const debugSampleData: SavedData = {
   ...historySampleData,
   ...coverageSampleData,
   program: splitProgram,

@@ -1,13 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook } from '@testing-library/react-native';
 
 import { useProgram } from './useProgram';
+import { deleteEverything } from '@/data/database';
 import { withTarget } from '@/data/programChanges';
 import { getProgram } from '@/data/programStorage';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
@@ -15,7 +12,7 @@ jest.mock('expo-router', () => ({
 const added = (exerciseId: string) => ({ exerciseId, weeklySets: 3, reps: null, weight: null, restSeconds: 90 });
 
 describe('useProgram', () => {
-  beforeEach(() => AsyncStorage.clear());
+  afterEach(deleteEverything);
 
   it('keeps every change when several come before the screen is drawn again', async () => {
     const { result } = await renderHook(() => useProgram());

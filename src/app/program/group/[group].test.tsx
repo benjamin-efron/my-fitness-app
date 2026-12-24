@@ -1,11 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 
+import { deleteEverything } from '@/data/database';
 import { address, goBack, openProgram, program, target } from '@/testing/program';
 
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
 jest.mock('@/data/exercises', () => ({
   loadExercises: () => jest.requireActual('@/testing/program').EXERCISES,
 }));
@@ -21,7 +18,7 @@ async function press(name: string | RegExp) {
 }
 
 describe('A muscle group (/program/group/[group])', () => {
-  beforeEach(() => AsyncStorage.clear());
+  afterEach(deleteEverything);
 
   it('shows its tier, what that gives, its sets, and how close the next tier is', async () => {
     await openProgram(['/program', '/program/group/chest'], { program: chestProgram });

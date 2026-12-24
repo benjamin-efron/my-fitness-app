@@ -1,5 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { SQLiteDatabase } from 'expo-sqlite';
 
+import { deleteEverything } from './database';
 import { getProgram, saveProgram } from './programStorage';
 import type { Program } from './programStorage';
 import { toFinishedWorkout } from './workout';
@@ -12,27 +13,18 @@ import {
   getFinishedWorkouts,
   saveCurrentWorkout,
 } from './workoutStorage';
+import { failStatements, makeOutdated, rowsOf, runSql } from '@/testing/database';
+import { saveData } from '@/testing/savedData';
 
-// jest.mock calls are hoisted above imports by the babel-jest transform,
-// so this runs before `./workoutStorage` (and its AsyncStorage import)
-// is evaluated despite the source-order position here.
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock')
-);
-
-/** Makes the next `setItem` write only after a short real delay. */
-function slowNextSetItem() {
-  // The storage mock's setItem is already a jest.fn, so this wraps its own
-  // implementation for one call.
-  const setItem = jest.mocked(AsyncStorage.setItem);
-  const realSetItem = setItem.getMockImplementation();
-  if (!realSetItem) {
-    throw new Error('The AsyncStorage mock has no setItem implementation');
-  }
-  setItem.mockImplementationOnce(async (key, value) => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    return realSetItem(key, value);
-  });
+/** Makes the next save start only after a short real delay. */
+function slowNextSave() {
+  const transaction = SQLiteDatabase.prototype.withTransactionAsync;
+  jest
+    .spyOn(SQLiteDatabase.prototype, 'withTransactionAsync')
+    .mockImplementationOnce(async function (this: SQLiteDatabase, task) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return transaction.call(this, task);
+    });
 }
 
 const workout: Workout = {
@@ -75,10 +67,9 @@ const program: Program = {
 };
 
 afterEach(async () => {
-  // Lets a slowed write finish before storage is wiped.
-  await getCurrentWorkout();
-  await AsyncStorage.clear();
+  jest.restoreAllMocks();
   jest.useRealTimers();
+  await deleteEverything();
 });
 
 describe('unfinished workout', () => {
@@ -92,46 +83,50 @@ describe('unfinished workout', () => {
     expect(await getCurrentWorkout()).toBeNull();
   });
 
-  it('reads as none, rather than throwing, when the saved text is not JSON', async () => {
-    await AsyncStorage.setItem('currentWorkout', '{not json');
-
-    expect(await getCurrentWorkout()).toBeNull();
-  });
-
-  it("reads as none when an exercise's sets are not a list", async () => {
-    await AsyncStorage.setItem(
-      'currentWorkout',
-      JSON.stringify({ ...workout, exercises: [{ ...workout.exercises[0], sets: 'three' }] })
-    );
-
-    expect(await getCurrentWorkout()).toBeNull();
-  });
-
   it.each([
-    ['reps that are not a whole number above 0', { reps: 0, weight: 135, done: false }],
-    ['a weight that is not a number', { reps: 10, weight: 'heavy', done: false }],
-    ['no reps though it is logged', { reps: null, weight: 135, done: true }],
-  ])('reads as none when a set has %s', async (_what, broken) => {
-    const sets = [broken, ...workout.exercises[0].sets.slice(1)];
-    await AsyncStorage.setItem('currentWorkout', JSON.stringify({ ...workout, exercises: [{ ...workout.exercises[0], sets }] }));
+    ["a set's reps are not a whole number above 0", 'UPDATE workout_set SET reps = 0 WHERE position = 1'],
+    ["a set's weight is not a number", "UPDATE workout_set SET weight = 'heavy' WHERE position = 1"],
+    ['a set has no reps though it is logged', 'UPDATE workout_set SET reps = NULL WHERE position = 0'],
+    ['an exercise has fewer sets than planned', 'DELETE FROM workout_set WHERE exercise_position = 0 AND position = 2'],
+    ["an exercise's name is not text", "UPDATE workout_exercise SET name = x'00' WHERE position = 1"],
+    ['its day is not a number', "UPDATE workout SET day_number = 'monday'"],
+    ['its start is not text', "UPDATE workout SET started_at = x'00'"],
+  ])('reads as none when %s, and can be replaced', async (_what, damage) => {
+    await saveCurrentWorkout(workout);
+    await runSql(damage);
 
     expect(await getCurrentWorkout()).toBeNull();
-  });
 
-  it.each([
-    ['some sets logged', [{ reps: 10, weight: 135 }], [{ reps: 10, weight: 135 }, { reps: 10, weight: 135 }]],
-    ['no sets logged', [], [{ reps: 10, weight: 135 }, { reps: 10, weight: 135 }, { reps: 10, weight: 135 }]],
-  ])('reads one saved with its sets still to do in a separate list as none, with %s', async (_what, sets, cards) => {
-    const old = { ...workout, exercises: [{ ...workout.exercises[0], sets, cards }] };
-    await AsyncStorage.setItem('currentWorkout', JSON.stringify(old));
-
-    expect(await getCurrentWorkout()).toBeNull();
+    await saveCurrentWorkout(workout);
+    expect(await getCurrentWorkout()).toEqual(workout);
   });
 
   it('reads as none when the workout has no exercises', async () => {
-    await AsyncStorage.setItem('currentWorkout', JSON.stringify({ ...workout, exercises: [] }));
+    await saveCurrentWorkout({ ...workout, exercises: [] });
 
     expect(await getCurrentWorkout()).toBeNull();
+  });
+
+  it('saving the unfinished workout again replaces its sets, and leaves finished ones alone', async () => {
+    const finished = await finishWorkout(workout);
+    await saveCurrentWorkout(workout);
+    const [bench, pullUp] = workout.exercises;
+    const next = { ...workout, exercises: [{ ...bench, sets: bench.sets.map((set) => ({ ...set, reps: 5 })) }, pullUp] };
+
+    await saveCurrentWorkout(next);
+
+    expect(await getCurrentWorkout()).toEqual(next);
+    expect(await getFinishedWorkouts()).toEqual([finished]);
+    expect(await rowsOf('workout')).toHaveLength(2);
+  });
+
+  it('keeps the last save when a new one fails partway', async () => {
+    await saveCurrentWorkout(workout);
+    failStatements('INSERT INTO workout_set');
+
+    await expect(saveCurrentWorkout({ ...workout, dayNumber: 2 })).rejects.toThrow('disk full');
+
+    expect(await getCurrentWorkout()).toEqual(workout);
   });
 
   it('is gone after discarding it', async () => {
@@ -149,7 +144,7 @@ describe('unfinished workout', () => {
 
     // The first write is slow, so without the queue the second would land
     // first and then be overwritten.
-    slowNextSetItem();
+    slowNextSave();
     saveCurrentWorkout(first);
     saveCurrentWorkout(second);
 
@@ -159,7 +154,7 @@ describe('unfinished workout', () => {
   it('a discard made after a save that nobody waited for still wins', async () => {
     // The save's write is slow, so without the queue the discard would run
     // first and the save would bring the workout back.
-    slowNextSetItem();
+    slowNextSave();
     saveCurrentWorkout(workout);
     await discardCurrentWorkout();
 
@@ -204,14 +199,6 @@ describe('finished workouts', () => {
     });
   });
 
-  it('reads finished workouts saved by the old version, ignoring their weight field', async () => {
-    const [bench] = toFinishedWorkout(workout, '2026-01-20T10:00:00.000Z').exercises;
-    const old = { dayNumber: 1, startedAt: workout.startedAt, finishedAt: '2026-01-20T10:00:00.000Z', exercises: [{ ...bench, weight: 135 }] };
-    await AsyncStorage.setItem('workouts', JSON.stringify([old]));
-
-    expect(await getFinishedWorkouts()).toEqual([{ ...old, exercises: [bench] }]);
-  });
-
   it('keeps the plan it was finished with when the program is saved again afterwards', async () => {
     await saveProgram(program);
     await finishWorkout(workout);
@@ -227,27 +214,54 @@ describe('finished workouts', () => {
     ]);
   });
 
-  it('drops entries that do not fit, keeps the rest, and keeps them when finishing another', async () => {
-    const valid = toFinishedWorkout(workout, '2026-01-20T10:00:00.000Z');
-    await AsyncStorage.setItem('workouts', JSON.stringify([valid, { ...workout }]));
+  it('keeps the workout unfinished, with every set, when finishing fails partway', async () => {
+    const earlier = await finishWorkout(workout);
+    await saveCurrentWorkout(workout);
+    failStatements('INSERT INTO workout_set');
+
+    await expect(finishWorkout(workout)).rejects.toThrow('disk full');
+
+    expect(await getCurrentWorkout()).toEqual(workout);
+    expect(await getFinishedWorkouts()).toEqual([earlier]);
+  });
+
+  it('keeps an exercise with no logged sets in a finished workout', async () => {
+    const [bench, pullUp] = workout.exercises;
+    const skipped = { ...pullUp, sets: pullUp.sets.map((set) => ({ ...set, done: false })) };
+
+    await finishWorkout({ ...workout, exercises: [skipped, bench] });
+
+    const [saved] = await getFinishedWorkouts();
+    expect(saved.exercises.map(({ exerciseId, sets }) => [exerciseId, sets.length])).toEqual([
+      ['pull-up', 0],
+      ['bench-press', 2],
+    ]);
+  });
+
+  it('lists finished workouts oldest first', async () => {
+    const on = (finishedAt: string) => toFinishedWorkout(workout, finishedAt);
+    const [first, second, third] = ['2026-01-20', '2026-01-22', '2026-01-24'].map((day) => on(`${day}T10:00:00.000Z`));
+
+    await saveData({ workouts: [second, third, first] });
+
+    expect(await getFinishedWorkouts()).toEqual([first, second, third]);
+  });
+
+  it.each([
+    ['a set', "UPDATE workout_set SET reps = 'ten' WHERE workout_id = 1 AND position = 0"],
+    ['a set that was never logged', 'UPDATE workout_set SET done = 0 WHERE workout_id = 1 AND position = 0'],
+    ['an exercise', "UPDATE workout_exercise SET planned_sets = 'three' WHERE workout_id = 1 AND position = 0"],
+    ['its finish time', "UPDATE workout SET finished_at = x'00' WHERE id = 1"],
+  ])("leaves out only the finished workout that's damaged, by %s, and keeps the rest when finishing another", async (_what, damage) => {
+    const damaged = toFinishedWorkout(workout, '2026-01-20T10:00:00.000Z');
+    const valid = toFinishedWorkout(workout, '2026-01-22T10:00:00.000Z');
+    await saveData({ workouts: [damaged, valid] });
+    await runSql(damage);
 
     expect(await getFinishedWorkouts()).toEqual([valid]);
 
     const added = await finishWorkout(workout);
-
     expect(await getFinishedWorkouts()).toEqual([valid, added]);
-  });
-
-  it('reads a list that is not a list as empty', async () => {
-    await AsyncStorage.setItem('workouts', JSON.stringify({ ...workout, finishedAt: '2026-01-20T10:00:00.000Z' }));
-
-    expect(await getFinishedWorkouts()).toEqual([]);
-  });
-
-  it('reads text that is not JSON as an empty list', async () => {
-    await AsyncStorage.setItem('workouts', 'oops');
-
-    expect(await getFinishedWorkouts()).toEqual([]);
   });
 
   it('clears every finished workout and leaves the unfinished one', async () => {
@@ -257,7 +271,35 @@ describe('finished workouts', () => {
     await clearFinishedWorkouts();
 
     expect(await getFinishedWorkouts()).toEqual([]);
-    expect(await AsyncStorage.getItem('workouts')).toBeNull();
+    expect(await rowsOf('workout')).toHaveLength(1);
+    expect(await getCurrentWorkout()).toEqual(workout);
+  });
+});
+
+describe('workouts that cannot be read at all', () => {
+  it.each([
+    ['workout', 'finished_at'],
+    ['workout', 'started_at'],
+    ['workout_exercise', 'planned_weight'],
+    ['workout_set', 'weight'],
+  ])('reads as none when its tables are from an older version: %s without %s', async (table, column) => {
+    await finishWorkout(workout);
+    await saveCurrentWorkout(workout);
+    await makeOutdated(table, column);
+
+    expect(await getCurrentWorkout()).toBeNull();
+    expect(await getFinishedWorkouts()).toEqual([]);
+  });
+
+  it('throws when storage fails', async () => {
+    await finishWorkout(workout);
+    await saveCurrentWorkout(workout);
+    const reading = jest.spyOn(SQLiteDatabase.prototype, 'getAllAsync').mockRejectedValue(new Error('disk error'));
+
+    await expect(getCurrentWorkout()).rejects.toThrow('disk error');
+    await expect(getFinishedWorkouts()).rejects.toThrow('disk error');
+
+    reading.mockRestore();
     expect(await getCurrentWorkout()).toEqual(workout);
   });
 });
