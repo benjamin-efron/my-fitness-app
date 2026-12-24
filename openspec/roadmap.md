@@ -154,5 +154,5 @@ Move everything the app saves out of AsyncStorage's JSON blobs and into tables i
 **Reasoning:** The user wants to start logging real workouts, and an RDBMS felt like a safe place to start. They asked for Postgres, but it can't run on the phone (PGlite still didn't work in React Native as of December 2026), so this uses SQLite, written so it can move to Postgres. A backend and security were considered and left out for now: a simple setup would take a lot of time for little gain, and the user would rather build a sturdier one later, with its infrastructure in their `personal-infra` repo. Until then, losing saved data is acceptable. Backups and migrations come with the backend.
 
 **Log:**
-- Built: everything the app saves is in SQLite tables, and AsyncStorage is gone (#PR). Not tried on an iPhone yet.
+- Built: everything the app saves is in SQLite tables, and AsyncStorage is gone (#65). Not tried on an iPhone yet.
 - Suggested: check what's left of "Cleaner saved data", since this covers much of it.
