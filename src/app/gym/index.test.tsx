@@ -1,25 +1,18 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import { Text } from 'react-native';
 
+import RootLayout from '@/app/_layout';
 import { deleteEverything } from '@/data/database';
 import { equipmentDescription } from '@/data/equipmentDescriptions';
 import { getGym } from '@/data/gymStorage';
-import { runSql } from '@/testing/database';
+import { failStatements, holdNext, runSql } from '@/testing/database';
+import { pressWithoutWaiting } from '@/testing/press';
+import { address, goBack } from '@/testing/program';
 import { saveData } from '@/testing/savedData';
 
 import MyGymScreen from './index';
-
-const mockBack = jest.fn();
-const mockReplace = jest.fn();
-// Whether the screen has one under it to go back to, as when opened from home.
-const mockCanGoBack = jest.fn(() => true);
-
-jest.mock('expo-router', () => ({
-  router: {
-    back: () => mockBack(),
-    replace: (...args: unknown[]) => mockReplace(...args),
-    canGoBack: () => mockCanGoBack(),
-  },
-}));
 
 // Out of alphabetical order, and with the two values that need no gear, so
 // the row tests can only pass if the screen orders and leaves them out itself.
@@ -60,22 +53,46 @@ async function storeGym(equipment: string[]) {
   await saveData({ gym: { equipment, updatedAt: '2026-12-01T00:00:00.000Z' } });
 }
 
-/** Renders the screen and waits for the saved gym to be read, which is when the rows appear. */
-async function renderGym() {
-  const view = await render(<MyGymScreen />);
-  await waitFor(() => {
-    expect(screen.getByRole('button', { name: 'Save my gym' })).toBeOnTheScreen();
-  });
-  return view;
+const saveButton = () => screen.getByRole('button', { name: 'Save my gym' });
+
+/**
+ * Opens My Gym with the real router, and waits for the saved gym to be read,
+ * which is when the rows appear. With `from`, it opens on top of that screen.
+ * Otherwise it's the only one. From Program, going back twice instead of once
+ * would end at Home.
+ */
+async function renderGym(from?: '/' | '/program') {
+  await renderRouter(
+    {
+      _layout: RootLayout,
+      index: () => <Text>Home</Text>,
+      'program/index': () => <Text>Program</Text>,
+      'gym/index': MyGymScreen,
+    },
+    { initialUrl: from === undefined ? '/gym' : '/' }
+  );
+  if (from === '/program') {
+    await open('/program');
+  }
+  if (from !== undefined) {
+    await open('/gym');
+  }
+  await waitFor(() => expect(saveButton()).toBeOnTheScreen());
+}
+
+async function open(path: '/program' | '/gym') {
+  await act(async () => router.push(path));
+}
+
+/** Waits for every save so far, and then for what the screen does after it. */
+async function afterSaving() {
+  await act(async () => void (await getGym()));
 }
 
 describe('MyGymScreen (/gym)', () => {
   afterEach(async () => {
+    jest.restoreAllMocks();
     await deleteEverything();
-    mockBack.mockClear();
-    mockReplace.mockClear();
-    mockCanGoBack.mockReset();
-    mockCanGoBack.mockReturnValue(true);
     mockUndescribed.clear();
   });
 
@@ -141,45 +158,113 @@ describe('MyGymScreen (/gym)', () => {
   });
 
   it('saves the ticked equipment and goes back', async () => {
-    await renderGym();
+    await renderGym('/program');
 
     await fireEvent.press(row('Machine'));
     await fireEvent.press(row('Dumbbell'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
+    await fireEvent.press(saveButton());
 
     expect(await getGym()).toEqual({ equipment: ['dumbbell', 'machine'], updatedAt: expect.any(String) });
-    expect(mockBack).toHaveBeenCalledTimes(1);
-    expect(mockReplace).not.toHaveBeenCalled();
+    expect(address()).toBe('/program');
   });
 
   it('saves a gym with no equipment when nothing is ticked, and goes back', async () => {
-    await renderGym();
+    await renderGym('/program');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
+    await fireEvent.press(saveButton());
 
     expect(await getGym()).toEqual({ equipment: [], updatedAt: expect.any(String) });
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(address()).toBe('/program');
   });
 
   it('goes home after saving when there is no screen to go back to', async () => {
-    mockCanGoBack.mockReturnValue(false);
     await renderGym();
 
     await fireEvent.press(row('Barbell'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
+    await fireEvent.press(saveButton());
 
     expect(await getGym()).toEqual({ equipment: ['barbell'], updatedAt: expect.any(String) });
-    expect(mockReplace).toHaveBeenCalledWith('/');
-    expect(mockBack).not.toHaveBeenCalled();
+    expect(address()).toBe('/');
   });
 
   it('saves nothing when left without tapping Save my gym', async () => {
-    const view = await renderGym();
+    await renderGym('/');
 
     await fireEvent.press(row('Dumbbell'));
-    await view.unmount();
+    await goBack();
 
+    expect(address()).toBe('/');
     expect(await getGym()).toBeNull();
+  });
+
+  it('saves and goes back once when Save is tapped twice before the screen redraws', async () => {
+    await renderGym('/program');
+    await fireEvent.press(row('Dumbbell'));
+    const saving = holdNext('withTransactionAsync');
+
+    await pressWithoutWaiting(saveButton(), 2);
+    await act(async () => saving.reached);
+    await act(async () => saving.release());
+    await afterSaving();
+
+    expect(saving.spy).toHaveBeenCalledTimes(1);
+    expect(address()).toBe('/program');
+    expect(await getGym()).toMatchObject({ equipment: ['dumbbell'] });
+  });
+
+  it('ignores a tap on Save after it has saved, while the screen is still closing', async () => {
+    await renderGym('/program');
+    const saving = holdNext('withTransactionAsync');
+    const save = saveButton();
+
+    await pressWithoutWaiting(save);
+    await act(async () => saving.reached);
+    // In one `act`, since once My Gym has closed a tap does nothing anyway.
+    await act(async () => {
+      saving.release();
+      await getGym();
+      save.props.onClick();
+    });
+    await afterSaving();
+
+    expect(saving.spy).toHaveBeenCalledTimes(1);
+    expect(address()).toBe('/program');
+  });
+
+  it('leaves the user where they went when they leave before the save finishes', async () => {
+    await renderGym('/');
+    await fireEvent.press(row('Dumbbell'));
+    const saving = holdNext('withTransactionAsync');
+
+    await pressWithoutWaiting(saveButton());
+    await act(async () => saving.reached);
+    await goBack();
+    await open('/program');
+    expect(address()).toBe('/program');
+    await act(async () => saving.release());
+    await afterSaving();
+
+    expect(address()).toBe('/program');
+    expect(await getGym()).toMatchObject({ equipment: ['dumbbell'] });
+  });
+
+  it('stays open when saving fails, and can be saved again', async () => {
+    await renderGym('/program');
+    await fireEvent.press(row('Dumbbell'));
+    const failing = failStatements('INSERT INTO gym');
+
+    await fireEvent.press(saveButton());
+    expect(failing).toHaveBeenCalled();
+    failing.mockRestore();
+
+    expect(address()).toBe('/gym');
+    expect(tickedRows()).toEqual(['Dumbbell']);
+    expect(await getGym()).toBeNull();
+
+    await fireEvent.press(saveButton());
+
+    expect(address()).toBe('/program');
+    expect(await getGym()).toMatchObject({ equipment: ['dumbbell'] });
   });
 
   describe('equipment descriptions', () => {
@@ -266,7 +351,7 @@ describe('MyGymScreen (/gym)', () => {
 
       await fireEvent.press(about('Dumbbell'));
       await fireEvent.press(row('Dumbbell'));
-      await fireEvent.press(screen.getByRole('button', { name: 'Save my gym' }));
+      await fireEvent.press(saveButton());
 
       expect(await getGym()).toEqual({ equipment: ['dumbbell'], updatedAt: expect.any(String) });
     });
