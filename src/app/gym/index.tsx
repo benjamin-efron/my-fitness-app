@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { router, useNavigation } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { InfoButton } from '@/components/InfoButton';
@@ -26,13 +26,15 @@ const ALWAYS_INCLUDED_TEXT = `Always included: ${ALWAYS_AVAILABLE_EQUIPMENT.map(
  * "?", or a long press on the row, shows a short description under it.
  */
 export default function MyGymScreen() {
+  const navigation = useNavigation();
   const [options] = useState<string[]>(() => getGymEquipmentOptions(loadExercises()));
   // `null` until the saved gym has been read, so Save can't overwrite it first.
   const [ticked, setTicked] = useState<ReadonlySet<string> | null>(null);
   const [setUp, setSetUp] = useState(false);
-  const [saving, setSaving] = useState(false);
   // Rows whose description is showing. Not saved: every visit starts with them closed.
   const [described, setDescribed] = useState<ReadonlySet<string>>(() => new Set());
+  // A second tap on Save would save twice and go back twice.
+  const saving = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,12 +63,19 @@ export default function MyGymScreen() {
   const anyTicked = options.some((option) => current.has(option));
 
   async function save() {
-    setSaving(true);
+    if (saving.current) {
+      return;
+    }
+    saving.current = true;
     try {
       await saveGym(options.filter((option) => current.has(option)));
     } catch {
       // Nothing was saved, so the screen stays open and Save can be tried again.
-      setSaving(false);
+      saving.current = false;
+      return;
+    }
+    // The user may have gone back already, while it was saving.
+    if (!navigation.isFocused()) {
       return;
     }
     if (router.canGoBack()) {
@@ -140,10 +149,8 @@ export default function MyGymScreen() {
 
       <Pressable
         onPress={save}
-        disabled={saving}
         accessibilityRole="button"
         accessibilityLabel="Save my gym"
-        accessibilityState={{ disabled: saving }}
         style={styles.primaryButton}
       >
         <Text style={styles.primaryButtonText}>Save my gym</Text>

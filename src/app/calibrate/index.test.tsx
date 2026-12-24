@@ -11,6 +11,7 @@ import { getCalibration } from '@/data/calibrationStorage';
 import type { CalibrationResult } from '@/data/calibrationStorage';
 import { deleteEverything } from '@/data/database';
 import { holdNext, runSql } from '@/testing/database';
+import { pressWithoutWaiting } from '@/testing/press';
 import { address } from '@/testing/program';
 import { saveData } from '@/testing/savedData';
 
@@ -224,11 +225,7 @@ describe('a muscle group', () => {
     await fillIn({ weight: '95' });
     const saving = holdNext('withTransactionAsync');
 
-    const save = screen.getByRole('button', { name: 'Save' });
-    // Not returned, since it would wait for the save, which is being held.
-    await act(async () => {
-      save.props.onClick();
-    });
+    await pressWithoutWaiting(screen.getByRole('button', { name: 'Save' }));
     await act(async () => saving.reached);
     await goBack();
     expect(address()).toBe('/calibrate/group/chest');
