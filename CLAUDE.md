@@ -74,7 +74,7 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
 - `openspec/roadmap.md`: what the user wants and the app doesn't do yet. Read the skill's Roadmap section before changing it
 - `openspec/specs/`: what the app does today, with a spec for every capability in its code, including ones with nothing on screen. Tooling doesn't have specs
 - `design/map.d2`: the app's screens and how they connect today. `design/program.d2` and `design/workout.d2` show inside those areas. Look at them before any change to the app, so you don't change how it's organized by accident
-- GitHub issues labelled `bug`: what's broken. Log bugs there, not in the roadmap
+- GitHub issues labelled `bug`: what's broken. Log bugs there, not in the roadmap. Don't pick up one that's also labelled `not-ready`
 
 ## Development Approach
 
