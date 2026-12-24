@@ -10,6 +10,7 @@ A reviewer checked an OpenSpec change against the spec-guidelines skill and foun
 Read the change's `proposal.md`, `design.md` and spec files first, so you know what was meant. For a requirement the change modifies, read the current spec in `openspec/specs/` too.
 
 - **Blocking problems:** fix every one. The reviewer's suggested fix is only a suggestion. If you think the reviewer is wrong, leave that part alone and say why.
+- **A missing spec:** write it, from what `proposal.md`, `design.md` and the current code say the capability does, and list it in `proposal.md`. If another spec in the change already states one of its promises, move it rather than repeating it.
 - **Suggestions:** take the ones that make the spec clearly better, and leave the rest.
 
 **Keep the meaning.** The app should do exactly what it would have done before your fix. If a rule is missing, work out what it was meant to be from the scenarios and the other files. If they don't settle it, don't invent one: leave the problem, and say what's unclear.

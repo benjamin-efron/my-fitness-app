@@ -5,7 +5,7 @@ description: How the maps in design/ work, and how to fit a change into the app'
 
 # The maps
 
-The maps in `design/` show the app's screens, what each one is for, and how the user gets between them. They're how the user sees and approves the way the app is organized. Specs describe screens one at a time, so they don't show whether the screens make sense together, and the app became confusing as features each added their own screens and links without anyone seeing the whole.
+The maps in `design/` show the app's screens, what each one is for, and how the user gets between them. They're how the user sees and approves the way the app is organized. Specs describe one capability at a time, so they don't show whether the screens make sense together, and the app became confusing as features each added their own screens and links without anyone seeing the whole.
 
 **How they're organized.** `map.d2` is the whole app. A feature with more than one screen gets its own map, and is a single box on the app map: `program.d2` is inside Program, and `workout.d2` inside Workout. A feature with a single screen is just a box on the app map. Each screen is on one map only. The app map still has an arrow for every way into an area, saying where it lands if that isn't the area's first screen. The notes at the top of `map.d2` say how to read the boxes and arrows.
 
