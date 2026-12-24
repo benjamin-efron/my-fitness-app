@@ -57,9 +57,9 @@ export function WorkoutSetControls({
   // Text that isn't valid leaves the weight as it was, but − still takes the
   // tap even when it can't go lower, so it can say why.
   const canLower = typedInvalid || (weight !== null && weight > 0);
-  // Typed reps that aren't valid leave the set with none, but Complete still
-  // takes the tap, so it can say why.
-  const canComplete = reps !== null || (typing === 'reps' && text.trim() !== '');
+  // A set with no reps can't be completed, but Complete still takes the tap
+  // when what's typed isn't valid, so it can say why.
+  const canComplete = reps !== null || typedInvalid;
 
   // As in the weekly target form, returnKeyType gives each number pad its
   // own Done toolbar, which submits the field.

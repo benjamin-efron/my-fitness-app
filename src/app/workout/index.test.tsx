@@ -1316,6 +1316,46 @@ describe('WorkoutScreen (/workout)', () => {
       expect(await savedSets()).toEqual(toDo(4, null, null));
     });
 
+    it('Complete explains a typed weight that is not valid on a set with no reps picked', async () => {
+      await storeProgram(seededProgram());
+      await renderPicker();
+      await startDay(3);
+
+      await openWeight(1, 'Pull-Up');
+      await typeInto('Weight for Pull-Up set 1', '1.2.3');
+      // A double tap, then another tap once the guard's time has passed.
+      await fireEvent.press(screen.getByLabelText('Complete set 1 of Pull-Up'));
+      await complete(1, 'Pull-Up');
+      await complete(1, 'Pull-Up');
+
+      expect(screen.getByText('Type a weight of 0 or more, or leave it empty for no weight.')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Weight for Pull-Up set 1')).toHaveDisplayValue('1.2.3');
+      expect(await savedSets()).toEqual(toDo(4, null, null));
+    });
+
+    it.each([
+      ['50', '50', 50],
+      ['an emptied field', '', null],
+    ] as const)(
+      'Complete is disabled again once the typed weight is valid, on a set with no reps picked: %s',
+      async (_what, text, weight) => {
+        await storeProgram(seededProgram());
+        await renderPicker();
+        await startDay(3);
+
+        await openWeight(1, 'Pull-Up');
+        await typeInto('Weight for Pull-Up set 1', '1.2.3');
+        expect(screen.getByLabelText('Complete set 1 of Pull-Up')).toBeEnabled();
+        await typeInto('Weight for Pull-Up set 1', text);
+        expect(screen.getByLabelText('Complete set 1 of Pull-Up')).toBeDisabled();
+
+        await press(screen.getByLabelText('Set weight for Pull-Up set 1'));
+        expect(screen.queryByLabelText('Weight for Pull-Up set 1')).not.toBeOnTheScreen();
+        expect(screen.getByLabelText('Complete set 1 of Pull-Up')).toBeDisabled();
+        expect(await savedSets()).toEqual(toDo(4, null, weight));
+      }
+    );
+
     it.each([
       ['no weight', null],
       ['0 lbs', 0],
