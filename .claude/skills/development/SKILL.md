@@ -63,6 +63,15 @@ The `build` workflow takes a roadmap item, or anything else you ask for, to work
 4. If something isn't right, now or in a later review, run `build` again and say what's wrong, rather than fixing it yourself. If only the user can settle it, log the item as blocked.
 5. Do "Before merging" below, log any bugs it found, update the roadmap, archive the change, and merge.
 
+### Cleaning up the specs
+
+The `clean-specs` workflow brings `openspec/specs/` back in line with the `spec-guidelines` skill. It's about how the specs are written and organized, not whether they match the app. Run it when the user asks, usually because the guidelines changed or the specs drifted.
+
+1. Start a fresh branch. The agents edit the specs directly, without an OpenSpec change, because the app doesn't change. They leave their work uncommitted.
+2. For a large cleanup, run it with `{ planOnly: true }` first. Show the user the task list and its questions, change what they want changed, then run it again with `{ tasks }`. For a small one, run it with a request that names the specs.
+3. Read what it returns. `UNFINISHED` means `problems` lists what's left, including blocking problems it left alone on purpose. Log anything real in `appProblems` as a bug.
+4. Do "Before merging" below. In the PR, list which specs were added, split, merged or deleted, and every promise that was cut.
+
 ## Before merging
 
 1. Run `make check` yourself, then wait for GitHub's checks to pass. It installs the project's packages, which is always fine.
