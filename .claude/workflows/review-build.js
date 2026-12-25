@@ -1,0 +1,66 @@
+export const meta = {
+  name: 'review-build',
+  description: 'Have two fresh reviewers check a built change: one that it does what its spec says, one for bugs in real use. Changes nothing.',
+  whenToUse: 'After a change is built and make check passes, before writing more tests. Pass the name of an OpenSpec change, or { change, answers } to pass on how earlier reviews were answered.',
+}
+
+const PROBLEM = {
+  type: 'object',
+  properties: {
+    where: { type: 'string', description: 'The file and line, and the requirement if there is one' },
+    problem: { type: 'string', description: 'The steps or input that show it, what happens, and what should happen instead' },
+    fix: { type: 'string', description: 'The smallest change that would fix it' },
+  },
+  required: ['where', 'problem', 'fix'],
+}
+
+const REVIEW = {
+  type: 'object',
+  properties: {
+    filesReviewed: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Path of every file of the built change that you read. Empty if you could not find the change or what was built.',
+    },
+    blocking: { type: 'array', description: 'Medium-sized or larger problems. Empty if there are none.', items: PROBLEM },
+    suggestions: { type: 'array', description: 'Smaller problems the builder can ignore. Empty if there are none.', items: PROBLEM },
+    olderBugs: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Bugs you noticed that were there before this change. Say which you confirmed. Empty if none.',
+    },
+  },
+  required: ['filesReviewed', 'blocking', 'suggestions', 'olderBugs'],
+}
+
+const REVIEWERS = [
+  { agentType: 'build-spec-reviewer', label: 'follows the spec' },
+  { agentType: 'build-bug-reviewer', label: 'bugs in use' },
+]
+
+const change = typeof args === 'string' ? args : args?.change
+const answers = args?.answers ?? []
+if (!change) return { result: 'NOT REVIEWED', reason: 'Pass the name of an OpenSpec change.', blocking: [], suggestions: [], olderBugs: [] }
+
+let prompt = `Review what was built for the OpenSpec change ${change}.`
+if (answers.length) {
+  prompt += `
+
+It has been reviewed before. This is how the builder answered, and what it says it couldn't finish:
+${answers.map(answer => `- ${answer}`).join('\n')}
+
+Check that what it says it fixed is fixed, and that the fixes broke nothing. Don't repeat a suggestion it ignored or put on the roadmap, or anything it already reports as unfinished. If it disagreed with a blocking problem, look again, and block only if you're sure it's real.`
+}
+
+const reviews = await parallel(
+  REVIEWERS.map(({ agentType, label }) => () => agent(prompt, { agentType, label, schema: REVIEW }))
+)
+
+// A review that didn't happen must never look like one that passed.
+const missing = REVIEWERS.filter((_, i) => !reviews[i]?.filesReviewed.length).map(({ label }) => label)
+const all = key => reviews.flatMap(review => review?.[key] ?? [])
+const blocking = all('blocking')
+let result = blocking.length ? 'BLOCKED' : 'PASSED'
+if (missing.length) result = 'NOT REVIEWED'
+const reason = missing.length ? `These reviews failed or found nothing to read: ${missing.join(', ')}.` : ''
+return { result, reason, blocking, suggestions: all('suggestions'), olderBugs: all('olderBugs') }

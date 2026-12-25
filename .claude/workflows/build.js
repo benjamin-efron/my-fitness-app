@@ -1,17 +1,19 @@
 export const meta = {
   name: 'build',
-  description: 'Plan a change, or what to put right in one, review its spec until it passes, add the tests it missed, build it, write the tests the build missed, then run make check. Leaves the work uncommitted.',
+  description: 'Plan a change, or what to put right in one, review its spec until it passes, add the tests it missed, build it, review and correct what was built, write the tests the build missed, then run make check. Leaves the work uncommitted.',
   whenToUse: "To build something without the user, or to carry on with a change that isn't right or finished yet. Say what you want in your own words: a roadmap item, a bug, problems a review found, or the user's answer to a question. Start something new on a fresh branch.",
   phases: [
     { title: 'Plan', detail: 'One agent explores the app and writes an OpenSpec change, or updates one' },
-    { title: 'Review', detail: 'review-spec checks the spec and another agent fixes it, for up to three reviews' },
-    { title: 'Tests', detail: 'plan-tests adds the test cases the plan missed, if any' },
+    { title: 'Review-Plan', detail: 'review-spec checks the spec and another agent fixes it, for up to three reviews' },
+    { title: 'Plan-Tests', detail: 'plan-tests adds the test cases the plan missed, if any' },
     { title: 'Build', detail: 'One agent builds the change, updates the maps and runs make check' },
-    { title: 'Test', detail: 'write-tests adds the tests the build missed, and fixes the app once if they find bugs' },
+    { title: 'Review-Build', detail: 'review-build checks the code against the spec and looks for bugs, and sends what it finds back to Build, for up to three reviews' },
+    { title: 'Write-Tests', detail: 'write-tests adds the tests the build missed, and fixes the app once if they find bugs' },
     { title: 'Check', detail: 'One agent runs make check on the finished work, and reports what fails' },
   ],
 }
 
+// For the spec, and again for the code.
 const MAX_REVIEWS = 3
 
 const strings = description => ({ type: 'array', items: { type: 'string' }, description })
@@ -57,10 +59,11 @@ const BUILD = {
     unfinished: strings('Anything in the spec or tasks that is not done, and why. Empty if everything is done.'),
     maps: { type: 'string', description: 'What you changed in the maps, or that you compared them and they still match' },
     guesses: strings('Anything you had to guess because the plan did not say. Empty if none.'),
+    reviewAnswers: strings('For each problem a review found: what it was, whether you fixed it, ignored it, put it on the roadmap or disagree with it, and why. Empty if you were given none.'),
     bugs: BUGS,
     needsUser: NEEDS_USER,
   },
-  required: ['summary', 'checkPassed', 'unfinished', 'maps', 'guesses', 'bugs', 'needsUser'],
+  required: ['summary', 'checkPassed', 'unfinished', 'maps', 'guesses', 'reviewAnswers', 'bugs', 'needsUser'],
 }
 
 const CHECK = {
@@ -97,17 +100,17 @@ if (!plan) return { result: 'NOT PLANNED', reason: 'The planning agent failed or
 if (plan.needsUser) return { result: 'NEEDS USER', reason: plan.needsUser, plan }
 if (!plan.change) return { result: 'NOT PLANNED', reason: 'The planning agent did not name a change.', plan }
 
-// Review. Only a spec that passed, or a change that needs none, gets built.
+// Review-Plan. Only a spec that passed, or a change that needs none, gets built.
 
 const { change } = plan
 const notes = [...plan.notes]
 const reviews = []
 
 while (true) {
-  phase('Review')
+  phase('Review-Plan')
   const review = await workflow('review-spec', change)
   reviews.push(review)
-  log(`Review ${reviews.length} of ${MAX_REVIEWS}: ${review.result}, ${review.blocking.length} blocking`)
+  log(`Plan review ${reviews.length} of ${MAX_REVIEWS}: ${review.result}, ${review.blocking.length} blocking`)
 
   if (review.result === 'PASSED') break
   if (review.result === 'NO SPECS') {
@@ -132,50 +135,104 @@ ${list(review.suggestions)}
 
 Notes from the agents before you:
 ${list(notes)}`,
-    { agentType: 'spec-fixer', label: `fix ${reviews.length}`, phase: 'Review', schema: FIX }
+    { agentType: 'spec-fixer', label: `fix ${reviews.length}`, phase: 'Review-Plan', schema: FIX }
   )
   if (fix) notes.push(...fix.notes, ...fix.notFixed.map(problem => `Left as it was after review ${reviews.length}: ${problem}`))
 }
 
-// Tests
+// Plan-Tests
 
-phase('Tests')
+phase('Plan-Tests')
 const tests = await workflow('plan-tests', change)
-log(`Tests: ${tests.result}, ${tests.added.length} added`)
+log(`Plan-Tests: ${tests.result}, ${tests.added.length} added`)
 notes.push(...tests.notes)
 if (tests.result === 'NOT DONE') {
   problems.push(`Adding test cases to tasks.md did not finish: ${tests.reason}`)
   notes.push('Check that tasks.md is valid.')
 }
 
-// Build
+// Build, and Review-Build, which sends what it finds back to Build. From here on the spec is what
+// counts, not the request it came from, so nobody is given the request.
 
-phase('Build')
-const build = await agent(
-  `Build the OpenSpec change ${change}. Some of it may be built already.
+const builds = []
+const buildReviews = []
+const answers = []
 
-What was asked for, which the change now covers:
-${task}
+async function runBuild(review) {
+  phase('Build')
+  const found = review
+    ? `
+
+It was built, and then reviewed. Deal with what the review found, as "After a review" in your instructions says.
+
+Blocking problems:
+${list(review.blocking)}
+
+Suggestions:
+${list(review.suggestions)}`
+    : ''
+  const build = await agent(
+    `Build the OpenSpec change ${change}. Some of it may be built already.${found}
 
 Notes from the agents before you:
 ${list([...notes, ...problems])}`,
-  { agentType: 'builder', label: 'build', schema: BUILD }
-)
+    { agentType: 'builder', label: review ? `build after review ${buildReviews.length}` : 'build', phase: 'Build', schema: BUILD }
+  )
+  if (!build) return null
+  builds.push(build)
+  notes.push(...build.guesses.map(guess => `Guessed while building: ${guess}`))
+  answers.push(...build.reviewAnswers)
+  return build
+}
 
-if (build?.needsUser) return { result: 'NEEDS USER', reason: build.needsUser, problems, change, plan, notes, reviews, tests, build }
+let build = await runBuild()
+let blocked = false
+
+while (build && !build.needsUser) {
+  phase('Review-Build')
+  const review = await workflow('review-build', {
+    change,
+    answers: [...answers, ...build.unfinished.map(part => `Not finished: ${part}`)],
+  })
+  buildReviews.push(review)
+  log(`Build review ${buildReviews.length} of ${MAX_REVIEWS}: ${review.result}, ${review.blocking.length} blocking, ${review.suggestions.length} suggestions`)
+
+  if (buildReviews.length === MAX_REVIEWS && review.result !== 'PASSED') {
+    blocked = review.blocking.length > 0
+    problems.push(
+      ...review.blocking.map(problem => `Still wrong after ${MAX_REVIEWS} reviews: ${JSON.stringify(problem)}`),
+      ...(review.result === 'NOT REVIEWED' ? [`The last review of the code did not finish: ${review.reason}`] : [])
+    )
+    break
+  }
+  if (review.blocking.length || review.suggestions.length) build = await runBuild(review)
+  if (!build && review.blocking.length) {
+    blocked = true
+    problems.push(...review.blocking.map(problem => `Found in review, and maybe not fixed: ${JSON.stringify(problem)}`))
+  }
+  // Suggestions get one more build but no more reviews, or there would always be another nitpick.
+  if (review.result === 'PASSED') break
+}
+
+if (build?.needsUser) return { result: 'NEEDS USER', reason: build.needsUser, problems, change, plan, notes, reviews, tests, builds, buildReviews }
 if (!build) problems.push('The building agent failed or was stopped. Check what it left.')
 problems.push(...(build?.unfinished ?? []).map(part => `Not finished: ${part}`))
 
-// Test
+// Write-Tests. Code that still has to change isn't worth writing more tests for.
 
-phase('Test')
-notes.push(...problems, ...(build?.guesses ?? []).map(guess => `Guessed while building: ${guess}`))
-if (build && !build.checkPassed) notes.push('make check did not pass when the builder finished.')
-const testPass = await workflow('write-tests', { change, notes })
-log(`Test: ${testPass.result}, ${testPass.added?.length ?? 0} added`)
+let testPass = null
+if (blocked) {
+  problems.push('Skipped Write-Tests, because the code may still have blocking problems.')
+} else {
+  phase('Write-Tests')
+  notes.push(...problems)
+  if (build && !build.checkPassed) notes.push('make check did not pass when the builder finished.')
+  testPass = await workflow('write-tests', { change, notes })
+  log(`Write-Tests: ${testPass.result}, ${testPass.added?.length ?? 0} added`)
 
-if (!['ADDED', 'NOTHING TO ADD', 'FIXED'].includes(testPass.result)) {
-  problems.push(`Writing the missing tests did not finish cleanly: ${testPass.reason}`)
+  if (!['ADDED', 'NOTHING TO ADD', 'FIXED'].includes(testPass.result)) {
+    problems.push(`Writing the missing tests did not finish cleanly: ${testPass.reason}`)
+  }
 }
 
 // Check. The agents before this ran it on their own work, but this is the one that counts.
@@ -187,7 +244,7 @@ const check = await agent(
 )
 log(`make check: ${check?.passed ? 'passed' : 'did not pass'}`)
 
-const done = { problems, check, change, plan, notes, reviews, tests, build, testPass }
+const done = { problems, check, change, plan, notes, reviews, tests, builds, buildReviews, testPass }
 if (!check?.passed) {
   const why = check ? 'make check fails. Its output is in check.' : 'The agent running make check failed or was stopped, so nobody knows if it passes.'
   return { result: 'DO NOT MERGE', reason: `Do not merge this. ${why}`, ...done }

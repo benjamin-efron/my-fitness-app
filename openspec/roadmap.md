@@ -132,6 +132,10 @@ A map of how the app's code is organized, and custom lint rules that keep the co
 
 Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
 
+## To decide
+
+Smaller things a review of an agent's work suggested, where the agent wasn't sure they're worth doing. Don't build one until the user says yes. Each is one line, with the change it came from.
+
 ## Ready for review
 
 Built, and waiting for the user to go through it with an agent.
