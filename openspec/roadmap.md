@@ -112,10 +112,10 @@ Show the user when something has saved. Today it just saves and says nothing, wh
 
 ### Better CI pipeline
 
-Improve the checks GitHub runs, to include testing and such.
+Improve the checks GitHub runs on pull requests, so automated tests and checks are what stop a bad change from merging. Not urgent. The user hasn't looked closely at what runs today and isn't sure what else could be better, so look for that too.
 
 **Log:**
-- Suggested: GitHub already runs `make check` on every pull request, which includes the Jest tests. It doesn't take the app's screenshots or run the app on an iPhone, and nothing stops a pull request from merging when a check fails.
+- Suggested: GitHub already runs `make check` on every pull request, which includes the Jest tests. Three pieces are missing: taking the app's screenshots, running the app on an iPhone, and stopping a merge when a check fails.
 
 ## With the user
 
