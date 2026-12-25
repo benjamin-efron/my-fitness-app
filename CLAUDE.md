@@ -44,6 +44,7 @@ src/
 __mocks__/       # Stand-ins for packages Jest can't run, used by every test
 e2e/             # The screens to take pictures of, and sample data for them
 design/          # Maps of the app, in D2
+lint/            # Our own lint rules, which `make check` runs. `index.js` says how to add one
 prototypes/      # Throwaway HTML sketches of ideas, which Git ignores. See its CLAUDE.md
 scripts/         # Python scripts, run through the Makefile
 .archive/        # Old files kept for reference: ignore unless pointed there
