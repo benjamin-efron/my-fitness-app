@@ -153,6 +153,9 @@ A map of how the app's code is organized, and custom lint rules that keep the co
 
 Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
 
+**Log:**
+- Built: a place for our own lint rules in `lint/`, and the first three: only `src/data/` uses the database, colors come from the theme, and modules are used through their index (#98). There's no map yet, and no rule about layers.
+
 ### Specs for functionality, not screens
 
 Rework the specs around what the app does. For a while they were only written for screens, so some promises are repeated and need cleaning up.
