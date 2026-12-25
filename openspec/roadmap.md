@@ -100,6 +100,27 @@ Build out more comprehensive seed data.
 
 Support exercises that are held for time instead of counted in reps, such as planks, wall sits and dead hangs. They're already in the exercise list, but the app treats them like any other exercise, so it asks for reps.
 
+### iPhone simulator for agents
+
+Give the agents that build changes a real iPhone simulator to test in.
+
+**Log:**
+- Suggested: the simulator only runs on a Mac with Xcode, so agents in the cloud, which run on Linux, need another way to reach one.
+
+### Feedback when something saves
+
+Show the user when something has saved. Today it just saves and says nothing, which is unintuitive. This covers feedback across the app in general, including when saving fails.
+
+**Log:**
+- Suggested: start with a change to a workout or the program that fails to save. The screen still shows it as if it was saved.
+
+### Better CI pipeline
+
+Improve the checks GitHub runs on pull requests, so automated tests and checks are what stop a bad change from merging. Not urgent. The user hasn't looked closely at what runs today and isn't sure what else could be better, so look for that too.
+
+**Log:**
+- Suggested: GitHub already runs `make check` on every pull request, which includes the Jest tests. Three pieces are missing: taking the app's screenshots, running the app on an iPhone, and stopping a merge when a check fails.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
@@ -131,6 +152,13 @@ A map of how the app's code is organized, and custom lint rules that keep the co
 **Reasoning:** The maps in `design/` only show screens, so code with nothing on screen doesn't appear anywhere, and it's easy to miss that it needs a spec. The idea comes from OpenAI's article on harness engineering, where agents work from an architecture map and linters enforce its layers. This app is far smaller, so it can start small.
 
 Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
+
+### Specs for functionality, not screens
+
+Rework the specs around what the app does. For a while they were only written for screens, so some promises are repeated and need cleaning up.
+
+**Log:**
+- Suggested: start with saving. `exercise-calibration` and `my-gym` have nearly the same two requirements, about saving twice and about leaving during a save.
 
 ## To decide
 
