@@ -162,6 +162,7 @@ Rework the specs around what the app does. For a while they were only written fo
 
 **Log:**
 - Suggested: start with saving. `exercise-calibration` and `my-gym` have nearly the same two requirements, about saving twice and about leaving during a save.
+- Built: the `clean-specs` workflow, which plans and carries out a cleanup like this (#101). It hasn't been run on all the specs yet.
 
 ## To decide
 
