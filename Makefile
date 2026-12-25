@@ -1,4 +1,4 @@
-.PHONY: start test coverage copy check screenshots prototype check-map build-map render-map update
+.PHONY: start test lint coverage copy check screenshots prototype check-map build-map render-map update
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
@@ -6,6 +6,10 @@ start: node_modules/.package-lock.json
 
 test: node_modules/.package-lock.json
 	npx jest
+
+# Check the code against the lint rules, including our own in lint/.
+lint: node_modules/.package-lock.json
+	npm run lint
 
 # Show the lines changed since main that no test runs. It's information, not a check.
 # For other code, run scripts/coverage.py directly.
