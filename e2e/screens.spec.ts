@@ -57,8 +57,8 @@ const screens: Screen[] = [
     path: '/calibrate',
     data: coverageSampleData,
     steps: async (page) => {
-      await expect(page.getByText('Not covered yet (3)')).toBeVisible();
-      await expect(page.getByTestId('calibration-group-chest')).toContainText('1 direct · 1 indirect');
+      await expect(page.getByText('Not covered yet (2)')).toBeVisible();
+      await expect(page.getByTestId('calibration-group-hamstrings')).toContainText('1 direct · 1 indirect');
     },
   },
   {
@@ -86,7 +86,7 @@ const screens: Screen[] = [
     path: '/calibrate',
     data: coverageSampleData,
     steps: async (page) => {
-      await page.getByTestId('calibration-group-chest').click();
+      await page.getByTestId('calibration-group-shoulders').click();
       await page.getByRole('button', { name: 'Calibrated (2)' }).click();
       await expect(page.getByText('12 reps at 135 lbs 👍')).toBeVisible();
       await expect(page.getByText('8 reps 👍', { exact: true })).toBeVisible();
@@ -119,7 +119,7 @@ const screens: Screen[] = [
     data: sampleData,
     steps: async (page) => {
       await page.getByPlaceholder('Search all exercises').fill('Barbell Bench Press');
-      await page.getByTestId('exercise-card-barbell_bench_press').click();
+      await page.getByTestId('exercise-card-bench_press').click();
       await expect(page.getByLabel('Reps completed')).toHaveValue('12');
     },
   },
@@ -192,12 +192,12 @@ const screens: Screen[] = [
     path: '/program',
     data: sampleData,
     steps: async (page) => {
-      await page.getByRole('button', { name: /^Pull-Up/ }).click();
+      await page.getByRole('button', { name: /^Barbell Back Squat/ }).click();
       await page.getByRole('button', { name: 'One more set a week' }).click();
-      await expect(page.getByTestId('weekly-sets')).toHaveText('5');
-      // An eighth of the last step, all of it from Pull-Up.
-      await expect(page.getByTestId('effect-added-5-chest')).toBeVisible();
-      await expect(page.getByTestId('effect-solid-5-chest')).toHaveCount(0);
+      await expect(page.getByTestId('weekly-sets')).toHaveText('6');
+      // A quarter of the last step, all of it from Barbell Back Squat.
+      await expect(page.getByTestId('effect-added-5-glutes')).toBeVisible();
+      await expect(page.getByTestId('effect-solid-5-glutes')).toHaveCount(0);
     },
   },
   {

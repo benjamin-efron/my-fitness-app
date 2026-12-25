@@ -8,9 +8,9 @@ import type { SavedData } from '@/testing/savedData';
 
 const program: Program = {
   exercises: [
-    { exerciseId: 'barbell_bench_press', weeklySets: 6, reps: 9, weight: 135, restSeconds: 90 },
+    { exerciseId: 'bench_press', weeklySets: 6, reps: 9, weight: 135, restSeconds: 90 },
     { exerciseId: 'pull_up', weeklySets: 4, reps: 8, weight: null, restSeconds: 90 },
-    { exerciseId: 'barbell_back_squat', weeklySets: 5, reps: 10, weight: 185, restSeconds: 120 },
+    { exerciseId: 'squat', weeklySets: 5, reps: 10, weight: 185, restSeconds: 120 },
     { exerciseId: 'romanian_deadlift', weeklySets: 3, reps: null, weight: null, restSeconds: 90 },
   ],
   days: [],
@@ -24,8 +24,8 @@ const splitProgram: Program = {
   days: [
     {
       exercises: [
-        { exerciseId: 'barbell_bench_press', sets: 3 },
-        { exerciseId: 'barbell_back_squat', sets: 3 },
+        { exerciseId: 'bench_press', sets: 3 },
+        { exerciseId: 'squat', sets: 3 },
       ],
     },
     {
@@ -36,15 +36,15 @@ const splitProgram: Program = {
     },
     {
       exercises: [
-        { exerciseId: 'barbell_bench_press', sets: 3 },
-        { exerciseId: 'barbell_back_squat', sets: 2 },
+        { exerciseId: 'bench_press', sets: 3 },
+        { exerciseId: 'squat', sets: 2 },
       ],
     },
   ],
 };
 
 const calibration: CalibrationResult = {
-  exerciseId: 'barbell_bench_press',
+  exerciseId: 'bench_press',
   repsCompleted: 12,
   weightUsed: 135,
   time: { kind: 'precise', seconds: 40 },
@@ -68,16 +68,16 @@ function calibrated(exerciseId: string, repsCompleted: number, weightUsed: numbe
 }
 
 /**
- * Every program exercise calibrated, which covers 9 of the 12 muscle groups:
- * calves, core and forearms have nothing, and biceps and quads are only
- * worked indirectly.
+ * Every program exercise calibrated, which covers 10 of the 12 muscle groups:
+ * calves and forearms have nothing, and upper back, shoulders, biceps, triceps
+ * and core are only worked indirectly.
  */
 export const coverageSampleData: SavedData = {
   ...sampleData,
   calibrations: [
     calibration,
     calibrated('pull_up', 8, null),
-    calibrated('barbell_back_squat', 10, 185),
+    calibrated('squat', 10, 185),
     calibrated('romanian_deadlift', 10, 135),
   ],
 };
@@ -91,7 +91,7 @@ const workoutInProgress: Workout = {
   startedAt: '2026-01-05T17:30:00.000Z',
   exercises: [
     {
-      exerciseId: 'barbell_bench_press',
+      exerciseId: 'bench_press',
       name: 'Barbell Bench Press',
       plannedSets: 3,
       plannedReps: 9,
@@ -103,7 +103,7 @@ const workoutInProgress: Workout = {
       ],
     },
     {
-      exerciseId: 'barbell_back_squat',
+      exerciseId: 'squat',
       name: 'Barbell Back Squat',
       plannedSets: 3,
       plannedReps: 10,
@@ -146,8 +146,8 @@ function finishedOn(date: string, dayNumber: number, exercises: LoggedExercise[]
   return { dayNumber, startedAt: `${date}T18:00:00.000Z`, finishedAt: `${date}T19:00:00.000Z`, exercises };
 }
 
-const benchPress = (reps: number[]) => done('barbell_bench_press', 'Barbell Bench Press', 3, 135, reps);
-const backSquat = (reps: number[]) => done('barbell_back_squat', 'Barbell Back Squat', 3, 185, reps);
+const benchPress = (reps: number[]) => done('bench_press', 'Barbell Bench Press', 3, 135, reps);
+const backSquat = (reps: number[]) => done('squat', 'Barbell Back Squat', 3, 185, reps);
 const pullUp = (reps: number[]) => done('pull_up', 'Pull-Up', 4, null, reps);
 const romanianDeadlift = (reps: number[]) => done('romanian_deadlift', 'Romanian Deadlift', 2, 135, reps);
 
