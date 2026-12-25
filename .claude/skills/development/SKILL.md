@@ -24,7 +24,7 @@ Requirements are thin on purpose, because the user often learns what they want b
 - Don't build new features nobody asked for. Log the idea as suggested.
 - Once a complete rough version works, move the item to "Ready for review" and stop polishing.
 
-**Reviewing with the user.** Go through "Ready for review" one item at a time. Point out the decisions they'd most want to check, especially ones that don't show on screen. Put what they settle into the specs, add any new work to the roadmap, and delete the item.
+**Reviewing with the user.** Go through "Ready for review" one item at a time. Point out the decisions they'd most want to check, especially ones that don't show on screen. Put what they settle into the specs, add any new work to the roadmap, and delete the item. Then go through "To decide": move what they want to "To build", and delete the rest.
 
 ## Working side by side
 
@@ -42,7 +42,8 @@ Being asked to build something covers everything through merging, unless the use
 - Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Every capability in the app's code has a spec, including ones with nothing on screen, so adding or rewriting one needs a change even if every screen stays the same. Tidying code whose spec stays true doesn't, and neither does work on tooling. "What needs a spec" in the `spec-guidelines` skill has the details. Run it as `npx openspec`.
 - After writing or tidying a spec, run the `review-spec` workflow until it passes. Fix everything blocking, and use your judgment on its suggestions.
 - Once the spec passes, run the `plan-tests` workflow. A fresh agent adds the test cases the task list missed, if any.
-- Once the change is built and `make check` passes, run the `write-tests` workflow. A fresh agent writes the tests the build missed, if any, and another fixes the app once if they find bugs.
+- Once the change is built and `make check` passes, run the `review-build` workflow. Two fresh agents check the code, one against the spec and one for bugs. Fix everything blocking and run it again until it passes. Use your judgment on its suggestions, and add any you're unsure about to "To decide" in the roadmap.
+- Once the code passes, run the `write-tests` workflow. A fresh agent writes the tests the build missed, if any, and another fixes the app once if they find bugs.
 - Squash-merge into `main` yourself once the checks below are done. Unfinished features on `main` are fine for now.
 - Every change to the app starts from the maps in `design/`. Follow the `maps` skill.
 - If something needs the user's approval, as `CLAUDE.md` lists, open a draft PR that says in plain language what could go wrong, and wait.
@@ -54,7 +55,7 @@ An agent can pick up any open bug, unless it's also labelled `not-ready`. That's
 
 ### Building without the user
 
-The `build` workflow takes a roadmap item, or anything else you ask for, to working code. Separate agents plan it, fix its spec until `review-spec` passes, add the tests the plan missed, build it, write the tests the build missed, and run `make check` at the end. It's there so these checks always run, not to limit how you use it. Everything around that is yours:
+The `build` workflow takes a roadmap item, or anything else you ask for, to working code. Separate agents plan it, fix its spec until `review-spec` passes, add the tests the plan missed, build it, send it back to the builder until `review-build` passes, write the tests the build missed, and run `make check` at the end. It's there so these checks always run, not to limit how you use it. Everything around that is yours:
 
 1. Pick the item, and start a fresh branch. The agents leave their work uncommitted in your checkout.
 2. Run `build`, with the item's name.

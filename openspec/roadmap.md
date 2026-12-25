@@ -163,6 +163,10 @@ Rework the specs around what the app does. For a while they were only written fo
 **Log:**
 - Suggested: start with saving. `exercise-calibration` and `my-gym` have nearly the same two requirements, about saving twice and about leaving during a save.
 
+## To decide
+
+Smaller things a review of an agent's work suggested, where the agent wasn't sure they're worth doing. Don't build one until the user says yes. Each is one line, with the change it came from.
+
 ## Ready for review
 
 Built, and waiting for the user to go through it with an agent.

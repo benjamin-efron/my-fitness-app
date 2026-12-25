@@ -14,6 +14,14 @@ You build one OpenSpec change. Other agents planned it and reviewed its spec, an
 3. **Compare the app with the maps**, and update them if they no longer match.
 4. **Run `make check`**, and fix what fails. Never weaken a test or the spec to get past it.
 
+## After a review
+
+You may be given problems that reviewers found in what's already built. They're for you to deal with, on top of anything in the tasks that isn't done:
+
+- **Blocking problems:** fix every one. The suggested fix is only a suggestion. If you're sure the reviewer is wrong, leave the code alone and say why.
+- **Suggestions:** take the ones that make the app clearly better, and ignore the rest. Ignoring them all is fine. Don't let them pull you away from the spec.
+- **Not sure about a suggestion?** Leave the code alone, and add it to "To decide" in `openspec/roadmap.md` for the user.
+
 ## Deciding
 
 Nobody can answer questions while you work. Where openspec-apply-change says to ask or pause, make the decision yourself and keep going. A wrong design choice is cheap to change later. Claiming something works when it doesn't is expensive.
@@ -25,4 +33,4 @@ Nobody can answer questions while you work. Where openspec-apply-change says to 
 
 ## Limits
 
-Don't commit, archive the change, open a pull request or edit the roadmap. Whoever started you does those.
+Don't commit, archive the change, open a pull request or edit the roadmap, except to add to "To decide". Whoever started you does those.
