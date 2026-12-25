@@ -1,23 +1,43 @@
-// A whole string, so text that only mentions a color is fine.
-const COLOR = /^(#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$|(rgb|hsl|hwb)a?\()/i;
-const COLOR_NAME = /^[a-z]+$/i;
+// React Native's own list of color names, so a word like 'primary' isn't taken for one.
+const toColor = require('@react-native/normalize-colors');
 
-/** Whether `node` is the value of something like `color` or `backgroundColor`, even inside `a ? b : c`. */
-function isColorValue(node) {
-  let value = node;
-  while (['ConditionalExpression', 'LogicalExpression', 'TSAsExpression', 'JSXExpressionContainer'].includes(value.parent.type)) {
+const HEX = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
+// Anywhere in the string, for a shadow like '0 1px 2px rgba(0, 0, 0, 0.2)'.
+const FUNCTION = /\b(rgb|hsl|hwb)a?\(/i;
+const NAME = /^[a-z]+$/i;
+
+const TAKES_COLOR = /(color|^fill|^stroke)$/i;
+const PASSES_ON = ['ConditionalExpression', 'LogicalExpression', 'TSAsExpression', 'JSXExpressionContainer', 'ObjectExpression'];
+
+/** What `parent` calls the value it's given, such as `color` in `{ color: 'red' }`. */
+function nameIn(parent) {
+  switch (parent.type) {
+    case 'Property':
+      return parent.key.name ?? parent.key.value;
+    case 'JSXAttribute':
+      return parent.name.name;
+    case 'VariableDeclarator':
+      return parent.id.name;
+    case 'AssignmentPattern':
+      return parent.left.name;
+  }
+}
+
+/** Whether `node` is given to something named like a color, even inside `a ? b : c` or `trackColor={{ true: b }}`. */
+function isForColor(node) {
+  for (let value = node; ; value = value.parent) {
+    const { parent } = value;
     // In `kind === 'a' ? b : c`, only b and c can be the color.
-    if (value.parent.type === 'ConditionalExpression' && value.parent.test === value) {
+    if (parent.type === 'ConditionalExpression' && parent.test === value) {
       return false;
     }
-    value = value.parent;
+    if (TAKES_COLOR.test(String(nameIn(parent)))) {
+      return parent.key !== value;
+    }
+    if (parent.type !== 'Property' && !PASSES_ON.includes(parent.type)) {
+      return false;
+    }
   }
-  const { parent } = value;
-  if ((parent.type !== 'Property' && parent.type !== 'JSXAttribute') || parent.value !== value) {
-    return false;
-  }
-  const name = parent.type === 'Property' ? (parent.key.name ?? parent.key.value) : parent.name.name;
-  return /color$/i.test(String(name));
 }
 
 module.exports = {
@@ -36,8 +56,8 @@ module.exports = {
     create(context) {
       function check(node, text) {
         // 'transparent' is the lack of a color, so it doesn't belong in a theme.
-        const isName = COLOR_NAME.test(text) && text !== 'transparent' && isColorValue(node);
-        if (COLOR.test(text) || isName) {
+        const isName = NAME.test(text) && text !== 'transparent' && toColor(text) !== null;
+        if (HEX.test(text) || FUNCTION.test(text) || (isName && isForColor(node))) {
           context.report({ node, messageId: 'color', data: { color: text } });
         }
       }

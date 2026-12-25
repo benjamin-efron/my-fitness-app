@@ -10,6 +10,8 @@ test.each([
   "export * from 'expo-sqlite';",
   "const sqlite = require('expo-sqlite');",
   "const sqlite = import('expo-sqlite');",
+  "import sqlite = require('expo-sqlite');",
+  "type Database = import('expo-sqlite').SQLiteDatabase;",
 ])('a screen cannot use the database: %s', (code) => {
   expect(lint('src/app/program/index.tsx', code)).toEqual(REPORTED);
 });

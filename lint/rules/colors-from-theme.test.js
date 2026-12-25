@@ -14,6 +14,11 @@ test.each([
   "const icon = <Icon tintColor=\"white\" />;",
   "const icon = <Icon color={'white'} />;",
   "const highlight = '#FF9500';",
+  "const color = 'red';",
+  "function Badge({ color = 'red' }) {}",
+  "const style = { boxShadow: '0 1px 2px rgba(0, 0, 0, 0.2)' };",
+  "const toggle = <Switch trackColor={{ true: 'green' }} />;",
+  "const shape = <Path fill=\"red\" />;",
 ])('a color has to come from the theme: %s', (code) => {
   expect(lint(SCREEN, code)).toEqual(REPORTED);
 });
@@ -24,6 +29,8 @@ test.each([
   "const style = { color: kind === 'warning' ? colors.warning : colors.text };",
   "const text = 'Fixed in #123456, not a red flag';",
   "const equipment = { name: 'orange' };",
+  "const badge = <Badge color=\"primary\" />;",
+  "const colors = { red: 'done' };",
   "const moves = ['width', 'backgroundColor'];",
 ])('this is fine: %s', (code) => {
   expect(lint(SCREEN, code)).toEqual([]);
