@@ -7,7 +7,7 @@
  * - `files` and `ignores`: where it applies, as paths from the project's root
  * - `rule`: an ordinary ESLint rule. https://eslint.org/docs/latest/extend/custom-rules
  *
- * Run lint with `npm run lint`. `npx expo lint` remembers which files passed, and doesn't notice
+ * Run lint with `make lint`. `npx expo lint` remembers which files passed, and doesn't notice
  * when one of these rules changes.
  *
  * Write the message for whoever broke the rule, usually an agent: say what to do instead.

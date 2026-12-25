@@ -20,6 +20,7 @@ Use these rather than the tools behind them. They install packages first if need
 |---|---|---|
 | `make start` | Starts the app for Expo Go | To try the app on a phone |
 | `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
+| `make lint` | Checks the code against the lint rules, including our own in `lint/` | While working, or after adding a rule. `make check` runs it |
 | `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `scripts/coverage.py` explains its other modes |
 | `make copy` | Makes a throwaway copy of the project, including work not committed yet, and says how to run tests in it and delete it | To try a code change without touching the project |
 | `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
