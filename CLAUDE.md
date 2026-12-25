@@ -60,7 +60,7 @@ OpenSpec is one of this project's packages, not installed on the computer. Its s
 
 ## Data & Storage
 
-- **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data, so it isn't in the SQLite database.
+- **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data, so it isn't in the SQLite database. Don't edit it by hand: it's written by the newest `scripts/convert_repdb_*.py` in `../db_fetch_notebook/`, which also keeps the original download. That path is from the main checkout, not a worktree.
 - **Everything the app saves** (gym, calibrations, program, workouts) is in SQLite tables on the phone, defined in `src/data/schema.ts`.
 - **Everything goes through `src/data/database.ts`**, which keeps saves complete and in order. Read its comment before writing a query. SQL stays in `src/data/`, and has to work on Postgres too, since the data may move there later.
 - **There are no migrations.** Changing a table does nothing for a phone that already has it: what's saved in it stops being read, and nothing new of that kind can be saved. So a pull request that changes a table has to tell the user to use "Clear everything" in the debug tools.

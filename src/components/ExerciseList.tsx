@@ -16,7 +16,7 @@ type Props = {
   empty?: string;
   /**
    * FlatList virtualization override, left unset in production so
-   * FlatList's own tuning applies against the real ~856-entry
+   * FlatList's own tuning applies against the real ~540-entry
    * database. Exists as a seam for tests: RNTL's test renderer
    * doesn't simulate real scrolling/layout measurement, so a test
    * covering "every exercise reachable by scroll" against a list
@@ -30,7 +30,7 @@ type Props = {
 
 /**
  * The program's exercise picker's cards. `ExercisePicker` owns what to
- * show, and this takes the list it worked out and draws a card for each. Virtualized via `FlatList` — at the real ~856-entry
+ * show, and this takes the list it worked out and draws a card for each. Virtualized via `FlatList` — at the real ~540-entry
  * exercise database, an unvirtualized render is a genuine on-device
  * performance/memory concern.
  */
