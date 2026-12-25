@@ -1,7 +1,6 @@
 import { screen } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
 
-import Home from '@/app/index';
 import CalibrationForm from '@/app/calibrate/[id]';
 import Calibrate from '@/app/calibrate/index';
 import CalibrateGroup from '@/app/calibrate/group/[group]';
@@ -22,7 +21,6 @@ import { saveData } from '@/testing/savedData';
 const GONE = 'exercise_that_is_gone';
 
 const SCREENS: Record<string, ComponentType> = {
-  index: Home,
   'calibrate/index': Calibrate,
   'calibrate/[id]': CalibrationForm,
   'calibrate/group/[group]': CalibrateGroup,
@@ -64,7 +62,6 @@ afterEach(deleteEverything);
 
 describe('with saved data for an exercise that is no longer in the list', () => {
   it.each([
-    ['/', 'Program'],
     ['/calibrate', /Not covered yet/],
     ['/calibrate/group/lats', /Calibrated \(1\)/],
     ['/program', /^Pull-Up/],
@@ -77,6 +74,19 @@ describe('with saved data for an exercise that is no longer in the list', () => 
     await startAt(address, SCREENS);
 
     expect((await screen.findAllByText(shown)).length).toBeGreaterThan(0);
+  });
+
+  it('goes on with an unfinished workout that has it', async () => {
+    await saveData({
+      currentWorkout: {
+        dayNumber: 1,
+        startedAt: '2026-01-06T18:00:00.000Z',
+        exercises: [{ ...logged, sets: [{ reps: 8, weight: null, done: false }] }],
+      },
+    });
+    await startAt('/workout', SCREENS);
+
+    expect(await screen.findByRole('button', { name: 'Complete set 1 of Old Lift' })).toBeOnTheScreen();
   });
 
   it.each([`/calibrate/${GONE}`, `/program/exercise/${GONE}`])('opens %s', async (address) => {

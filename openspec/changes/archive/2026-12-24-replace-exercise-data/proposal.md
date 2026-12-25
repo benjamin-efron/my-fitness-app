@@ -6,7 +6,7 @@ The user is close to using the app for real, and the exercise data is poor. Barb
 
 ## What Changes
 
-- The 856 exercises are replaced by 540 from RepDB, in the same format.
+- The 856 exercises are replaced by 538 from RepDB, in the same format.
 - Lower back work counts as indirect core work, instead of direct upper back.
 - Exercise ids change, so calibrations and programs saved before no longer match. The user is fine with starting fresh.
 - The README credits RepDB, as its license requires.

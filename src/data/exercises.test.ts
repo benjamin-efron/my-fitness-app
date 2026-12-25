@@ -59,6 +59,23 @@ describe('the exercise list', () => {
     expect(named('Barbell Back Squat')).toEqual({ direct: ['glutes', 'quads'], indirect: ['core', 'hamstrings'] });
   });
 
+  it('only has nothing worked directly for back extensions, since the lower back has no group', () => {
+    const noneDirect = exercises.filter(({ primaryMuscles }) => primaryMuscles.length === 0).map(({ name }) => name);
+
+    expect(noneDirect.sort()).toEqual(['Back Extension', 'Machine Back Extension']);
+  });
+
+  it.each([
+    ['Pull-Up', 'bodyweight'],
+    ['Inverted Row', 'bodyweight'],
+    ['Landmine Press', 'landmine'],
+    ['Leg Press', 'machine'],
+    ['Ring Row', 'suspension'],
+    ['Barbell Bench Press', 'barbell'],
+  ])('has %s need %s', (name, equipment) => {
+    expect(exercises.find((exercise) => exercise.name === name)?.equipment).toEqual([equipment]);
+  });
+
   it('counts the lower back as indirect core work, not upper back', () => {
     expect(named('Barbell Deadlift')).toEqual({
       direct: ['glutes', 'hamstrings'],

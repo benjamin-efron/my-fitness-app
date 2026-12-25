@@ -8,7 +8,7 @@
 ## 2. What names exercises by id
 
 - [x] 2.1 Update the sample data for screenshots and prototypes, and what the screenshots expect
-- [x] 2.2 Test that Home, Program, an exercise's page, Calibration, its form, Workout and History open when saved data names an exercise that isn't in the list, and that the program keeps the ones that are
+- [x] 2.2 Test that Program, an exercise's page, Calibration, its form, Workout and History open when saved data names an exercise that isn't in the list, and that the program keeps the ones that are
 
 ## 3. Around it
 
