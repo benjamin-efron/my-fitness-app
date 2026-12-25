@@ -1,16 +1,16 @@
 {
   "program": {
     "exercises": [
-      { "exerciseId": "barbell_bench_press", "weeklySets": 6, "reps": 9, "weight": 135, "restSeconds": 90 },
+      { "exerciseId": "bench_press", "weeklySets": 6, "reps": 9, "weight": 135, "restSeconds": 90 },
       { "exerciseId": "pull_up", "weeklySets": 4, "reps": 8, "weight": null, "restSeconds": 90 },
-      { "exerciseId": "barbell_back_squat", "weeklySets": 5, "reps": 10, "weight": 185, "restSeconds": 120 },
+      { "exerciseId": "squat", "weeklySets": 5, "reps": 10, "weight": 185, "restSeconds": 120 },
       { "exerciseId": "romanian_deadlift", "weeklySets": 3, "reps": 10, "weight": 135, "restSeconds": 90 }
     ],
     "days": [
       {
         "exercises": [
-          { "exerciseId": "barbell_bench_press", "sets": 3 },
-          { "exerciseId": "barbell_back_squat", "sets": 3 }
+          { "exerciseId": "bench_press", "sets": 3 },
+          { "exerciseId": "squat", "sets": 3 }
         ]
       },
       {
@@ -21,8 +21,8 @@
       },
       {
         "exercises": [
-          { "exerciseId": "barbell_bench_press", "sets": 3 },
-          { "exerciseId": "barbell_back_squat", "sets": 2 }
+          { "exerciseId": "bench_press", "sets": 3 },
+          { "exerciseId": "squat", "sets": 2 }
         ]
       }
     ],
@@ -30,9 +30,9 @@
     "updatedAt": "2026-01-01T00:00:00.000Z"
   },
   "calibrations": [
-    {"exerciseId": "barbell_bench_press", "repsCompleted": 12, "weightUsed": 135, "time": {"kind": "precise", "seconds": 40}, "effort": 4, "notes": "Felt strong", "calibratedAt": "2026-01-01T00:00:00.000Z"},
+    {"exerciseId": "bench_press", "repsCompleted": 12, "weightUsed": 135, "time": {"kind": "precise", "seconds": 40}, "effort": 4, "notes": "Felt strong", "calibratedAt": "2026-01-01T00:00:00.000Z"},
     {"exerciseId": "pull_up", "repsCompleted": 8, "weightUsed": 0, "time": {"kind": "precise", "seconds": 30}, "effort": 5, "notes": "", "calibratedAt": "2026-01-01T00:00:00.000Z"},
-    {"exerciseId": "barbell_back_squat", "repsCompleted": 10, "weightUsed": 185, "time": {"kind": "precise", "seconds": 45}, "effort": 2, "notes": "", "calibratedAt": "2026-01-01T00:00:00.000Z"},
+    {"exerciseId": "squat", "repsCompleted": 10, "weightUsed": 185, "time": {"kind": "precise", "seconds": 45}, "effort": 2, "notes": "", "calibratedAt": "2026-01-01T00:00:00.000Z"},
     {"exerciseId": "romanian_deadlift", "repsCompleted": 10, "weightUsed": 135, "time": {"kind": "approximate", "bucket": "moderate"}, "effort": 4, "notes": "", "calibratedAt": "2026-01-01T00:00:00.000Z"}
   ],
   "gym": {"equipment": ["barbell", "dumbbell", "cable", "machine"], "updatedAt": "2026-01-01T00:00:00.000Z"}

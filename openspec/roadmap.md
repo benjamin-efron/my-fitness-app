@@ -96,6 +96,10 @@ Build out more comprehensive seed data.
 
 **Constraints:** Comes after "Saved data in SQLite", as its own change, not bundled with it.
 
+### Timed holds
+
+Support exercises that are held for time instead of counted in reps, such as planks, wall sits and dead hangs. They're already in the exercise list, but the app treats them like any other exercise, so it asks for reps.
+
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
@@ -115,6 +119,10 @@ A real theme, replacing the placeholder in `src/constants/theme.ts`.
 ### Safer storage
 
 Everything lives only on the phone, so deleting the app could erase it. Backup and export are one option.
+
+### Exercise data out of the public repo
+
+Take RepDB's data out of this public repo, and out of its Git history. Their license allows using it in an app, but not republishing it as a dataset, and a public copy is close to that. For now the README credits them.
 
 ### Code map and custom linters
 
