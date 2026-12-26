@@ -22,9 +22,9 @@ Requirements are thin on purpose, because the user often learns what they want b
 - Add a line to the item's log for each piece built. If you're stuck on something only the user can settle, log it as blocked and take the next item.
 - The intent, constraints and reasoning are the user's. Don't change them unless the user tells you something new.
 - Don't build new features nobody asked for. Log the idea as suggested.
-- Once a complete rough version works, move the item to "Ready for review" and stop polishing.
+- Once a complete rough version works, stop polishing. If the user can see the change by using the app, move the item to "Ready for review". If they can't, such as tooling, tests or how data is stored, check it yourself and delete the item.
 
-**Reviewing with the user.** Go through "Ready for review" one item at a time. Point out the decisions they'd most want to check, especially ones that don't show on screen. Put what they settle into the specs, add any new work to the roadmap, and delete the item. Then go through "To decide": move what they want to "To build", and delete the rest.
+**Reviewing with the user.** Go through "Ready for review" one item at a time. Say what to try in the app, and point out the decisions they'd most want to check. Put what they settle into the specs, add any new work to the roadmap, and delete the item. Then go through "To decide": move what they want to "To build", and delete the rest.
 
 ## Working side by side
 
