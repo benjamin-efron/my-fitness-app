@@ -100,13 +100,6 @@ Build out more comprehensive seed data.
 
 Support exercises that are held for time instead of counted in reps, such as planks, wall sits and dead hangs. They're already in the exercise list, but the app treats them like any other exercise, so it asks for reps.
 
-### iPhone simulator for agents
-
-Give the agents that build changes a real iPhone simulator to test in.
-
-**Log:**
-- Suggested: the simulator only runs on a Mac with Xcode, so agents in the cloud, which run on Linux, need another way to reach one.
-
 ### Feedback when something saves
 
 Show the user when something has saved. Today it just saves and says nothing, which is unintuitive. This covers feedback across the app in general, including when saving fails.
@@ -162,6 +155,14 @@ Rework the specs around what the app does. For a while they were only written fo
 
 **Log:**
 - Suggested: start with saving. `exercise-calibration` and `my-gym` have nearly the same two requirements, about saving twice and about leaving during a save.
+
+### iPhone simulator for agents
+
+Give the agents that build changes a real iPhone simulator to test in.
+
+**Log:**
+- Suggested: the simulator only runs on a Mac with Xcode, so agents in the cloud, which run on Linux, need another way to reach one.
+- Blocked: on hold until the user has a process for when agents should use it. They also want to check their GitHub usage first, and expect the wait for each run to be rough.
 
 ## To decide
 
