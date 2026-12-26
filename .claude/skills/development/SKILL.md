@@ -75,9 +75,9 @@ Two workflows bring `openspec/specs/` back in line with the `spec-guidelines` sk
 For a large cleanup, organize first, so nobody tidies text that's about to move. Then tidy the specs it changed, in a separate PR.
 
 1. Start a fresh branch. The agents edit the specs directly, without an OpenSpec change, because the app doesn't change. They leave their work uncommitted.
-2. `organize-specs` always stops at `NEEDS APPROVAL` first. Show the user the moves, what it left alone and its questions. Once they approve, run it again with `{ plan }`, including any changes they asked for.
+2. `organize-specs` always stops at `NEEDS APPROVAL` first. Show the user the moves, what it left alone, its questions, and anything in `problems`, which the plan forgot. Once they approve, run it again with `{ plan }`, including any changes they asked for.
 3. If it ends as `UNFINISHED`, fix what `problems` lists yourself before committing. Running it again wouldn't notice a promise that's already lost, because it compares with the last commit.
-4. If `tidy-specs` returns anything in `forOrganizing`, it involves more than one spec. Pass it to `organize-specs` as the request.
+4. If `tidy-specs` returns anything in `forOrganizing`, it involves more than one spec. Commit the tidying, then pass it to `organize-specs` as the request.
 5. Log anything real in `appProblems` as a bug, then do "Before merging" below. In the PR, list which specs were added, split, merged or deleted, and every promise that was cut.
 
 ## Before merging

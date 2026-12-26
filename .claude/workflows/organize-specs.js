@@ -33,10 +33,13 @@ const problemList = description => ({
 const ORGANIZATION = {
   type: 'object',
   properties: {
+    specs: strings('The name of every folder in openspec/specs/, found by searching before you read any'),
+    specsRead: strings('The names from specs whose spec.md you read in full'),
+    capabilities: strings('Each capability you found in the code, and the spec that holds its promises, or "none"'),
     problems: problemList('Medium or larger problems, as your instructions define them. Empty if there are none, which is a normal result.'),
     unrelated: problemList('Only when you are checking moves: medium or larger problems that have nothing to do with them. Empty otherwise.'),
   },
-  required: ['problems', 'unrelated'],
+  required: ['specs', 'specsRead', 'capabilities', 'problems', 'unrelated'],
 }
 
 const PLAN = {
@@ -109,10 +112,11 @@ const COMPARE = {
   type: 'object',
   properties: {
     compared: strings('The name of every spec that existed at the starting commit whose requirements and scenarios you each traced to where they are now'),
+    newPromisesChecked: strings('The name of every spec as it is now that is new or changed, and where you looked for promises the old specs did not have and found the code that keeps each one. Include specs where there were none.'),
     problems: problemList('Problems that must be fixed, as your instructions define them. Empty if there are none.'),
     appProblems: strings('Where the app does not do what a spec says, or has a bug. Say which you confirmed. Empty if none.'),
   },
-  required: ['compared', 'problems', 'appProblems'],
+  required: ['compared', 'newPromisesChecked', 'problems', 'appProblems'],
 }
 
 const text = item => (typeof item === 'string' ? item : JSON.stringify(item))
@@ -122,6 +126,16 @@ const numbered = items => items.map((item, i) => `${i + 1}. ${text(item)}`).join
 const options = typeof args === 'string' ? { request: args } : args ?? {}
 const approved = options.plan
 const request = approved?.request || options.request || 'Check all the specs.'
+
+// What a review of the organization didn't look at. Finding nothing only counts if it looked.
+function notLookedAt({ specs, specsRead, capabilities }) {
+  const unread = specs.filter(name => !specsRead.includes(name))
+  return [
+    ...(specs.length ? [] : ['It found no specs.']),
+    ...(unread.length ? [`It did not read ${unread.join(', ')}.`] : []),
+    ...(capabilities.length ? [] : ['It did not list what the app does.']),
+  ]
+}
 
 // Returns the moves with their problems written out, so the agents that make them, and a later
 // run that's given them, don't need the numbers.
@@ -140,12 +154,16 @@ ${numbered(problems)}`,
   const moves = plan.moves.map(({ fixes, ...move }) => ({ ...move, problems: fixes.map(number => problems[number - 1]).filter(Boolean) }))
   const fixed = new Set(plan.moves.flatMap(move => move.fixes))
   const reasons = new Map(plan.leftAlone.map(({ number, why }) => [number, why]))
-  const leftAlone = problems
-    .map((problem, i) => ({ ...problem, leftAloneBecause: reasons.get(i + 1) ?? 'The plan forgot it.' }))
-    .filter((_, i) => !fixed.has(i + 1))
-  log(`Plan: ${moves.length} moves, ${leftAlone.length} problems left alone`)
+  const leftAlone = []
+  const forgotten = []
+  problems.forEach((problem, i) => {
+    if (fixed.has(i + 1)) return
+    if (reasons.has(i + 1)) leftAlone.push({ ...problem, leftAloneBecause: reasons.get(i + 1) })
+    else forgotten.push(problem)
+  })
+  log(`Plan: ${moves.length} moves, ${leftAlone.length} problems left alone, ${forgotten.length} forgotten`)
   moves.forEach(move => log(`  ${move.id}: ${move.title}`))
-  return { summary: plan.summary, moves, leftAlone, questions: plan.questions }
+  return { summary: plan.summary, moves, leftAlone, forgotten, questions: plan.questions }
 }
 
 // Without a plan, find what's wrong, plan it, and stop. Where promises belong is the user's call.
@@ -159,15 +177,20 @@ The request: ${request}`,
     { agentType: 'spec-organization-reviewer', label: 'organization', schema: ORGANIZATION }
   )
   if (!review) return { result: 'NOT PLANNED', reason: 'The reviewing agent failed or was stopped.' }
-  log(`Find: ${review.problems.length} problems`)
+  const gaps = notLookedAt(review)
+  if (gaps.length) return { result: 'NOT PLANNED', reason: `The review was not complete. ${gaps.join(' ')}`, problems: review.problems }
+  log(`Find: ${review.capabilities.length} capabilities, ${review.problems.length} problems`)
   if (!review.problems.length) return { result: 'NOTHING TO CHANGE' }
 
   const plan = await makePlan(review.problems, 'Plan the moves that put the specs right.', 'plan')
   if (!plan) return { result: 'NOT PLANNED', reason: 'The planning agent failed or was stopped.', problems: review.problems }
-  const { summary, moves, leftAlone, questions } = plan
+  const { summary, moves, leftAlone, forgotten, questions } = plan
+  if (!moves.length && forgotten.length) return { result: 'NOT PLANNED', reason: 'The plan says nothing about some problems.', problems: forgotten }
   return {
     result: moves.length ? 'NEEDS APPROVAL' : 'NOTHING TO CHANGE',
     summary,
+    // Found, but the plan says nothing about them, so nobody has decided to leave them.
+    problems: forgotten,
     plan: { request, moves, leftAlone },
     questions,
   }
@@ -292,7 +315,11 @@ ${list(made.flatMap(move => move.cut))}`,
   const unchecked = []
   if (organization) {
     open.push(...organization.problems)
-    unrelated.splice(0, unrelated.length, ...organization.unrelated)
+    unrelated.push(...organization.unrelated)
+    const gaps = notLookedAt(organization)
+    const unread = [...changed].filter(name => !organization.specsRead.includes(name))
+    if (unread.length) gaps.push(`It did not read what the moves changed: ${unread.join(', ')}.`)
+    if (gaps.length) unchecked.push(`The check that the moves worked was not complete. ${gaps.join(' ')}`)
   } else {
     unchecked.push('Nobody confirmed that the moves fixed what they were for, because that agent failed or was stopped.')
   }
@@ -301,6 +328,8 @@ ${list(made.flatMap(move => move.cut))}`,
     appProblems.push(...comparison.appProblems)
     const missed = start.specs.filter(name => !comparison.compared.includes(name))
     if (missed.length) unchecked.push(`Nobody confirmed that these specs kept their promises: ${missed.join(', ')}`)
+    const untraced = [...changed].filter(name => !comparison.newPromisesChecked.includes(name))
+    if (untraced.length) unchecked.push(`Nobody confirmed that the app keeps any new promises in: ${untraced.join(', ')}`)
   } else {
     unchecked.push('Nobody confirmed that the specs kept their promises, because that agent failed or was stopped.')
   }
@@ -338,7 +367,7 @@ ${list(notes)}`,
   // Unlike what the approved plan left alone, the user hasn't seen these.
   leftAlone.push(...plan.leftAlone)
   problems.push(...plan.leftAlone.map(problem => `Left alone: ${JSON.stringify(problem)}`))
-  open = []
+  open = plan.forgotten
   moves = plan.moves
   if (!moves.length) break
 }

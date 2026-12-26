@@ -22,14 +22,27 @@ const START = {
   required: ['commit', 'uncommitted', 'specs'],
 }
 
+const answers = (description, field, about) => ({
+  type: 'array',
+  description,
+  items: {
+    type: 'object',
+    properties: {
+      number: { type: 'integer', description: 'The number of the problem' },
+      [field]: { type: 'string', description: about },
+    },
+    required: ['number', field],
+  },
+})
+
 const TIDY = {
   type: 'object',
   properties: {
     changed: { type: 'boolean', description: 'Whether you changed the spec' },
     summary: { type: 'string', description: 'What you changed, in a sentence or two. Empty if nothing.' },
     cut: strings('Each promise you removed, and the reason. Empty if none.'),
-    borders: strings('Each problem you left because it involves another spec: which specs, and what is wrong. Empty if none.'),
-    leftAlone: strings('Each other problem you did not fix, and why. Empty if none.'),
+    borders: answers('Each problem you left because it involves another spec. Empty if none.', 'what', 'Which specs, and what is wrong'),
+    leftAlone: answers('Each other problem you did not fix. Empty if none.', 'why', 'Why you left it'),
     appProblems: strings('Where the app does not do what the spec says, or has a bug. Say which you confirmed. Empty if none.'),
   },
   required: ['changed', 'summary', 'cut', 'borders', 'leftAlone', 'appProblems'],
@@ -57,6 +70,7 @@ const COMPARE = {
   required: ['compared', 'problems', 'appProblems'],
 }
 
+const numbered = items => items.map((item, i) => `${i + 1}. ${JSON.stringify(item)}`).join('\n')
 const list = items => items.map(item => `- ${typeof item === 'string' ? item : JSON.stringify(item)}`).join('\n') || '- None'
 
 phase('Review')
@@ -89,7 +103,7 @@ async function tidy(name) {
   let open = await review(name)
   if (!open) return { ...spec, problems: ['It was not reviewed.'] }
 
-  let answers = []
+  let left = []
   for (let round = 1; open.length; round++) {
     if (round > MAX_ROUNDS) {
       spec.problems.push(...open.map(problem => `Still wrong after ${MAX_ROUNDS} rounds: ${JSON.stringify(problem)}`))
@@ -99,10 +113,10 @@ async function tidy(name) {
       `Tidy the spec ${name}. You may change only openspec/specs/${name}/spec.md.
 
 The problems to fix:
-${list(open)}
+${numbered(open)}
 
 What earlier agents decided to leave, and why:
-${list(answers)}
+${list(left)}
 
 The spec as it was before is in Git, at ${start.commit}.`,
       { agentType: 'spec-cleanup-writer', label: `${name} ${round}`, phase: 'Tidy', schema: TIDY }
@@ -111,13 +125,20 @@ The spec as it was before is in Git, at ${start.commit}.`,
       spec.problems.push('The agent tidying it failed or was stopped, and may have left it half done.')
       break
     }
-    // Every round sees all that's still wrong, so its answers replace the last round's.
-    spec.borders = fix.borders
-    answers = [...fix.borders, ...fix.leftAlone]
+    // The next reviewer may not bring these up again, so they're kept from every round.
+    const borders = fix.borders.filter(({ number }) => open[number - 1])
+    spec.borders.push(...borders.map(({ what }) => what).filter(what => !spec.borders.includes(what)))
+    left = [...left, ...borders.map(({ what }) => what), ...fix.leftAlone.map(({ why }) => why)]
     spec.appProblems.push(...fix.appProblems)
     if (!fix.changed) {
-      spec.problems.push(...fix.leftAlone.map(problem => `Left alone: ${problem}`))
-      if (!answers.length) spec.problems.push(...open.map(problem => `Not fixed: ${JSON.stringify(problem)}`))
+      const reasons = new Map(fix.leftAlone.map(({ number, why }) => [number, why]))
+      const onBorder = new Set(borders.map(({ number }) => number))
+      open.forEach((problem, i) => {
+        // This cleanup caused what the comparison found, so it can't be left for another one.
+        if (onBorder.has(i + 1) && !problem.causedByTidying) return
+        const why = reasons.get(i + 1)
+        spec.problems.push(`${why ? `Left alone because ${why}` : 'Not fixed'}: ${JSON.stringify(problem)}`)
+      })
       break
     }
     spec.changed = true
@@ -137,7 +158,7 @@ ${list(spec.cut)}`,
     if (!blocking) spec.problems.push('It was not reviewed again after it changed.')
     if (!comparison?.compared.includes(name)) spec.problems.push('Nobody confirmed that it kept its promises.')
     spec.appProblems.push(...(comparison?.appProblems ?? []))
-    open = [...(comparison?.problems ?? []), ...(blocking ?? [])]
+    open = [...(comparison?.problems ?? []).map(problem => ({ causedByTidying: true, ...problem })), ...(blocking ?? [])]
     // With a check missing, another round could hide that. Whoever started this has to look.
     if (spec.problems.length) {
       spec.problems.push(...open.map(problem => `Not fixed: ${JSON.stringify(problem)}`))

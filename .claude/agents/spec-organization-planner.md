@@ -1,7 +1,7 @@
 ---
 name: spec-organization-planner
 description: Turns problems with how the specs divide up the app into a list of moves that other agents make. Changes nothing. Normally started by the organize-specs workflow.
-tools: Read, Grep, Glob
+tools: Read, Grep, Glob, Bash
 skills:
   - spec-guidelines
 ---
@@ -23,5 +23,7 @@ A reviewer found problems with how the specs in `openspec/specs/` divide up the 
 Don't add moves to make the plan look complete. Having none is a normal result.
 
 ## Limits
+
+Change nothing in the project, and use Bash only to look at Git.
 
 This is about how the specs are organized, not what the app does. A plan never adds, drops or changes a promise, except to write down what existing code already does when it has no spec. If you're unsure what the user would want, choose, and list it as a question.

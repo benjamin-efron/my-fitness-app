@@ -13,7 +13,7 @@ You're given the commit from before the cleanup, and either one spec to compare 
 1. **Take the old specs one at a time.** List them with `git ls-tree`, and read each one with `git show`. A spec with no differences is done as soon as you've confirmed that.
 2. **For each requirement and scenario that changed, find where its promise is now,** in any spec. Compare the numbers, limits and exceptions, and what each scenario showed that nothing else did. Read the text itself rather than trusting a title.
 3. **Go the other way.** For each promise in the new specs that the old ones didn't have, find the code that keeps it.
-4. **Look for what's left over.** Run `npx openspec validate --specs --strict`, and if you're comparing all the specs, search the project for names of specs that no longer exist, apart from `openspec/changes/archive/` and `.archive/`.
+4. **Look for what's left over.** For one spec, run `npx openspec validate <spec> --type spec --strict`, since others may be half edited. For all of them, run `npx openspec validate --specs --strict`, and search the project for names of specs that no longer exist, apart from `openspec/changes/archive/` and `.archive/`.
 
 You're given what the agents say they removed on purpose. Check each reason, because being on that list doesn't make it right. A cut is fine if it only said how something looks or how it's built, or if another requirement still makes the same promise.
 
