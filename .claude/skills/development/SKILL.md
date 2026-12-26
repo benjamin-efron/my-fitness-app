@@ -63,6 +63,23 @@ The `build` workflow takes a roadmap item, or anything else you ask for, to work
 4. If something isn't right, now or in a later review, run `build` again and say what's wrong, rather than fixing it yourself. If only the user can settle it, log the item as blocked.
 5. Do "Before merging" below, log any bugs it found, update the roadmap, archive the change, and merge.
 
+### Cleaning up the specs
+
+Two workflows bring `openspec/specs/` back in line with the `spec-guidelines` skill. Neither checks that the specs match the app. Run them when the user asks, usually because the guidelines changed or the specs drifted.
+
+- **`organize-specs`** looks at all the specs at once, for capabilities with no spec and promises in the wrong one.
+- **`tidy-specs`** looks at how each spec is written, one at a time. Pass it a spec's name, a list of names, or nothing for all of them.
+
+**Changing nothing is a normal result for both.** They only fix clear problems that are medium-sized or larger. Don't fix smaller ones by hand either, or each cleanup would undo bits of the last one.
+
+For a large cleanup, organize first, so nobody tidies text that's about to move. Then tidy the specs it changed, in a separate PR.
+
+1. Start a fresh branch. The agents edit the specs directly, without an OpenSpec change, because the app doesn't change. They leave their work uncommitted.
+2. `organize-specs` always stops at `NEEDS APPROVAL` first. Show the user the moves, what it left alone, its questions, and anything in `problems`, which the plan forgot. Once they approve, run it again with `{ plan }`, including any changes they asked for.
+3. If it ends as `UNFINISHED`, fix what `problems` lists yourself before committing. Running it again wouldn't notice a promise that's already lost, because it compares with the last commit.
+4. If `tidy-specs` returns anything in `forOrganizing`, it involves more than one spec. Commit the tidying, then pass it to `organize-specs` as the request.
+5. Log anything real in `appProblems` as a bug, then do "Before merging" below. In the PR, list which specs were added, split, merged or deleted, and every promise that was cut.
+
 ## Before merging
 
 1. Run `make check` yourself, then wait for GitHub's checks to pass. It installs the project's packages, which is always fine.
