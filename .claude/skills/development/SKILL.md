@@ -65,12 +65,20 @@ The `build` workflow takes a roadmap item, or anything else you ask for, to work
 
 ### Cleaning up the specs
 
-The `clean-specs` workflow brings `openspec/specs/` back in line with the `spec-guidelines` skill. It's about how the specs are written and organized, not whether they match the app. Run it when the user asks, usually because the guidelines changed or the specs drifted.
+Two workflows bring `openspec/specs/` back in line with the `spec-guidelines` skill. Neither checks that the specs match the app. Run them when the user asks, usually because the guidelines changed or the specs drifted.
+
+- **`organize-specs`** looks at all the specs at once, for capabilities with no spec and promises in the wrong one.
+- **`tidy-specs`** looks at how each spec is written, one at a time. Pass it a spec's name, a list of names, or nothing for all of them.
+
+**Changing nothing is a normal result for both.** They only fix clear problems that are medium-sized or larger. Don't fix smaller ones by hand either, or each cleanup would undo bits of the last one.
+
+For a large cleanup, organize first, so nobody tidies text that's about to move. Then tidy the specs it changed, in a separate PR.
 
 1. Start a fresh branch. The agents edit the specs directly, without an OpenSpec change, because the app doesn't change. They leave their work uncommitted.
-2. For a large cleanup, run it with `{ planOnly: true }` first. Show the user the task list and its questions, change what they want changed, then run it again with `{ tasks }`. For a small one, run it with a request that names the specs.
-3. Read what it returns. `UNFINISHED` means `problems` lists what's left, including blocking problems it left alone on purpose. Log anything real in `appProblems` as a bug.
-4. Do "Before merging" below. In the PR, list which specs were added, split, merged or deleted, and every promise that was cut.
+2. `organize-specs` always stops at `NEEDS APPROVAL` first. Show the user the moves, what it left alone and its questions. Once they approve, run it again with `{ plan }`, including any changes they asked for.
+3. If it ends as `UNFINISHED`, fix what `problems` lists yourself before committing. Running it again wouldn't notice a promise that's already lost, because it compares with the last commit.
+4. If `tidy-specs` returns anything in `forOrganizing`, it involves more than one spec. Pass it to `organize-specs` as the request.
+5. Log anything real in `appProblems` as a bug, then do "Before merging" below. In the PR, list which specs were added, split, merged or deleted, and every promise that was cut.
 
 ## Before merging
 
