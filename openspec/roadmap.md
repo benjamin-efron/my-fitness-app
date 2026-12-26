@@ -78,6 +78,9 @@ On My Gym, a picture of each piece of equipment beside its description.
 
 Clean up how the app saves its data, and make it more reusable.
 
+**Log:**
+- Suggested: check what's left of this first, since moving saved data to SQLite (#65) covers much of it.
+
 ### Muscle groups in the same order every time
 
 List muscle groups in a consistent order, so progress by muscle group can be seen at a glance. Sorted by progress, the names have to be read first. Comes after the five-step tier bars.
@@ -168,61 +171,8 @@ Give the agents that build changes a real iPhone simulator to test in.
 
 Smaller things a review of an agent's work suggested, where the agent wasn't sure they're worth doing. Don't build one until the user says yes. Each is one line, with the change it came from.
 
+- Remove `react-native-svg`, which nothing uses since the tier bars changed (#95).
+
 ## Ready for review
 
-Built, and waiting for the user to go through it with an agent.
-
-### Saved data in SQLite
-
-Move everything the app saves out of AsyncStorage's JSON blobs and into tables in an on-device SQLite database, using `expo-sqlite` (already installed). It's a start on a real data model, and a step toward a real backend on Postgres later.
-
-**Constraints:**
-- `expo-sqlite` with plain SQL, no ORM.
-- Write SQL that Postgres would also accept, so the tables can move to a server later: times as ISO 8601 text, whole numbers as integers, and nothing only SQLite has.
-- The tables follow today's saved data closely, without reorganizing it:
-  - `gym`, one row with its update time, so "no gym saved yet" stays different from "a gym with no equipment". Its equipment goes in `gym_equipment`.
-  - `calibration`, one row per exercise. Time taken is stored as its kind plus either seconds or a bucket, never both.
-  - `program`, one row, with `program_exercise`, `program_day`, `program_day_exercise` and `program_warmup`.
-  - `workout`, `workout_exercise` and `workout_set`. Unfinished and finished workouts share one `workout` table, and the finish time is empty until the workout is finished.
-- No migrations. If the tables change, the user wipes the database from the debug tools. Old data still must not crash the app.
-- Nothing saved in AsyncStorage today is carried over, and the app stops using AsyncStorage.
-- Each screen works as it does today.
-- The debug tools work on the tables, and clearing everything empties the database.
-- Update CLAUDE.md's Tech Stack and Data & Storage sections, which say everything is saved in AsyncStorage.
-
-**Reasoning:** The user wants to start logging real workouts, and an RDBMS felt like a safe place to start. They asked for Postgres, but it can't run on the phone (PGlite still didn't work in React Native as of December 2026), so this uses SQLite, written so it can move to Postgres. A backend and security were considered and left out for now: a simple setup would take a lot of time for little gain, and the user would rather build a sturdier one later, with its infrastructure in their `personal-infra` repo. Until then, losing saved data is acceptable. Backups and migrations come with the backend.
-
-**Log:**
-- Built: everything the app saves is in SQLite tables, and AsyncStorage is gone (#65). Not tried on an iPhone yet.
-- Suggested: check what's left of "Cleaner saved data", since this covers much of it.
-
-### Let the planner try things in a throwaway copy
-
-Let the agent that plans a change (`.claude/agents/spec-writer.md`) change code to confirm a bug or try an approach. It does that in a temporary copy of the project, so nobody has to remember to clean up the real one. Add a make command that makes the copy, instead of explaining in the agent's instructions how to do it.
-
-**Reasoning:** Most planners already copy the project by hand, though their instructions don't say they can. Agents misbehaving isn't the worry, such as building the feature while planning. Leftovers are: a builder that starts from a half-made fix can't see its new test fail first. A planner's code might also guide the builder too much, but that isn't something to worry about now.
-
-**Log:**
-- Built: `make copy` makes the copy, and says how to run tests in it and delete it. The planner may change code there, and only there (#89). Not tried on a Mac yet.
-
-### Shared test helpers
-
-Refactor the tests to use shared helpers.
-
-**Log:**
-- Built: helpers that several test files repeated are now in `src/testing/` (#91). The Workout tests are still one long file.
-
-### Search in a muscle group's exercises
-
-A search bar on Calibration's muscle group page. Calibration's first screen can search every exercise, but a muscle group's page can't.
-
-**Log:**
-- Built: each muscle group's page in Calibration has a search field, which covers both tabs and works with the filters (#93). Not tried on an iPhone yet.
-
-### Tier change animation
-
-Animate a bar moving up a tier, since the jump is abrupt.
-
-**Log:**
-- Built: on the Weekly target screen, bars move to their new place as the sets change, and what an exercise adds is a hollow outline instead of stripes that barely showed on an iPhone (#95). Not tried on an iPhone yet.
-- Suggested: remove `react-native-svg`, which nothing uses now.
+Built, and waiting for the user to try. Only changes they can see by using the app go here.
