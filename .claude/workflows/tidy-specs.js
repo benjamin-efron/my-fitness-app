@@ -12,12 +12,15 @@ const MAX_ROUNDS = 3
 
 const strings = description => ({ type: 'array', items: { type: 'string' }, description })
 
+// Only bare names, because they're compared with each other below.
+const specNames = description => ({ type: 'array', items: { type: 'string', pattern: '^[a-z0-9-]+$' }, description })
+
 const START = {
   type: 'object',
   properties: {
     commit: { type: 'string', description: 'What git rev-parse HEAD prints' },
     uncommitted: strings('Each file under openspec/specs/ that git status --porcelain lists. Empty if there are none.'),
-    specs: strings('The name of every folder in openspec/specs/'),
+    specs: specNames('The name of every folder in openspec/specs/'),
   },
   required: ['commit', 'uncommitted', 'specs'],
 }
@@ -51,7 +54,7 @@ const TIDY = {
 const COMPARE = {
   type: 'object',
   properties: {
-    compared: strings('The name of every spec whose requirements and scenarios you each traced to where they are now'),
+    compared: specNames('The name of every spec whose requirements and scenarios you each traced to where they are now'),
     problems: {
       type: 'array',
       description: 'Problems that must be fixed, as your instructions define them. Empty if there are none.',

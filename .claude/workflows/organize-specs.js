@@ -16,6 +16,9 @@ const MAX_ROUNDS = 3
 
 const strings = description => ({ type: 'array', items: { type: 'string' }, description })
 
+// Only bare names, because they're compared with each other below.
+const specNames = description => ({ type: 'array', items: { type: 'string', pattern: '^[a-z0-9-]+$' }, description })
+
 const problemList = description => ({
   type: 'array',
   description,
@@ -33,8 +36,8 @@ const problemList = description => ({
 const ORGANIZATION = {
   type: 'object',
   properties: {
-    specs: strings('The name of every folder in openspec/specs/, found by searching before you read any'),
-    specsRead: strings('The names from specs whose spec.md you read in full'),
+    specs: specNames('The name of every folder in openspec/specs/, found by searching before you read any'),
+    specsRead: specNames('The names from specs whose spec.md you read in full'),
     capabilities: strings('Each capability you found in the code, and the spec that holds its promises, or "none"'),
     problems: problemList('Medium or larger problems, as your instructions define them. Empty if there are none, which is a normal result.'),
     unrelated: problemList('Only when you are checking moves: medium or larger problems that have nothing to do with them. Empty otherwise.'),
@@ -89,7 +92,7 @@ const START = {
   properties: {
     commit: { type: 'string', description: 'What git rev-parse HEAD prints' },
     uncommitted: strings('Each file under openspec/specs/ that git status --porcelain lists. Empty if there are none.'),
-    specs: strings('The name of every folder in openspec/specs/'),
+    specs: specNames('The name of every folder in openspec/specs/'),
   },
   required: ['commit', 'uncommitted', 'specs'],
 }
@@ -98,8 +101,8 @@ const MOVE = {
   type: 'object',
   properties: {
     summary: { type: 'string', description: 'What you changed, in a sentence or two' },
-    changed: strings('The name of each spec you created or changed that still exists'),
-    removed: strings('The name of each spec you deleted. Empty if none.'),
+    changed: specNames('The name of each spec you created or changed that still exists'),
+    removed: specNames('The name of each spec you deleted. Empty if none.'),
     cut: strings('Each promise you removed rather than moved, and the reason. Empty if none.'),
     notDone: strings('Each part of the move you did not finish, and why. Empty if it is all done.'),
     appProblems: strings('Where the app does not do what a spec says, or has a bug. Say which you confirmed. Empty if none.'),
@@ -111,12 +114,23 @@ const MOVE = {
 const COMPARE = {
   type: 'object',
   properties: {
-    compared: strings('The name of every spec that existed at the starting commit whose requirements and scenarios you each traced to where they are now'),
-    newPromisesChecked: strings('The name of every spec as it is now that is new or changed, and where you looked for promises the old specs did not have and found the code that keeps each one. Include specs where there were none.'),
+    compared: specNames('The name of every spec that existed at the starting commit whose requirements and scenarios you each traced to where they are now'),
+    newPromises: {
+      type: 'array',
+      description: 'One for every spec that is new or changed, as it is now, even if it has no promises the old specs did not have.',
+      items: {
+        type: 'object',
+        properties: {
+          spec: { type: 'string', pattern: '^[a-z0-9-]+$', description: 'Only the name of the spec' },
+          keptBy: { type: 'string', description: 'Each promise the old specs did not have, and the code that keeps it. "None" if there are no new promises.' },
+        },
+        required: ['spec', 'keptBy'],
+      },
+    },
     problems: problemList('Problems that must be fixed, as your instructions define them. Empty if there are none.'),
     appProblems: strings('Where the app does not do what a spec says, or has a bug. Say which you confirmed. Empty if none.'),
   },
-  required: ['compared', 'newPromisesChecked', 'problems', 'appProblems'],
+  required: ['compared', 'newPromises', 'problems', 'appProblems'],
 }
 
 const text = item => (typeof item === 'string' ? item : JSON.stringify(item))
@@ -328,7 +342,7 @@ ${list(made.flatMap(move => move.cut))}`,
     appProblems.push(...comparison.appProblems)
     const missed = start.specs.filter(name => !comparison.compared.includes(name))
     if (missed.length) unchecked.push(`Nobody confirmed that these specs kept their promises: ${missed.join(', ')}`)
-    const untraced = [...changed].filter(name => !comparison.newPromisesChecked.includes(name))
+    const untraced = [...changed].filter(name => !comparison.newPromises.some(({ spec }) => spec === name))
     if (untraced.length) unchecked.push(`Nobody confirmed that the app keeps any new promises in: ${untraced.join(', ')}`)
   } else {
     unchecked.push('Nobody confirmed that the specs kept their promises, because that agent failed or was stopped.')
