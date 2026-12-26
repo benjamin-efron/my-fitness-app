@@ -14,7 +14,7 @@ A reviewer found problems with how the specs in `openspec/specs/` divide up the 
 
 ## Moves
 
-- **A move is about promises, not specs.** "Put the promises about saving in `saved-data`" is one move, with every spec involved in its files. Splitting it up could lose a promise between two agents. Two moves can share a spec, and then they run one after the other.
+- **A move is about promises, not specs.** "Put every promise about saving in one spec" is one move, with every spec involved in its files. Splitting it up could lose a promise between two agents. Two moves can share a spec, and then they run one after the other.
 - **One agent has to be able to do it well in one go.** That's usually two or three specs. Writing one missing spec is also a move.
 - **List every file it touches.** Agents may only change the files in their move, so a file missing from the list means work that can't be done. When a spec is renamed or deleted, include the files that mention it. Search the whole project for its name, apart from `openspec/changes/archive/` and `.archive/`.
 - **Say what has to be true at the end,** and where each promise that moves ends up. Don't write the new text, and don't ask for wording to be improved along the way.

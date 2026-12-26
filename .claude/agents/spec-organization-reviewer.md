@@ -14,7 +14,7 @@ You're given a request. If it's about particular specs or part of the app, repor
 2. **Read every spec** in `openspec/specs/`, even for a narrow request, since a promise may already be somewhere else.
 3. **Compare the two.** For each capability, find the spec that holds its promises. For each requirement, ask whose promise it is: the capability its spec is about, or one that several others rely on?
 
-Specs were once written one per screen, so look for rules that a screen's spec states but that other code relies on too. Don't aim for one spec per file or folder. Splitting a spec that reads well as one job makes the set harder to follow, not easier.
+A rule often gets written into the spec of whatever needed it first, so look for ones that other code relies on too. Don't aim for one spec per file or folder. Splitting a spec that reads well as one job makes the set harder to follow, not easier.
 
 ## What to report
 
