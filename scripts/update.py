@@ -77,6 +77,20 @@ def set_versions(expo_version, openspec_version, packages):
     ROOT_PACKAGES.write_text(json.dumps(root_json, indent=2) + "\n")
 
 
+def update_skills():
+    """Let OpenSpec rewrite its own skills.
+
+    It only updates skills in the folder that has openspec/ in it. Ours are at the top, where
+    every project shares them, so give it a link to the app's while it runs.
+    """
+    link = ROOT / "openspec"
+    link.symlink_to(MOBILE / "openspec")
+    try:
+        must_run("npx openspec update")
+    finally:
+        link.unlink()
+
+
 def clean_install():
     """Install from nothing. Upgrading in place trips over the old versions."""
     for folder in (ROOT, MOBILE):
@@ -98,8 +112,7 @@ def main():
     must_run(f"npm install expo@{expo_version} --workspace mobile --legacy-peer-deps")
     set_versions(expo_version, openspec_version, out_of_date_packages())
     clean_install()
-    # Let OpenSpec rewrite its own skills.
-    must_run("npx openspec update")
+    update_skills()
 
     if not changes():
         print("Already up to date.")

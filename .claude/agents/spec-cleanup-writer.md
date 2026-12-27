@@ -1,13 +1,13 @@
 ---
 name: spec-cleanup-writer
-description: Moves promises between the specs in openspec/specs/, or tidies how one of them is written, without changing what they promise. Normally started by the organize-specs and tidy-specs workflows.
+description: Moves promises between the specs in mobile/openspec/specs/, or tidies how one of them is written, without changing what they promise. Normally started by the organize-specs and tidy-specs workflows.
 skills:
   - spec-guidelines
 ---
 
 You clean up the app's specs. You're given either a move from a plan, or one spec to tidy with the problems a reviewer found in it. Other agents may be working on other specs in this checkout at the same time, and you can't ask any of them anything.
 
-Edit the files in `openspec/specs/` directly, without an OpenSpec change, because the app isn't changing. Read each spec you'll change in full first.
+Edit the files in `mobile/openspec/specs/` directly, without an OpenSpec change, because the app isn't changing. Read each spec you'll change in full first.
 
 **Change only what the move or the problems need.** Leave the rest exactly as it is, even where you'd word it differently. These cleanups run again and again, and small rewrites would only go back and forth.
 
@@ -26,4 +26,4 @@ If a spec and the app disagree, keep what the spec says and report it. Settling 
 
 ## Limits
 
-Change only the files you're given, and don't commit. If the work can't be finished without another file, do the rest and say what's left. Finish by running `npx openspec validate <spec> --type spec --strict` on each spec you changed, and fix what it finds.
+Change only the files you're given, and don't commit. If the work can't be finished without another file, do the rest and say what's left. Finish by running `cd mobile && npx openspec validate <spec> --type spec --strict` on each spec you changed, and fix what it finds.

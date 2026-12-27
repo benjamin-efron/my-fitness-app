@@ -32,7 +32,7 @@ const BUGS = strings('Bugs you noticed in the app that are not part of this chan
 const PLAN = {
   type: 'object',
   properties: {
-    change: { type: 'string', description: 'The name of the OpenSpec change you wrote or updated, which is its folder in openspec/changes/. Empty if there is none.' },
+    change: { type: 'string', description: 'The name of the OpenSpec change you wrote or updated, which is its folder in mobile/openspec/changes/. Empty if there is none.' },
     summary: { type: 'string', description: 'What will be different for the user, in a sentence or two' },
     leftOut: strings('Parts of the request this change does not cover, and why. Empty if it covers everything.'),
     notes: NOTES,
@@ -92,8 +92,8 @@ const plan = await agent(
 
 ${task}
 
-- If it names a roadmap item, the item in openspec/roadmap.md is the full request.
-- If it's about a change that's already in openspec/changes/, update that one instead of starting another. Look at what's been built, including uncommitted work, and add a task for each thing left to do. Leave the rest of the plan alone if it's still right.`,
+- If it names a roadmap item, the item in mobile/openspec/roadmap.md is the full request.
+- If it's about a change that's already in mobile/openspec/changes/, update that one instead of starting another. Look at what's been built, including uncommitted work, and add a task for each thing left to do. Leave the rest of the plan alone if it's still right.`,
   { agentType: 'spec-writer', label: 'plan', schema: PLAN }
 )
 if (!plan) return { result: 'NOT PLANNED', reason: 'The planning agent failed or was stopped.' }

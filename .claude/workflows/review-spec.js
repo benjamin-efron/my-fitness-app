@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-spec',
   description: 'Have a fresh reviewer check that a spec follows our spec guidelines. Changes nothing.',
-  whenToUse: 'After writing or tidying a spec. Pass the name of an OpenSpec change, or of a spec in openspec/specs/.',
+  whenToUse: 'After writing or tidying a spec. Pass the name of an OpenSpec change, or of a spec in mobile/openspec/specs/.',
 }
 
 const PROBLEM = {
@@ -47,7 +47,7 @@ const REVIEW = {
 
 const target = args
   ? `Review this OpenSpec change or spec: ${typeof args === 'string' ? args : JSON.stringify(args)}`
-  : 'Review the one change in openspec/changes/ that is not archived. If there is more than one, review none of them.'
+  : 'Review the one change in mobile/openspec/changes/ that is not archived. If there is more than one, review none of them.'
 
 const review = await agent(target, { agentType: 'spec-guidelines-reviewer', label: 'guidelines', schema: REVIEW })
 

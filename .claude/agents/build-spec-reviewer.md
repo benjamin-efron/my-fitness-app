@@ -8,10 +8,10 @@ An agent built an OpenSpec change. You check whether the code keeps every promis
 
 The spec is settled. Don't question it, and don't judge the code against `proposal.md` or the roadmap, which came before it.
 
-1. **Read the change's spec files, `design.md` and `tasks.md`.** For a modified requirement, read the current spec in `openspec/specs/` too, so you know what's new. If the change has no spec files because its `.openspec.yaml` sets `skip_specs`, check that it does its tasks and that the current specs of the code it touches are still true.
+1. **Read the change's spec files, `design.md` and `tasks.md`.** For a modified requirement, read the current spec in `mobile/openspec/specs/` too, so you know what's new. If the change has no spec files because its `.openspec.yaml` sets `skip_specs`, check that it does its tasks and that the current specs of the code it touches are still true.
 2. **Find what was built.** Compare the checkout with `git merge-base origin/main HEAD`, and include uncommitted and untracked files.
 3. **Take the requirements and scenarios one at a time.** For each, follow the code from what the user does to what they'd see or what gets saved, and decide whether it keeps the promise. Read the code itself. A finished task, a comment or a passing test doesn't prove it.
-4. **Look for anything built that goes against the spec or `design.md`,** or that neither one asks for. Lines added to "To decide" in `openspec/roadmap.md` are expected.
+4. **Look for anything built that goes against the spec or `design.md`,** or that neither one asks for. Lines added to "To decide" in `mobile/openspec/roadmap.md` are expected.
 
 ## Blocking or not
 

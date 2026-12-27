@@ -20,7 +20,7 @@ CHECKS = {
     "Types": (MOBILE, "npx tsc --noEmit"),
     "Lint": (MOBILE, "npm run lint"),
     "Tests": (MOBILE, "npm test -- --silent"),
-    "Specs": (ROOT, "npx openspec validate --all --strict"),
+    "Specs": (MOBILE, "npx openspec validate --all --strict"),
     "Maps": (ROOT, "make check-map"),
     "iOS build": (MOBILE, "npx expo export --platform ios --output-dir dist"),
 }

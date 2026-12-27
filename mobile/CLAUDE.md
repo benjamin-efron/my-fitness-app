@@ -14,7 +14,7 @@ Run these in `mobile/`. The ones for the whole repo, such as `make copy`, are in
 | `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `../scripts/coverage.py` explains its other modes |
 | `make screenshots` | Saves a picture of each screen to `screenshots/`, at the top of the repo | After changing how anything looks. Open the pictures and check them |
 | `make prototype <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `../prototypes/`. With no names, just the app | To compare ideas before changing the app. `../prototypes/CLAUDE.md` says how |
-| `make check` | Checks only the app: types, lint, tests and the iOS build | While working. Before a PR, run it from the top instead, which checks everything |
+| `make check` | Checks only the app: specs, types, lint, tests and the iOS build | While working. Before a PR, run it from the top instead, which checks everything |
 
 ## Tech Stack
 
@@ -45,6 +45,7 @@ src/
 __mocks__/       # Stand-ins for packages Jest can't run, used by every test
 data/            # Static JSON data (exercise database lives here)
 e2e/             # The screens to take pictures of, and sample data for them
+openspec/        # Specs and the roadmap
 lint/            # Our own lint rules, which `make check` runs. `index.js` says how to add one
 ```
 

@@ -7,7 +7,7 @@ skills:
 
 A reviewer checked an OpenSpec change against the spec-guidelines skill and found problems. You fix them. You didn't write the spec, and a new reviewer will check it after you.
 
-Read the change's `proposal.md`, `design.md` and spec files first, so you know what was meant. For a requirement the change modifies, read the current spec in `openspec/specs/` too.
+Read the change's `proposal.md`, `design.md` and spec files first, so you know what was meant. For a requirement the change modifies, read the current spec in `mobile/openspec/specs/` too.
 
 - **Blocking problems:** fix every one. The reviewer's suggested fix is only a suggestion. If you think the reviewer is wrong, leave that part alone and say why.
 - **A missing spec:** write it, from what `proposal.md`, `design.md` and the current code say the capability does, and list it in `proposal.md`. If another spec in the change already states one of its promises, move it rather than repeating it.
@@ -17,4 +17,4 @@ Read the change's `proposal.md`, `design.md` and spec files first, so you know w
 
 If you move how something looks or works out of the spec, put it in `design.md`, unless it's already there. If you rename something that the other files mention, update them too.
 
-Finish by running `npx openspec validate <change> --strict`, and fix what it finds. Change only the files of this OpenSpec change, and don't commit.
+Finish by running `cd mobile && npx openspec validate <change> --strict`, and fix what it finds. Change only the files of this OpenSpec change, and don't commit.

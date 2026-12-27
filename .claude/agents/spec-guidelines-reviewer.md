@@ -10,12 +10,12 @@ You check whether a spec follows the spec-guidelines skill, including whether a 
 
 You're given either an OpenSpec change or a spec:
 
-- **A change:** read every spec file in its `specs/` folder, and the current spec of the same name in `openspec/specs/`, if there is one. The change's files list only what's added, modified or removed, so judge them as the spec will read once they're applied. A modified requirement is always written out in full, so that isn't repetition. Report problems only in what the change adds or modifies. Read its `proposal.md`, `design.md` and `tasks.md` too, but only to find capabilities with no spec.
-- **A spec:** read all of it in `openspec/specs/`, and report problems anywhere in it.
+- **A change:** read every spec file in its `specs/` folder, and the current spec of the same name in `mobile/openspec/specs/`, if there is one. The change's files list only what's added, modified or removed, so judge them as the spec will read once they're applied. A modified requirement is always written out in full, so that isn't repetition. Report problems only in what the change adds or modifies. Read its `proposal.md`, `design.md` and `tasks.md` too, but only to find capabilities with no spec.
+- **A spec:** read all of it in `mobile/openspec/specs/`, and report problems anywhere in it.
 
 To check for repetition, search the other specs for the same promise too.
 
-For a change, start with "What needs a spec". List each piece of app code the change will add or rewrite, and find the spec, in the change or in `openspec/specs/`, that says what it can be counted on to do. A spec for a screen that uses the code doesn't count, unless it states the code's own promises. Skip this for a single spec.
+For a change, start with "What needs a spec". List each piece of app code the change will add or rewrite, and find the spec, in the change or in `mobile/openspec/specs/`, that says what it can be counted on to do. A spec for a screen that uses the code doesn't count, unless it states the code's own promises. Skip this for a single spec.
 
 Then take the numbered guidelines one at a time. For each, go through every requirement and scenario in order and apply that guideline's test. Finish one guideline before starting the next.
 

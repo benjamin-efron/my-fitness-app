@@ -24,7 +24,7 @@ const RESULT = {
 
 const target = args
   ? `Add the missing test cases to the task list of this OpenSpec change: ${typeof args === 'string' ? args : JSON.stringify(args)}`
-  : 'Add the missing test cases to the task list of the one change in openspec/changes/ that is not archived. If there is more than one, change none of them.'
+  : 'Add the missing test cases to the task list of the one change in mobile/openspec/changes/ that is not archived. If there is more than one, change none of them.'
 
 const plan = await agent(target, { agentType: 'test-planner', label: 'tests', schema: RESULT })
 

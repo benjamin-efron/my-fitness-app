@@ -76,7 +76,7 @@ The same goes for how the code is built. Leave out names of files, functions, ta
 
 ## 4. Say each thing once
 
-This covers the whole of `openspec/specs/`, not just one file.
+This covers the whole of `mobile/openspec/specs/`, not just one file.
 
 **Test:** if you deleted this requirement or scenario, would the specs lose a promise? If not, delete it.
 

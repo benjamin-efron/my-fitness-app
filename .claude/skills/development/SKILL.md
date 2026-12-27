@@ -11,7 +11,7 @@ Requirements are thin on purpose, because the user often learns what they want b
 
 ## Roadmap
 
-`openspec/roadmap.md` holds what the user wants and the app doesn't do yet.
+`mobile/openspec/roadmap.md` holds what the user wants and the app doesn't do yet.
 
 **Adding.** Write what the user said, at the detail they said it. One line is enough. Don't add requirements of your own, because whoever builds it will read them as the user's. New items go at the end of "To build".
 
@@ -39,7 +39,7 @@ Sometimes the user works through something with you in the session. Skip the roa
 
 Being asked to build something covers everything through merging, unless the user is working through it with you. The OpenSpec skills stop between steps to ask or confirm. Keep going instead.
 
-- Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Every capability in the app's code has a spec, including ones with nothing on screen, so adding or rewriting one needs a change even if every screen stays the same. Tidying code whose spec stays true doesn't, and neither does work on tooling. "What needs a spec" in the `spec-guidelines` skill has the details. Run it as `npx openspec`.
+- Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Every capability in the app's code has a spec, including ones with nothing on screen, so adding or rewriting one needs a change even if every screen stays the same. Tidying code whose spec stays true doesn't, and neither does work on tooling. "What needs a spec" in the `spec-guidelines` skill has the details. Run it as `npx openspec`, in `mobile/`.
 - After writing or tidying a spec, run the `review-spec` workflow until it passes. Fix everything blocking, and use your judgment on its suggestions.
 - Once the spec passes, run the `plan-tests` workflow. A fresh agent adds the test cases the task list missed, if any.
 - Once the change is built and `make check` passes, run the `review-build` workflow. Two fresh agents check the code, one against the spec and one for bugs. Fix everything blocking and run it again until it passes. Use your judgment on its suggestions, and add any you're unsure about to "To decide" in the roadmap.
@@ -65,7 +65,7 @@ The `build` workflow takes a roadmap item, or anything else you ask for, to work
 
 ### Cleaning up the specs
 
-Two workflows bring `openspec/specs/` back in line with the `spec-guidelines` skill. Neither checks that the specs match the app. Run them when the user asks, usually because the guidelines changed or the specs drifted.
+Two workflows bring `mobile/openspec/specs/` back in line with the `spec-guidelines` skill. Neither checks that the specs match the app. Run them when the user asks, usually because the guidelines changed or the specs drifted.
 
 - **`organize-specs`** looks at all the specs at once, for capabilities with no spec and promises in the wrong one.
 - **`tidy-specs`** looks at how each spec is written, one at a time. Pass it a spec's name, a list of names, or nothing for all of them.

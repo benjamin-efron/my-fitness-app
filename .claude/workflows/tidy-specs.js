@@ -1,7 +1,7 @@
 export const meta = {
   name: 'tidy-specs',
   description: 'Bring how specs are written back in line with our spec guidelines, one spec at a time, without changing what they promise. Fixes only what review-spec blocks on, so changing nothing is common. Leaves the work uncommitted.',
-  whenToUse: 'When the guidelines about writing specs have changed, or after organize-specs. Pass the name of a spec in openspec/specs/, or a list of names. With no arguments it covers them all. For promises that are missing or in the wrong spec, use organize-specs.',
+  whenToUse: 'When the guidelines about writing specs have changed, or after organize-specs. Pass the name of a spec in mobile/openspec/specs/, or a list of names. With no arguments it covers them all. For promises that are missing or in the wrong spec, use organize-specs.',
   phases: [
     { title: 'Review', detail: 'review-spec checks each spec. Ones with nothing blocking are done' },
     { title: 'Tidy', detail: 'One agent per spec fixes what blocked, and is checked again, for up to three rounds. Problems that involve another spec are reported, not fixed' },
@@ -19,8 +19,8 @@ const START = {
   type: 'object',
   properties: {
     commit: { type: 'string', description: 'What git rev-parse HEAD prints' },
-    uncommitted: strings('Each file under openspec/specs/ that git status --porcelain lists. Empty if there are none.'),
-    specs: specNames('The name of every folder in openspec/specs/'),
+    uncommitted: strings('Each file under mobile/openspec/specs/ that git status --porcelain lists. Empty if there are none.'),
+    specs: specNames('The name of every folder in mobile/openspec/specs/'),
   },
   required: ['commit', 'uncommitted', 'specs'],
 }
@@ -79,7 +79,7 @@ const list = items => items.map(item => `- ${typeof item === 'string' ? item : J
 phase('Review')
 // Several agents share this checkout, so the packages have to be there before they start.
 const start = await agent(
-  `If this checkout has no node_modules folder, run \`npm ci\`. Then report on the specs in openspec/specs/. Change nothing else.`,
+  `If this checkout has no node_modules folder, run \`npm ci\`. Then report on the specs in mobile/openspec/specs/. Change nothing else.`,
   { label: 'start', effort: 'low', schema: START }
 )
 if (!start) return { result: 'NOT STARTED', reason: 'The agent that looks at the checkout failed or was stopped.' }
@@ -113,7 +113,7 @@ async function tidy(name) {
       break
     }
     const fix = await agent(
-      `Tidy the spec ${name}. You may change only openspec/specs/${name}/spec.md.
+      `Tidy the spec ${name}. You may change only mobile/openspec/specs/${name}/spec.md.
 
 The problems to fix:
 ${numbered(open)}

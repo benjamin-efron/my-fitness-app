@@ -2,7 +2,7 @@
 
 What the user wants and the app doesn't do yet. Agents build from this while the user is away, so it's only for intentions that are ready to build:
 
-- What the app does today belongs in `openspec/specs/`, not here.
+- What the app does today belongs in `mobile/openspec/specs/`, not here.
 - Bugs are GitHub issues labelled `bug`.
 
 The Roadmap section of `.claude/skills/development/SKILL.md` says how to add, build and finish items. Each one looks like this, and only the intent is required:
@@ -132,16 +132,16 @@ A backend for the app, built in this repo beside it. First the repo becomes a mo
 - Requests are turned away before they reach the backend's code unless they're signed in, so forgetting a check in one place doesn't open it to everyone.
 - Before anything is hosted, the user does a deeper security pass. Before it holds real data, every deploy needs the user's approval, enforced by something an agent can't get around.
 
-**Reasoning:** One repo, because most backend work changes the app, the backend and the specs together, and the skills, agents and workflows cover both. It stays public as a portfolio. Friends and family may get accounts some day. If it ever opens to people the user doesn't know, the repo goes private, and that's worth reconsidering before friends and family join too, because going private doesn't take back what was already public.
+**Reasoning:** One repo, because most backend work changes the app and the backend together, and the skills, agents and workflows cover both. It stays public as a portfolio. Friends and family may get accounts some day. If it ever opens to people the user doesn't know, the repo goes private, and that's worth reconsidering before friends and family join too, because going private doesn't take back what was already public.
 
 **Steps:**
-1. Convert to a monorepo: the app in `mobile/`, the backend in `backend/`, and one set of specs, maps, scripts and agent tooling for both. Code goes in a shared folder only once both need it.
+1. Convert to a monorepo: the app in `mobile/`, the backend in `backend/`, each with its own packages, Makefile and `openspec/`. They share the scripts and agent tooling at the top. Code goes in a shared folder only once both need it.
 2. Protect `main`, so a change needs a pull request and passing checks.
 3. With the user, choose the language, framework and local database, and what the backend does first. Then build a small version that runs locally with made-up data.
 4. Host it, after the security pass.
 
 **Log:**
-- Built: the app is in `mobile/`, with its own packages. Specs, maps, scripts and agent tooling stay at the top for both halves. There's no `backend/` yet.
+- Built: the app is in `mobile/`, with its own packages, Makefile and `openspec/`. Maps, scripts and agent tooling stay at the top. There's no `backend/` yet.
 
 ### Adjust the week as it goes
 
