@@ -6,7 +6,7 @@
   ],
   "devDependencies": {
     "@d2lang/d2": "^0.4.0",
-    "@fission-ai/openspec": "2.4.1",
+    "@fission-ai/openspec": "2.4.2",
     "@playwright/test": "~1.65.0"
   }
 }
