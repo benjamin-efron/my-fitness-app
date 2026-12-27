@@ -1,0 +1,17 @@
+# Runs the backend in Docker, on this computer. Use it with `make up` and `make down`.
+name: simplefitness
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    ports:
+      # Without 127.0.0.1, anyone on the same Wi-Fi could reach it.
+      - 127.0.0.1:${PORT:-3000}:3000
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s

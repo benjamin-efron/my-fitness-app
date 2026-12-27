@@ -1,6 +1,6 @@
 # The backend's commands.
 
-.PHONY: packages start test lint coverage types specs check
+.PHONY: packages start up down test lint coverage types specs check
 
 # Packages are installed once, for the whole repo.
 packages:
@@ -9,6 +9,13 @@ packages:
 # Run the backend on this computer, and restart it when the code changes.
 start: packages
 	node --watch src/index.ts
+
+# Run the backend in Docker, and wait until it's healthy. Docker has to be running.
+up:
+	docker compose up --build --detach --wait
+
+down:
+	docker compose down
 
 test: packages
 	npx vitest run

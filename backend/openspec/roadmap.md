@@ -32,6 +32,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Built: the project itself, with TypeScript, OpenSpec and its own `make check`.
 - Built: tests with Vitest, `make coverage` like the app's, and ESLint with rules that use the types.
 - Built: Hono, with one route, `GET /health`, that says the backend is up.
+- Built: a Dockerfile and Docker Compose, run with `make up` and `make down`. `make check` doesn't build the image.
 
 ## To build
 
@@ -41,13 +42,13 @@ In order, unless the user asks for something else.
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
 
-### Docker
-
-A Dockerfile, and Docker Compose to bring the backend up.
-
 ### API docs
 
 Generate an OpenAPI spec from the code automatically, as docs that are easy to open and read.
+
+### APM
+
+Choose a library and provider for APM (application performance monitoring), and set up a way for agents to read it when the backend runs locally.
 
 ### Signing in
 
