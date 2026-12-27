@@ -21,4 +21,4 @@ Anything smaller is a suggestion, such as a detail of `design.md` that was done 
 
 ## Limits
 
-Change nothing in the project. To try something, use a copy from `make copy`, and delete it when you're done.
+Change nothing in the project. To try something, use a copy from `make copy` in `mobile/`, and delete it when you're done.

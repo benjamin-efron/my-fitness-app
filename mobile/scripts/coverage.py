@@ -1,10 +1,10 @@
 """Show which code no test runs. It's information, not a check: nothing has to reach a number.
 
-    python3 scripts/coverage.py changed       Lines changed since main that no test runs. `make coverage` in mobile/ runs this.
+    python3 scripts/coverage.py changed       Lines changed since main that no test runs. `make coverage` runs this.
     python3 scripts/coverage.py file PATH...  Every line in these files that no test runs.
-    python3 scripts/coverage.py all           How much of each file in mobile/src/ the tests run, least first.
+    python3 scripts/coverage.py all           How much of each file in src/ the tests run, least first.
 
-Paths start from mobile/, such as src/data/gym.ts. Every mode runs the whole test suite, so a test anywhere counts.
+Every mode runs the whole test suite, so a test anywhere counts.
 """
 
 import json
@@ -15,8 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-# The app. Everything here runs in it, and every path starts from it.
-ROOT = Path(__file__).resolve().parent.parent / "mobile"
+ROOT = Path(__file__).resolve().parent.parent
 
 # App code is under src/. Tests, and helpers used only by tests, aren't.
 CODE = re.compile(r"^src/.+\.(ts|tsx)$")
@@ -111,7 +110,7 @@ def show(path, lines, branches):
 def changed():
     files = changed_lines()
     if not files:
-        print("No app code in mobile/src/ has changed since this branch left main.")
+        print("No app code in src/ has changed since this branch left main.")
         return True
     coverage, passed = run_tests(sorted(files))
     untested = 0
@@ -172,4 +171,4 @@ if __name__ == "__main__":
     if mode not in modes:
         sys.exit(__doc__)
     if not modes[mode](*sys.argv[2:]):
-        sys.exit("\nSome tests failed, so this may show less coverage than there really is. Run `make test` in mobile/.")
+        sys.exit("\nSome tests failed, so this may show less coverage than there really is. Run `make test`.")

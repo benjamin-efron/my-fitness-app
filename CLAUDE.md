@@ -8,28 +8,19 @@ This is a monorepo. The app is in `mobile/`, and `mobile/CLAUDE.md` says how it 
 
 ## Commands
 
-Use these rather than the tools behind them. They install packages first if needed, so they work in a fresh checkout. These are for the whole repo, and run from the top of it. The app's own, such as `make start` and `make test`, are in `mobile/CLAUDE.md` and run in `mobile/`.
+Each project has a Makefile, and its commands run in its folder. The app's, such as `make start` and `make test`, are in `mobile/CLAUDE.md`. Use them rather than the tools behind them. They install packages first if needed, so they work in a fresh checkout.
 
-Packages are installed once, at the top, for the whole repo. The top `package.json` has the tools everything shares, and `mobile/package.json` has the app's. To add one to the app, run `npx expo install <package>` in `mobile/`.
+At the top there's only `make check`, which runs every project's checks. Run it before every PR. GitHub runs it too.
 
-| Command | What it does | When to use it |
-|---|---|---|
-| `make copy` | Makes a throwaway copy of the project, including work not committed yet, and says how to run tests in it and delete it | To try a code change without touching the project |
-| `make check-map` | Checks that every map in `design/` compiles | After changing a map, when you don't need the pictures. `make check` runs it |
-| `make build-map` | Checks that every map in `design/` compiles, and draws each one as an SVG and a PNG beside it | After changing a map. Open the PNGs and check them |
-| `make render-map` | Draws one map and opens it in the browser. Name it with `MAP=program`, or leave that out for the app map | To show the user a map |
-| `make check` | Checks everything: maps, and the app's specs, types, lint, tests and iOS build | Before every PR. GitHub runs it too |
-| `make update` | Moves to the newest Expo and OpenSpec, then checks everything | When Expo Go stops supporting this version, or OpenSpec is out of date |
+Packages are installed once, at the top, for the whole repo. The top `package.json` has only what projects share, and `mobile/package.json` has the app's. To add one to the app, run `npx expo install <package>` in `mobile/`.
 
-When adding a tool, give it a one-word command and a row in a table: here if it's for the whole repo, or in the project's `CLAUDE.md` and `Makefile` if it's for one. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
+When adding a tool, put it in the project it's for: a one-word command in its `Makefile`, and a row in the table in its `CLAUDE.md`. Anything complex goes in a Python script in the project's `scripts/`, using only the standard library. Don't write Bash scripts.
 
 ## Project Structure
 
 ```
-mobile/          # The app: code, exercise data, tests, lint rules, specs and roadmap. See its CLAUDE.md
-design/          # Maps of the app, in D2
-prototypes/      # Throwaway HTML sketches of ideas, which Git ignores. See its CLAUDE.md
-scripts/         # Python scripts, run through the Makefile
+mobile/          # The app, and everything that's only about it. See its CLAUDE.md
+.claude/         # Skills, agents and workflows, which projects share
 .archive/        # Old files kept for reference: ignore unless pointed there
 ```
 
@@ -49,7 +40,7 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
 
 - `mobile/openspec/roadmap.md`: what the user wants and the app doesn't do yet. Read the skill's Roadmap section before changing it
 - `mobile/openspec/specs/`: what the app does today, with a spec for every capability in its code, including ones with nothing on screen. Tooling doesn't have specs
-- `design/map.d2`: the app's screens and how they connect today. `design/program.d2` and `design/workout.d2` show inside those areas. Look at them before any change to the app, so you don't change how it's organized by accident
+- `mobile/design/map.d2`: the app's screens and how they connect today. `program.d2` and `workout.d2` beside it show inside those areas. Look at them before any change to the app, so you don't change how it's organized by accident
 - GitHub issues labelled `bug`: what's broken. Log bugs there, not in the roadmap. Don't pick up one that's also labelled `not-ready`
 
 ## Development Approach

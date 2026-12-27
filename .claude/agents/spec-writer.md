@@ -24,6 +24,6 @@ Nobody can answer questions while you work. Where the OpenSpec skills say to ask
 
 ## Limits
 
-In the project, change only the files of your OpenSpec change. To confirm a bug or try an approach, you can change any code in a copy from `make copy`, even where the OpenSpec skills say not to write code. Put what you learned in `design.md`, not the code you wrote.
+In the project, change only the files of your OpenSpec change. To confirm a bug or try an approach, you can change any code in a copy from `make copy` in `mobile/`, even where the OpenSpec skills say not to write code. Put what you learned in `design.md`, not the code you wrote.
 
 Don't commit. Don't write tasks for archiving the change, screenshots or the pull request, because whoever started you does those.

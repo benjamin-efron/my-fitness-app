@@ -1,4 +1,4 @@
-"""Make a throwaway copy of the project, to try code changes without touching the real one.
+"""Make a throwaway copy of the whole repo, to try code changes without touching the real one.
 
     python3 scripts/project_copy.py                      Make a copy. `make copy` runs this.
     python3 scripts/project_copy.py test COPY FILE...    Run the app's test files in a copy, by their path in mobile/.
@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve()
-ROOT = SCRIPT.parent.parent
+ROOT = SCRIPT.parent.parent.parent  # The whole repo, because packages are installed at its top.
 
 PREFIX = "throwaway-copy-"
 # A file in each copy, holding the copy's own path. It proves that the folder is a copy, so

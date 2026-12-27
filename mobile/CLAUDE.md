@@ -4,17 +4,22 @@ An Expo + React Native app for iOS, tried on a phone through Expo Go during prot
 
 ## Commands
 
-Run these in `mobile/`. The ones for the whole repo, such as `make copy`, are in the top `CLAUDE.md`.
+Run these in `mobile/`.
 
 | Command | What it does | When to use it |
 |---|---|---|
 | `make start` | Starts the app for Expo Go | To try the app on a phone |
 | `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
 | `make lint` | Checks the code against the lint rules, including our own in `lint/` | While working, or after adding a rule. `make check` runs it |
-| `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `../scripts/coverage.py` explains its other modes |
-| `make screenshots` | Saves a picture of each screen to `screenshots/`, at the top of the repo | After changing how anything looks. Open the pictures and check them |
-| `make prototype <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `../prototypes/`. With no names, just the app | To compare ideas before changing the app. `../prototypes/CLAUDE.md` says how |
-| `make check` | Checks only the app: specs, types, lint, tests and the iOS build | While working. Before a PR, run it from the top instead, which checks everything |
+| `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `scripts/coverage.py` explains its other modes |
+| `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
+| `make prototype <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `prototypes/`. With no names, just the app | To compare ideas before changing the app. `prototypes/CLAUDE.md` says how |
+| `make copy` | Makes a throwaway copy of the whole repo, including work not committed yet, and says how to run tests in it and delete it | To try a code change without touching the project |
+| `make check-map` | Checks that every map in `design/` compiles | After changing a map, when you don't need the pictures. `make check` runs it |
+| `make build-map` | Checks that every map in `design/` compiles, and draws each one as an SVG and a PNG beside it | After changing a map. Open the PNGs and check them |
+| `make render-map` | Draws one map and opens it in the browser. Name it with `MAP=program`, or leave that out for the app map | To show the user a map |
+| `make check` | Checks types, lint, tests, specs, maps and the iOS build | While working. Before a PR, run it at the top of the repo, which covers every project |
+| `make update` | Moves to the newest Expo and OpenSpec, then checks everything | When Expo Go stops supporting this version, or OpenSpec is out of date |
 
 ## Tech Stack
 
@@ -46,6 +51,9 @@ __mocks__/       # Stand-ins for packages Jest can't run, used by every test
 data/            # Static JSON data (exercise database lives here)
 e2e/             # The screens to take pictures of, and sample data for them
 openspec/        # Specs and the roadmap
+design/          # Maps of the app, in D2
+prototypes/      # Throwaway HTML sketches of ideas, which Git ignores. See its CLAUDE.md
+scripts/         # Python scripts, run through the Makefile
 lint/            # Our own lint rules, which `make check` runs. `index.js` says how to add one
 ```
 

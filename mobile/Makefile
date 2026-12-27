@@ -1,6 +1,6 @@
-# The app's commands. The ones for the whole repo are in the Makefile above this folder.
+# The app's commands.
 
-.PHONY: packages start test lint coverage check screenshots prototype
+.PHONY: packages start test lint coverage copy check screenshots prototype check-map build-map render-map update
 
 # Packages are installed once, for the whole repo.
 packages:
@@ -20,23 +20,46 @@ lint: packages
 # Show the lines changed since main that no test runs. It's information, not a check.
 # For other code, run scripts/coverage.py directly.
 coverage: packages
-	python3 ../scripts/coverage.py changed
+	python3 scripts/coverage.py changed
 
-# Check only the app. `make check` at the top of the repo checks everything.
+# Make a throwaway copy of the whole repo, to try code changes in. The @ keeps make from
+# printing the command, so the first line is the copy's path.
+copy: packages
+	@python3 scripts/project_copy.py
+
+# Check that everything still works. `make check` at the top of the repo runs this too.
 check: packages
-	python3 ../scripts/check.py mobile
+	python3 scripts/check.py
 
 # Take a picture of each screen.
 screenshots: packages
-	python3 ../scripts/screenshots.py
+	python3 scripts/screenshots.py
 
 # Show today's app in a browser, beside any prototypes named after it, such as
-# `make prototype one.html two.html`. They're looked for in prototypes/, at the top of the repo.
+# `make prototype one.html two.html`. They're looked for in prototypes/.
 prototype: packages
-	python3 ../scripts/prototype.py $(ideas)
+	python3 scripts/prototype.py $(ideas)
 
 # Make reads those names as more things to build, so give each one nothing to do.
 ifeq (prototype,$(firstword $(MAKECMDGOALS)))
 ideas := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 $(eval $(ideas):;@:)
 endif
+
+# Check that the maps in design/ compile. `make check` runs this, and it needs no browser.
+check-map: packages
+	python3 scripts/maps.py check
+
+# Check that the maps in design/ compile, and draw each one next to its D2 file.
+# GitHub posts changed ones on pull requests.
+build-map: packages
+	python3 scripts/maps.py build
+
+# Draw one map and open it in the browser, such as `make render-map MAP=program`.
+# Without MAP, it's the app map.
+render-map: packages
+	python3 scripts/maps.py render $(MAP)
+
+# Move to the newest Expo and OpenSpec, then check that everything still works.
+update:
+	python3 scripts/update.py

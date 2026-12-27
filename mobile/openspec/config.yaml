@@ -30,7 +30,7 @@ rules:
       put the tests in their own task after the code.
     - >-
       Always include one task, after the code is written, to compare the app with the maps in
-      design/. It ends in one of two ways: the maps are updated, or they're confirmed to still
+      mobile/design/. It ends in one of two ways: the maps are updated, or they're confirmed to still
       match. Don't decide which while planning. Follow .claude/skills/maps/SKILL.md.
 
 operations:

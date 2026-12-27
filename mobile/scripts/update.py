@@ -8,9 +8,10 @@ import json
 import shutil
 import sys
 
-from check import CHECKS, MOBILE, ROOT, last_lines, run, run_checks
+from check import CHECKS, ROOT as MOBILE, last_lines, run, run_checks
 
-# OpenSpec is the whole repo's, and Expo is the app's.
+# The top of the repo, where packages are installed, and OpenSpec and its skills are shared.
+ROOT = MOBILE.parent
 ROOT_PACKAGES = ROOT / "package.json"
 MOBILE_PACKAGES = MOBILE / "package.json"
 OPENSPEC = "@fission-ai/openspec"
@@ -19,12 +20,12 @@ SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
 CHANGED = ["package.json", "mobile/package.json", "package-lock.json", *SKILL_FOLDERS]
 
 # Only worth running when something has changed.
-UPDATE_CHECKS = {**CHECKS, "Expo setup": (MOBILE, "npx -y expo-doctor")}
+UPDATE_CHECKS = {**CHECKS, "Expo setup": "npx -y expo-doctor"}
 
 
 def must_run(command):
     """Run a command and return what it printed. Stop if it fails."""
-    result = run(command)
+    result = run(command, ROOT)
     if result.returncode != 0:
         stop(f"`{command}` failed:\n\n{last_lines(result)}")
     return result.stdout
@@ -36,7 +37,7 @@ def stop(message):
 
 def undo_help():
     return (
-        "To undo, run these, then make start in mobile/:\n"
+        "To undo, run these at the top of the repo, then make start in mobile/:\n"
         f"    git restore {' '.join(CHANGED)}\n"
         f"    git clean -fd {' '.join(SKILL_FOLDERS)}"
     )
@@ -50,7 +51,7 @@ def changes():
 def out_of_date_packages():
     """Ask Expo which packages don't match the installed version of Expo."""
     # This command "fails" when anything is out of date, so judge it by its output.
-    result = run("npx expo install --check --json", MOBILE)
+    result = run("npx expo install --check --json")
     try:
         return json.loads(result.stdout)["dependencies"]
     except (ValueError, KeyError):
@@ -122,7 +123,7 @@ def main():
     failed = run_checks(UPDATE_CHECKS)
     if failed:
         stop(f"Updated, but these need fixing: {', '.join(failed)}.")
-    print(f"\nUpdated, and everything works. Try it with make start in mobile/, then commit.\n{undo_help()}")
+    print(f"\nUpdated, and everything works. Try it with make start, then commit.\n{undo_help()}")
 
 
 if __name__ == "__main__":

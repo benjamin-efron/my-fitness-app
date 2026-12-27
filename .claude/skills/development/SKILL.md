@@ -31,7 +31,7 @@ Requirements are thin on purpose, because the user often learns what they want b
 Sometimes the user works through something with you in the session. Skip the roadmap then. They lead, and which of these they want, and when, is up to them:
 
 - **Talking it through.** They think out loud and change their mind. Say what you'd do and why, and explain design choices with concrete examples, since they don't think of themselves as a designer.
-- **Prototypes.** Rough HTML pages to compare ideas beside the real app. Read `prototypes/CLAUDE.md` before making any.
+- **Prototypes.** Rough HTML pages to compare ideas beside the real app. Read `mobile/prototypes/CLAUDE.md` before making any.
 - **Reviewing the plan.** They may read the map and specs closely before you build.
 - **Trying it themselves.** They may want to use it on their iPhone before it merges. Ask if they haven't said.
 
@@ -45,7 +45,7 @@ Being asked to build something covers everything through merging, unless the use
 - Once the change is built and `make check` passes, run the `review-build` workflow. Two fresh agents check the code, one against the spec and one for bugs. Fix everything blocking and run it again until it passes. Use your judgment on its suggestions, and add any you're unsure about to "To decide" in the roadmap.
 - Once the code passes, run the `write-tests` workflow. A fresh agent writes the tests the build missed, if any, and another fixes the app once if they find bugs.
 - Squash-merge into `main` yourself once the checks below are done. Unfinished features on `main` are fine for now.
-- Every change to the app starts from the maps in `design/`. Follow the `maps` skill.
+- Every change to the app starts from the maps in `mobile/design/`. Follow the `maps` skill.
 - If something needs the user's approval, as `CLAUDE.md` lists, open a draft PR that says in plain language what could go wrong, and wait.
 - Saved data can change freely for now, since the user isn't logging real workouts yet. Old data just can't crash the app.
 
