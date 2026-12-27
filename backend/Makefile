@@ -6,8 +6,9 @@
 packages:
 	@$(MAKE) --no-print-directory -C .. packages
 
+# Run the backend on this computer, and restart it when the code changes.
 start: packages
-	node src/index.ts
+	node --watch src/index.ts
 
 test: packages
 	npx vitest run

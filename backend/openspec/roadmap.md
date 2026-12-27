@@ -29,8 +29,9 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Lean proofs of the most important rules are on hold while the user looks into tools that translate TypeScript. Keep those rules in small functions of their own, with no database or network, so it stays possible.
 
 **Log:**
-- Built: the project itself, with TypeScript, OpenSpec and its own `make check`. It does nothing yet.
+- Built: the project itself, with TypeScript, OpenSpec and its own `make check`.
 - Built: tests with Vitest, `make coverage` like the app's, and ESLint with rules that use the types.
+- Built: Hono, with one route, `GET /health`, that says the backend is up.
 
 ## To build
 
@@ -39,10 +40,6 @@ In order, unless the user asks for something else.
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
-
-### Hono
-
-Set up Hono with a single route that says the backend is up, so there's a server for Docker to run and for the API docs to describe.
 
 ### Docker
 
