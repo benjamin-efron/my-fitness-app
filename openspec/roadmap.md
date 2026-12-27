@@ -172,8 +172,6 @@ Give the agents that build changes a real iPhone simulator to test in.
 
 Smaller things a review of an agent's work suggested, where the agent wasn't sure they're worth doing. Don't build one until the user says yes. Each is one line, with the change it came from.
 
-- Remove `react-native-svg`, which nothing uses since the tier bars changed (#95).
-
 ## Ready for review
 
 Built, and waiting for the user to try. Only changes they can see by using the app go here.
