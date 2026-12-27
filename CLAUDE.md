@@ -8,26 +8,20 @@ This is a monorepo. The app is in `mobile/`, and `mobile/CLAUDE.md` says how it 
 
 ## Commands
 
-Use these rather than the tools behind them. They install packages first if needed, so they work in a fresh checkout. Run them from the top of the repo.
+Use these rather than the tools behind them. They install packages first if needed, so they work in a fresh checkout. These are for the whole repo, and run from the top of it. The app's own, such as `make start` and `make test`, are in `mobile/CLAUDE.md` and run in `mobile/`.
 
 Packages are installed once, at the top, for the whole repo. The top `package.json` has the tools everything shares, and `mobile/package.json` has the app's. To add one to the app, run `npx expo install <package>` in `mobile/`.
 
 | Command | What it does | When to use it |
 |---|---|---|
-| `make start` | Starts the app for Expo Go | To try the app on a phone |
-| `make test` | Runs the tests | While working. For one file, use `npm test -w mobile -- <file>`, with its path in `mobile/` |
-| `make lint` | Checks the code against the lint rules, including our own in `mobile/lint/` | While working, or after adding a rule. `make check` runs it |
-| `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `scripts/coverage.py` explains its other modes |
 | `make copy` | Makes a throwaway copy of the project, including work not committed yet, and says how to run tests in it and delete it | To try a code change without touching the project |
-| `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
-| `make prototype <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `prototypes/`. With no names, just the app | To compare ideas before changing the app. `prototypes/CLAUDE.md` says how |
 | `make check-map` | Checks that every map in `design/` compiles | After changing a map, when you don't need the pictures. `make check` runs it |
 | `make build-map` | Checks that every map in `design/` compiles, and draws each one as an SVG and a PNG beside it | After changing a map. Open the PNGs and check them |
 | `make render-map` | Draws one map and opens it in the browser. Name it with `MAP=program`, or leave that out for the app map | To show the user a map |
-| `make check` | Checks types, lint, tests, specs, maps and the iOS build | Before every PR. GitHub runs it too |
+| `make check` | Checks everything: specs, maps, and the app's types, lint, tests and iOS build | Before every PR. GitHub runs it too |
 | `make update` | Moves to the newest Expo and OpenSpec, then checks everything | When Expo Go stops supporting this version, or OpenSpec is out of date |
 
-When adding a tool, give it a one-word command and a row here. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
+When adding a tool, give it a one-word command and a row in a table: here if it's for the whole repo, or in the project's `CLAUDE.md` and `Makefile` if it's for one. Anything complex goes in a Python script in `scripts/`, using only the standard library. Don't write Bash scripts.
 
 ## Project Structure
 

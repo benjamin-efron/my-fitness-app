@@ -3,6 +3,7 @@
 A personal workout app for iOS, built with Expo.
 
 ```bash
+cd mobile
 make start   # then scan the QR code to open it in Expo Go
 ```
 

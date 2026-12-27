@@ -1,6 +1,6 @@
 """Show which code no test runs. It's information, not a check: nothing has to reach a number.
 
-    python3 scripts/coverage.py changed       Lines changed since main that no test runs. `make coverage` runs this.
+    python3 scripts/coverage.py changed       Lines changed since main that no test runs. `make coverage` in mobile/ runs this.
     python3 scripts/coverage.py file PATH...  Every line in these files that no test runs.
     python3 scripts/coverage.py all           How much of each file in mobile/src/ the tests run, least first.
 
@@ -172,4 +172,4 @@ if __name__ == "__main__":
     if mode not in modes:
         sys.exit(__doc__)
     if not modes[mode](*sys.argv[2:]):
-        sys.exit("\nSome tests failed, so this may show less coverage than there really is. Run `make test`.")
+        sys.exit("\nSome tests failed, so this may show less coverage than there really is. Run `make test` in mobile/.")

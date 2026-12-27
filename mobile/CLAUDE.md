@@ -1,6 +1,20 @@
 # The app
 
-An Expo + React Native app for iOS, tried on a phone through Expo Go during prototyping. Paths here start from `mobile/`. The commands are in the top `CLAUDE.md`, and run from the top of the repo.
+An Expo + React Native app for iOS, tried on a phone through Expo Go during prototyping. Paths here start from `mobile/`.
+
+## Commands
+
+Run these in `mobile/`. The ones for the whole repo, such as `make copy`, are in the top `CLAUDE.md`.
+
+| Command | What it does | When to use it |
+|---|---|---|
+| `make start` | Starts the app for Expo Go | To try the app on a phone |
+| `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
+| `make lint` | Checks the code against the lint rules, including our own in `lint/` | While working, or after adding a rule. `make check` runs it |
+| `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `../scripts/coverage.py` explains its other modes |
+| `make screenshots` | Saves a picture of each screen to `screenshots/`, at the top of the repo | After changing how anything looks. Open the pictures and check them |
+| `make prototype <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `../prototypes/`. With no names, just the app | To compare ideas before changing the app. `../prototypes/CLAUDE.md` says how |
+| `make check` | Checks only the app: types, lint, tests and the iOS build | While working. Before a PR, run it from the top instead, which checks everything |
 
 ## Tech Stack
 

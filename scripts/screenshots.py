@@ -1,6 +1,6 @@
 """Take a picture of each screen of the app, as it looks in a phone-sized browser.
 
-Run it with `make screenshots`. The pictures go in screenshots/, and the list of
+Run it with `make screenshots` in mobile/. The pictures go in screenshots/, and the list of
 screens is in mobile/e2e/screens.spec.ts.
 """
 

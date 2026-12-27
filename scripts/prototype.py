@@ -1,4 +1,5 @@
 """Show today's app in a web browser, beside any prototypes of how it could be.
+Run these in mobile/:
 
     make prototype                        Just today's app
     make prototype one.html two.html     And a phone for each file

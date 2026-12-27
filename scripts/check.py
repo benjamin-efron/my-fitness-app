@@ -1,4 +1,8 @@
-"""Check that the app still works. Run it with `make check`."""
+"""Check that everything still works. `make check` runs it.
+
+    python3 scripts/check.py          Check the whole repo
+    python3 scripts/check.py mobile   Only the checks for one project
+"""
 
 import os
 import subprocess
@@ -55,7 +59,12 @@ def run_checks(checks=CHECKS):
 
 
 if __name__ == "__main__":
-    failed = run_checks()
+    checks = CHECKS
+    if len(sys.argv) > 1:
+        checks = {name: check for name, check in CHECKS.items() if check[0] == ROOT / sys.argv[1]}
+        if not checks:
+            sys.exit(f"There are no checks for {sys.argv[1]}.")
+    failed = run_checks(checks)
     if failed:
         sys.exit(f"\nThese need fixing: {', '.join(failed)}.")
     print("\nEverything works.")

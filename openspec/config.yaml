@@ -40,7 +40,7 @@ operations:
         tests for cases that only became clear once the code was written, and for corner cases
         that matter. Don't dwell on it, or test what's trivial.
       - >-
-        When every task is done, run `make coverage`, and test what matters among the changed
+        When every task is done, run `make coverage` in mobile/, and test what matters among the changed
         lines it lists. Not every line needs a test.
 
 skillsScope: project

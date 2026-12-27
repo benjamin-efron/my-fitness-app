@@ -36,7 +36,7 @@ def stop(message):
 
 def undo_help():
     return (
-        "To undo, run these, then make start:\n"
+        "To undo, run these, then make start in mobile/:\n"
         f"    git restore {' '.join(CHANGED)}\n"
         f"    git clean -fd {' '.join(SKILL_FOLDERS)}"
     )
@@ -109,7 +109,7 @@ def main():
     failed = run_checks(UPDATE_CHECKS)
     if failed:
         stop(f"Updated, but these need fixing: {', '.join(failed)}.")
-    print(f"\nUpdated, and everything works. Try it with make start, then commit.\n{undo_help()}")
+    print(f"\nUpdated, and everything works. Try it with make start in mobile/, then commit.\n{undo_help()}")
 
 
 if __name__ == "__main__":
