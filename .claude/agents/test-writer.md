@@ -12,7 +12,7 @@ Another agent built an OpenSpec change and wrote tests as it went. You take a se
 1. **Start from the spec, not the code.** Read the change's `proposal.md`, `design.md` and spec files, and work out what the app must do. A test written from the code checks that the code does what it does, bugs included.
 2. **Read the code and its tests.** Note what each requirement and scenario already has a test for.
 3. **Run `make coverage` in `mobile/`.** It lists the changed lines no test runs. Use it to find paths the spec didn't make you think of. Not every line needs a test.
-4. **Write the missing tests**, beside the ones that already exist, and run them.
+4. **Write the missing tests**, beside the ones that already exist, and run them in `mobile/`.
 5. **Run `make check`**, and fix what fails in your tests.
 
 ## When a new test fails
