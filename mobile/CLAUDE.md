@@ -17,7 +17,7 @@ Exact versions are in `package.json`.
 - iOS only — do not add Android-specific code or workarounds
 - Use Expo Go for development; no native build needed yet
 - Use `src/constants/theme.ts` for colors and typography — currently a minimal placeholder stub, not a finished design system; see the file's header comment
-- Expo changes a lot between versions, so before using an Expo API, check the docs for the version in `package.json`: `https://docs.expo.dev/versions/v<major>.0.0/`. Older versions redirect to the latest one, which is wrong for this app. If that happens, use the types in `node_modules`, or the docs source on that version's branch, such as https://github.com/expo/expo/tree/sdk-54/docs/pages/versions/v54.0.0
+- Expo changes a lot between versions, so before using an Expo API, check the docs for the version in `package.json`: `https://docs.expo.dev/versions/v<major>.0.0/`. Older versions redirect to the latest one, which is wrong for this app. If that happens, use the types in `node_modules` at the top of the repo, or the docs source on that version's branch, such as https://github.com/expo/expo/tree/sdk-54/docs/pages/versions/v54.0.0
 
 ## Structure
 
