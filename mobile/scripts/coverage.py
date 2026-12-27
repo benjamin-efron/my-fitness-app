@@ -38,7 +38,7 @@ def changed_lines():
     base = git("merge-base", "HEAD", "origin/main").strip()
     changed = {}
     path = None
-    for line in git("diff", "--unified=0", "--no-renames", base).splitlines():
+    for line in git("diff", "--unified=0", "--no-renames", "--relative", base).splitlines():
         if line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else None
         elif line.startswith("@@") and path:
@@ -133,7 +133,7 @@ def changed():
 
 def file(*paths):
     if not paths:
-        sys.exit("Name the files: python3 scripts/coverage.py file src/data/storage.ts")
+        sys.exit("Name the files: python3 scripts/coverage.py file src/data/gym.ts")
     for path in paths:
         if not (ROOT / path).is_file():
             sys.exit(f"There's no file at {path}")

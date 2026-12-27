@@ -11,7 +11,7 @@ Requirements are thin on purpose, because the user often learns what they want b
 
 ## Roadmap
 
-`openspec/roadmap.md` holds what the user wants and the app doesn't do yet.
+`mobile/openspec/roadmap.md` holds what the user wants and the app doesn't do yet.
 
 **Adding.** Write what the user said, at the detail they said it. One line is enough. Don't add requirements of your own, because whoever builds it will read them as the user's. New items go at the end of "To build".
 
@@ -31,7 +31,7 @@ Requirements are thin on purpose, because the user often learns what they want b
 Sometimes the user works through something with you in the session. Skip the roadmap then. They lead, and which of these they want, and when, is up to them:
 
 - **Talking it through.** They think out loud and change their mind. Say what you'd do and why, and explain design choices with concrete examples, since they don't think of themselves as a designer.
-- **Prototypes.** Rough HTML pages to compare ideas beside the real app. Read `prototypes/CLAUDE.md` before making any.
+- **Prototypes.** Rough HTML pages to compare ideas beside the real app. Read `mobile/prototypes/CLAUDE.md` before making any.
 - **Reviewing the plan.** They may read the map and specs closely before you build.
 - **Trying it themselves.** They may want to use it on their iPhone before it merges. Ask if they haven't said.
 
@@ -39,13 +39,13 @@ Sometimes the user works through something with you in the session. Skip the roa
 
 Being asked to build something covers everything through merging, unless the user is working through it with you. The OpenSpec skills stop between steps to ask or confirm. Keep going instead.
 
-- Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Every capability in the app's code has a spec, including ones with nothing on screen, so adding or rewriting one needs a change even if every screen stays the same. Tidying code whose spec stays true doesn't, and neither does work on tooling. "What needs a spec" in the `spec-guidelines` skill has the details. Run it as `npx openspec`.
+- Each OpenSpec change fits in one PR and is archived in it, so the specs on `main` always match the app. Every capability in the app's code has a spec, including ones with nothing on screen, so adding or rewriting one needs a change even if every screen stays the same. Tidying code whose spec stays true doesn't, and neither does work on tooling. "What needs a spec" in the `spec-guidelines` skill has the details. Run it as `npx openspec`, in `mobile/`.
 - After writing or tidying a spec, run the `review-spec` workflow until it passes. Fix everything blocking, and use your judgment on its suggestions.
 - Once the spec passes, run the `plan-tests` workflow. A fresh agent adds the test cases the task list missed, if any.
 - Once the change is built and `make check` passes, run the `review-build` workflow. Two fresh agents check the code, one against the spec and one for bugs. Fix everything blocking and run it again until it passes. Use your judgment on its suggestions, and add any you're unsure about to "To decide" in the roadmap.
 - Once the code passes, run the `write-tests` workflow. A fresh agent writes the tests the build missed, if any, and another fixes the app once if they find bugs.
 - Squash-merge into `main` yourself once the checks below are done. Unfinished features on `main` are fine for now.
-- Every change to the app starts from the maps in `design/`. Follow the `maps` skill.
+- Every change to the app starts from the maps in `mobile/design/`. Follow the `maps` skill.
 - If something needs the user's approval, as `CLAUDE.md` lists, open a draft PR that says in plain language what could go wrong, and wait.
 - Saved data can change freely for now, since the user isn't logging real workouts yet. Old data just can't crash the app.
 
@@ -65,7 +65,7 @@ The `build` workflow takes a roadmap item, or anything else you ask for, to work
 
 ### Cleaning up the specs
 
-Two workflows bring `openspec/specs/` back in line with the `spec-guidelines` skill. Neither checks that the specs match the app. Run them when the user asks, usually because the guidelines changed or the specs drifted.
+Two workflows bring `mobile/openspec/specs/` back in line with the `spec-guidelines` skill. Neither checks that the specs match the app. Run them when the user asks, usually because the guidelines changed or the specs drifted.
 
 - **`organize-specs`** looks at all the specs at once, for capabilities with no spec and promises in the wrong one.
 - **`tidy-specs`** looks at how each spec is written, one at a time. Pass it a spec's name, a list of names, or nothing for all of them.
@@ -83,7 +83,7 @@ For a large cleanup, organize first, so nobody tidies text that's about to move.
 ## Before merging
 
 1. Run `make check` yourself, then wait for GitHub's checks to pass. It installs the project's packages, which is always fine.
-2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. Check that the maps still match the app, even if you didn't mean to change how screens connect.
+2. If a screen changed, run `make screenshots` in `mobile/` and look at the pictures. Add new screens to `mobile/e2e/screens.spec.ts`. Check that the maps still match the app, even if you didn't mean to change how screens connect.
 3. Have a new subagent review the diff without your reasoning. Fix what's real.
 
 Never weaken a test or a spec to get past a check.

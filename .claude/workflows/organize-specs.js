@@ -1,6 +1,6 @@
 export const meta = {
   name: 'organize-specs',
-  description: 'Check that openspec/specs/ is the right set of specs, with each promise in the right one, and plan the moves that would fix it. Given a plan the user approved, make the moves and check that no promise was lost. Leaves the work uncommitted.',
+  description: 'Check that mobile/openspec/specs/ is the right set of specs, with each promise in the right one, and plan the moves that would fix it. Given a plan the user approved, make the moves and check that no promise was lost. Leaves the work uncommitted.',
   whenToUse: 'When promises may be missing or in the wrong spec, or the guidelines about what needs a spec have changed. Without a plan it changes nothing: it returns one for the user to approve. Then pass { plan }, the way they approved it. A request in your own words narrows what it looks at. For how a spec is written, use tidy-specs.',
   phases: [
     { title: 'Find', detail: 'One agent compares all the specs with the code. Often there is nothing worth changing' },
@@ -36,7 +36,7 @@ const problemList = description => ({
 const ORGANIZATION = {
   type: 'object',
   properties: {
-    specs: specNames('The name of every folder in openspec/specs/, found by searching before you read any'),
+    specs: specNames('The name of every folder in mobile/openspec/specs/, found by searching before you read any'),
     specsRead: specNames('The names from specs whose spec.md you read in full'),
     capabilities: strings('Each capability you found in the code, and the spec that holds its promises, or "none"'),
     problems: problemList('Medium or larger problems, as your instructions define them. Empty if there are none, which is a normal result.'),
@@ -61,7 +61,7 @@ const PLAN = {
             type: 'array',
             minItems: 1,
             items: { type: 'string' },
-            description: 'Every file the move may change, create or delete, as a path from the root of the project, such as openspec/specs/my-gym/spec.md',
+            description: 'Every file the move may change, create or delete, as a path from the root of the project, such as mobile/openspec/specs/my-gym/spec.md',
           },
           fixes: { type: 'array', items: { type: 'integer' }, description: 'The numbers of the problems it fixes' },
           outcome: { type: 'string', description: 'What has to be true when it is done, including where each promise that moves ends up. Not how to word it.' },
@@ -91,8 +91,8 @@ const START = {
   type: 'object',
   properties: {
     commit: { type: 'string', description: 'What git rev-parse HEAD prints' },
-    uncommitted: strings('Each file under openspec/specs/ that git status --porcelain lists. Empty if there are none.'),
-    specs: specNames('The name of every folder in openspec/specs/'),
+    uncommitted: strings('Each file under mobile/openspec/specs/ that git status --porcelain lists. Empty if there are none.'),
+    specs: specNames('The name of every folder in mobile/openspec/specs/'),
   },
   required: ['commit', 'uncommitted', 'specs'],
 }
@@ -217,7 +217,7 @@ if (!Array.isArray(approved.moves) || !approved.moves.length) return { result: '
 phase('Move')
 // Several agents share this checkout, so the packages have to be there before they start.
 const start = await agent(
-  `If this checkout has no node_modules folder, run \`npm ci\`. Then report on the specs in openspec/specs/. Change nothing else.`,
+  `If this checkout has no node_modules folder, run \`npm ci\`. Then report on the specs in mobile/openspec/specs/. Change nothing else.`,
   { label: 'start', effort: 'low', schema: START }
 )
 if (!start) return { result: 'NOT STARTED', reason: 'The agent that looks at the checkout failed or was stopped.' }

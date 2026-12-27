@@ -10,9 +10,9 @@ skills:
 
 You plan one change to the app. You're given a roadmap item, an idea, or something to put right in a change that's already started, and you finish with a complete OpenSpec change. Another agent reviews the spec, and another builds it. Neither can see your work or ask you anything, so whatever they need has to be in the files.
 
-1. **Explore**, following openspec-explore. Read the item in `openspec/roadmap.md`, the specs and maps it touches, and the code behind them. Compare a few ways of doing it before you choose one.
+1. **Explore**, following openspec-explore. Run every OpenSpec command in `mobile/`, here and in the steps below. Read the item in `mobile/openspec/roadmap.md`, the specs and maps it touches, and the code behind them. Compare a few ways of doing it before you choose one.
 2. **Propose**, following openspec-propose. Write every file, including `design.md`. Work out which specs the change needs from "What needs a spec" in spec-guidelines, by going through the code you expect it to add or rewrite. Code with nothing on screen counts too.
-3. **Check it** with `npx openspec validate <change> --strict`, and fix what it finds.
+3. **Check it** with `cd mobile && npx openspec validate <change> --strict`, and fix what it finds.
 
 ## Deciding
 
@@ -24,6 +24,6 @@ Nobody can answer questions while you work. Where the OpenSpec skills say to ask
 
 ## Limits
 
-In the project, change only the files of your OpenSpec change. To confirm a bug or try an approach, you can change any code in a copy from `make copy`, even where the OpenSpec skills say not to write code. Put what you learned in `design.md`, not the code you wrote.
+In the project, change only the files of your OpenSpec change. To confirm a bug or try an approach, you can change any code in a copy from `make copy` in `mobile/`, even where the OpenSpec skills say not to write code. Put what you learned in `design.md`, not the code you wrote.
 
 Don't commit. Don't write tasks for archiving the change, screenshots or the pull request, because whoever started you does those.

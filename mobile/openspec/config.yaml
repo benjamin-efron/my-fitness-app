@@ -2,7 +2,8 @@ schema: spec-driven
 
 context: |
   Personal iOS workout app: Expo, React Native, TypeScript. All data stays on the device.
-  openspec/roadmap.md is what we want next; openspec/specs/ is what the app does now.
+  Paths here start from the top of the repo.
+  mobile/openspec/roadmap.md is what we want next; mobile/openspec/specs/ is what the app does now.
 
 rules:
   proposal:
@@ -29,7 +30,7 @@ rules:
       put the tests in their own task after the code.
     - >-
       Always include one task, after the code is written, to compare the app with the maps in
-      design/. It ends in one of two ways: the maps are updated, or they're confirmed to still
+      mobile/design/. It ends in one of two ways: the maps are updated, or they're confirmed to still
       match. Don't decide which while planning. Follow .claude/skills/maps/SKILL.md.
 
 operations:
@@ -40,7 +41,7 @@ operations:
         tests for cases that only became clear once the code was written, and for corner cases
         that matter. Don't dwell on it, or test what's trivial.
       - >-
-        When every task is done, run `make coverage`, and test what matters among the changed
+        When every task is done, run `make coverage` in mobile/, and test what matters among the changed
         lines it lists. Not every line needs a test.
 
 skillsScope: project

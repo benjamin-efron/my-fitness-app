@@ -2,7 +2,7 @@
 
 What the user wants and the app doesn't do yet. Agents build from this while the user is away, so it's only for intentions that are ready to build:
 
-- What the app does today belongs in `openspec/specs/`, not here.
+- What the app does today belongs in `mobile/openspec/specs/`, not here.
 - Bugs are GitHub issues labelled `bug`.
 
 The Roadmap section of `.claude/skills/development/SKILL.md` says how to add, build and finish items. Each one looks like this, and only the intent is required:
@@ -121,6 +121,28 @@ Improve the checks GitHub runs on pull requests, so automated tests and checks a
 
 The user wants to be there for these. Don't start one unless they ask.
 
+### A real backend
+
+A backend for the app, built in this repo beside it. First the repo becomes a monorepo, then the backend runs and is tested locally, and only much later is it hosted for real.
+
+**Constraints:**
+- This repo is public, so nothing in it can rely on staying hidden: no secrets, account details, real workout data, or names and emails of people who use the app.
+- Nothing here deploys anything or holds infrastructure. That lives in a separate private repo, where a deploy is started by hand or by an agent, for one exact commit. Merging here never deploys.
+- The app on `main` keeps working without a backend. Backend code can merge to `main`, since the app doesn't use it. The app's connection to it stays on a feature branch until the backend is hosted.
+- Requests are turned away before they reach the backend's code unless they're signed in, so forgetting a check in one place doesn't open it to everyone.
+- Before anything is hosted, the user does a deeper security pass. Before it holds real data, every deploy needs the user's approval, enforced by something an agent can't get around.
+
+**Reasoning:** One repo, because most backend work changes the app and the backend together, and the skills, agents and workflows cover both. It stays public as a portfolio. Friends and family may get accounts some day. If it ever opens to people the user doesn't know, the repo goes private, and that's worth reconsidering before friends and family join too, because going private doesn't take back what was already public.
+
+**Steps:**
+1. Convert to a monorepo: the app in `mobile/`, the backend in `backend/`, each with its own packages, Makefile, scripts, maps and `openspec/`. They share the agent tooling at the top. Code goes in a shared folder only once both need it.
+2. Protect `main`, so a change needs a pull request and passing checks.
+3. With the user, choose the language, framework and local database, and what the backend does first. Then build a small version that runs locally with made-up data.
+4. Host it, after the security pass.
+
+**Log:**
+- Built: the app is in `mobile/`, with everything that's only about it. The agent tooling stays at the top. There's no `backend/` yet.
+
 ### Adjust the week as it goes
 
 Support adjusting the program partway through a week, to vary how much work there is to do. Flexibility is an important part of how the program is meant to work, so this is a core feature, but it isn't needed yet and a lot comes before it.
@@ -131,7 +153,7 @@ Go through the whole app and make it look better and easier to use.
 
 ### Visual theme
 
-A real theme, replacing the placeholder in `src/constants/theme.ts`.
+A real theme, replacing the placeholder in `mobile/src/constants/theme.ts`.
 
 ### Safer storage
 
@@ -145,12 +167,12 @@ Take RepDB's data out of this public repo, and out of its Git history. Their lic
 
 A map of how the app's code is organized, and custom lint rules that keep the code to it, so each layer only calls the ones below it.
 
-**Reasoning:** The maps in `design/` only show screens, so code with nothing on screen doesn't appear anywhere, and it's easy to miss that it needs a spec. The idea comes from OpenAI's article on harness engineering, where agents work from an architecture map and linters enforce its layers. This app is far smaller, so it can start small.
+**Reasoning:** The maps in `mobile/design/` only show screens, so code with nothing on screen doesn't appear anywhere, and it's easy to miss that it needs a spec. The idea comes from OpenAI's article on harness engineering, where agents work from an architecture map and linters enforce its layers. This app is far smaller, so it can start small.
 
-Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
+Found in December 2026: `mobile/src/data/dayPlan.ts` imports `mobile/src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
 
 **Log:**
-- Built: a place for our own lint rules in `lint/`, and the first three: only `src/data/` uses the database, colors come from the theme, and modules are used through their index (#98). There's no map yet, and no rule about layers.
+- Built: a place for our own lint rules in `mobile/lint/`, and the first three: only `mobile/src/data/` uses the database, colors come from the theme, and modules are used through their index (#98). There's no map yet, and no rule about layers.
 
 ### Specs for functionality, not screens
 

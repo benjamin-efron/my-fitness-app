@@ -20,11 +20,11 @@ CHECKS = {
 }
 
 
-def run(command):
+def run(command, folder=ROOT):
     """Run a command quietly and return its result."""
     return subprocess.run(
         command.split(),
-        cwd=ROOT,
+        cwd=folder,
         env={**os.environ, "CI": "1", "NO_COLOR": "1"},  # CI keeps Expo from asking questions
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

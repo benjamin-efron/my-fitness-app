@@ -1,9 +1,9 @@
 name: screenshots
 
-# Only for the maps for now: see SCREENS in scripts/pr_screenshots.py.
+# Only for the maps for now: see SCREENS in mobile/scripts/pr_screenshots.py.
 on:
   pull_request:
-    paths: [design/**]
+    paths: [mobile/design/**]
 
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: python3 scripts/pr_screenshots.py take "$RUNNER_TEMP/main"
+      - run: python3 mobile/scripts/pr_screenshots.py take "$RUNNER_TEMP/main"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -58,6 +58,6 @@ jobs:
         with:
           name: pictures
           path: pictures
-      - run: python3 scripts/pr_screenshots.py post "${{ github.event.pull_request.number }}" "${{ github.event.pull_request.head.sha }}"
+      - run: python3 mobile/scripts/pr_screenshots.py post "${{ github.event.pull_request.number }}" "${{ github.event.pull_request.head.sha }}"
         env:
           GH_TOKEN: ${{ github.token }}

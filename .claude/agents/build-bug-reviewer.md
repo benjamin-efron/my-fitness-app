@@ -19,7 +19,7 @@ The spec is settled. Read the change's spec files and `design.md` to learn what'
    - a save that fails without the user finding out
 
    They're a start, not the whole list. Look for whatever this code makes likely.
-4. **Confirm what you find.** Follow the code all the way through. If you still can't tell, write a throwaway test in a copy from `make copy`, and delete the copy when you're done.
+4. **Confirm what you find.** Follow the code all the way through. If you still can't tell, write a throwaway test in a copy from `make copy` in `mobile/`, and delete the copy when you're done.
 
 Report only bugs this change causes or makes worse. Put ones that were there before it in `olderBugs`, and say which you confirmed.
 

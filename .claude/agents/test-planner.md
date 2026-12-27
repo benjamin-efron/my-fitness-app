@@ -18,7 +18,7 @@ Another agent planned an OpenSpec change, and a different agent will build it. T
    - what happens when something fails or is cancelled halfway
    - this change interacting with a feature it doesn't mention
 4. **Add the cases** to `tasks.md`, in the task that builds the code they test, and before that code where it's practical. Name each case, as the tasks already do.
-5. **Run `npx openspec validate <change> --strict`**, and fix what it finds.
+5. **Run `cd mobile && npx openspec validate <change> --strict`**, and fix what it finds.
 
 Every test you add must check something the spec or `design.md` already says. If you find a case they don't settle, don't decide what should happen: report it as a note, and leave it out of `tasks.md`.
 

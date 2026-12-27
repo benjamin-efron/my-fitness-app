@@ -14,7 +14,7 @@ A **requirement** states a rule. Its **scenarios** are examples of that rule in 
 **Every capability in the app's code has a spec, whether or not the user can see it.** A capability is one job the app does, that the user or other code relies on. Some have screens, like logging a workout. Others only work behind the scenes, like working out muscle group tiers or, if the app had them, making backups.
 
 - **Size:** you can name the job in a few words, and it has rules of its own. It's usually bigger than a function or a file, and often smaller than a whole area of the app. A helper that only serves one capability is part of that one.
-- **What counts:** the code the app runs, in `src/`, and the data in `data/`. Tests, scripts, screenshots, prototypes, workflows and settings don't need a spec, and neither does code in `src/` that only serves them, such as sample data.
+- **What counts:** the code the app runs, in `mobile/src/`, and the data in `mobile/data/`. Tests, scripts, screenshots, prototypes, workflows and settings don't need a spec, and neither does code in `mobile/src/` that only serves them, such as sample data.
 
 **Test:** take each piece of app code a change adds or rewrites. Which spec says what it can be counted on to do? If none does, the change adds to an existing spec or writes a new one. That includes older code that never had a spec, once a change rewrites it.
 
@@ -76,7 +76,7 @@ The same goes for how the code is built. Leave out names of files, functions, ta
 
 ## 4. Say each thing once
 
-This covers the whole of `openspec/specs/`, not just one file.
+This covers the whole of `mobile/openspec/specs/`, not just one file.
 
 **Test:** if you deleted this requirement or scenario, would the specs lose a promise? If not, delete it.
 

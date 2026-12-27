@@ -39,12 +39,12 @@ yarn-error.*
 example
 
 # generated native folders
-/ios
-/android
+/mobile/ios
+/mobile/android
 
 # drawn from the D2 files by `make build-map`
-design/*.svg
-design/*.png
+mobile/design/*.svg
+mobile/design/*.png
 
 # screenshots
 screenshots/

@@ -39,7 +39,7 @@ def take(main_code):
     import maps
     from screenshots import ROOT, build, take as take_pictures
 
-    main_code = Path(main_code).resolve()
+    main_code = Path(main_code).resolve() / "mobile"
     worked = True
 
     # Screens go first, because taking them empties the folder.

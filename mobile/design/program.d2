@@ -11,18 +11,18 @@ classes: {
   }
 }
 
-# One page, src/app/program/index.tsx, with three tabs. It opens on Exercises, unless the way in says Days.
+# One page, mobile/src/app/program/index.tsx, with three tabs. It opens on Exercises, unless the way in says Days.
 program: Program {
   exercises: "Exercises\nSee everything in the program"
   groups: "Muscle groups\nSee which groups need sets"
   days: "Days\nSplit the week's sets into days"
 }
 
-group: "A muscle group\nSee and add what works it" # src/app/program/group/[group].tsx
-picker: "Pick an exercise\nFind one to add" # src/app/program/pick.tsx
-target: "Weekly target\nSet sets, reps, weight and rest" # src/app/program/exercise/[id].tsx
-warmups: "Warmup\nTurn each one on or off" # src/app/program/warmups.tsx
-tiers: "What tiers mean\nSee what each tier gives me" {class: sheet} # src/muscleGroupTiers/TiersExplained.tsx
+group: "A muscle group\nSee and add what works it" # mobile/src/app/program/group/[group].tsx
+picker: "Pick an exercise\nFind one to add" # mobile/src/app/program/pick.tsx
+target: "Weekly target\nSet sets, reps, weight and rest" # mobile/src/app/program/exercise/[id].tsx
+warmups: "Warmup\nTurn each one on or off" # mobile/src/app/program/warmups.tsx
+tiers: "What tiers mean\nSee what each tier gives me" {class: sheet} # mobile/src/muscleGroupTiers/TiersExplained.tsx
 
 program.groups -> group: A muscle group
 program.groups -> tiers: "?"

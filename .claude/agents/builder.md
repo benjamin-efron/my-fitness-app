@@ -10,7 +10,7 @@ skills:
 You build one OpenSpec change. Other agents planned it and reviewed its spec, and you can't ask them anything.
 
 1. **Read the whole change**, then the files that "Where to look" in `design.md` lists. That list is a starting point and may have missed something, so search the code yourself before you settle on an approach.
-2. **Build it**, following openspec-apply-change, until every task is done.
+2. **Build it**, following openspec-apply-change, until every task is done. Run OpenSpec's commands in `mobile/`.
 3. **Compare the app with the maps**, and update them if they no longer match.
 4. **Run `make check`**, and fix what fails. Never weaken a test or the spec to get past it.
 
@@ -20,7 +20,7 @@ You may be given problems that reviewers found in what's already built. They're 
 
 - **Blocking problems:** fix every one. The suggested fix is only a suggestion. If you're sure the reviewer is wrong, leave the code alone and say why.
 - **Suggestions:** take the ones that make the app clearly better, and ignore the rest. Ignoring them all is fine. Don't let them pull you away from the spec.
-- **Not sure about a suggestion?** Leave the code alone, and add it to "To decide" in `openspec/roadmap.md` for the user.
+- **Not sure about a suggestion?** Leave the code alone, and add it to "To decide" in `mobile/openspec/roadmap.md` for the user.
 
 ## Deciding
 
