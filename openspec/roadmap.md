@@ -121,6 +121,25 @@ Improve the checks GitHub runs on pull requests, so automated tests and checks a
 
 The user wants to be there for these. Don't start one unless they ask.
 
+### A real backend
+
+A backend for the app, built in this repo beside it. First the repo becomes a monorepo, then the backend runs and is tested locally, and only much later is it hosted for real.
+
+**Constraints:**
+- This repo is public, so nothing in it can rely on staying hidden: no secrets, account details, real workout data, or names and emails of people who use the app.
+- Nothing here deploys anything or holds infrastructure. That lives in a separate private repo, where a deploy is started by hand or by an agent, for one exact commit. Merging here never deploys.
+- The app on `main` keeps working without a backend. Backend code can merge to `main`, since the app doesn't use it. The app's connection to it stays on a feature branch until the backend is hosted.
+- Requests are turned away before they reach the backend's code unless they're signed in, so forgetting a check in one place doesn't open it to everyone.
+- Before anything is hosted, the user does a deeper security pass. Before it holds real data, every deploy needs the user's approval, enforced by something an agent can't get around.
+
+**Reasoning:** One repo, because most backend work changes the app, the backend and the specs together, and the skills, agents and workflows cover both. It stays public as a portfolio. Friends and family may get accounts some day. If it ever opens to people the user doesn't know, the repo goes private, and that's worth reconsidering before friends and family join too, because going private doesn't take back what was already public.
+
+**Steps:**
+1. Convert to a monorepo: the app in `mobile/`, the backend in `backend/`, and one set of specs, maps, scripts and agent tooling for both. Code goes in a shared folder only once both need it.
+2. Protect `main`, so a change needs a pull request and passing checks.
+3. With the user, choose the language, framework and local database, and what the backend does first. Then build a small version that runs locally with made-up data.
+4. Host it, after the security pass.
+
 ### Adjust the week as it goes
 
 Support adjusting the program partway through a week, to vary how much work there is to do. Flexibility is an important part of how the program is meant to work, so this is a core feature, but it isn't needed yet and a lot comes before it.
