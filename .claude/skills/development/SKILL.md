@@ -83,7 +83,7 @@ For a large cleanup, organize first, so nobody tidies text that's about to move.
 ## Before merging
 
 1. Run `make check` yourself, then wait for GitHub's checks to pass. It installs the project's packages, which is always fine.
-2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. Check that the maps still match the app, even if you didn't mean to change how screens connect.
+2. If a screen changed, run `make screenshots` and look at the pictures. Add new screens to `mobile/e2e/screens.spec.ts`. Check that the maps still match the app, even if you didn't mean to change how screens connect.
 3. Have a new subagent review the diff without your reasoning. Fix what's real.
 
 Never weaken a test or a spec to get past a check.

@@ -140,6 +140,9 @@ A backend for the app, built in this repo beside it. First the repo becomes a mo
 3. With the user, choose the language, framework and local database, and what the backend does first. Then build a small version that runs locally with made-up data.
 4. Host it, after the security pass.
 
+**Log:**
+- Built: the app is in `mobile/`, with its own packages. Specs, maps, scripts and agent tooling stay at the top for both halves. There's no `backend/` yet.
+
 ### Adjust the week as it goes
 
 Support adjusting the program partway through a week, to vary how much work there is to do. Flexibility is an important part of how the program is meant to work, so this is a core feature, but it isn't needed yet and a lot comes before it.
@@ -150,7 +153,7 @@ Go through the whole app and make it look better and easier to use.
 
 ### Visual theme
 
-A real theme, replacing the placeholder in `src/constants/theme.ts`.
+A real theme, replacing the placeholder in `mobile/src/constants/theme.ts`.
 
 ### Safer storage
 
@@ -166,10 +169,10 @@ A map of how the app's code is organized, and custom lint rules that keep the co
 
 **Reasoning:** The maps in `design/` only show screens, so code with nothing on screen doesn't appear anywhere, and it's easy to miss that it needs a spec. The idea comes from OpenAI's article on harness engineering, where agents work from an architecture map and linters enforce its layers. This app is far smaller, so it can start small.
 
-Found in December 2026: `src/data/dayPlan.ts` imports `src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
+Found in December 2026: `mobile/src/data/dayPlan.ts` imports `mobile/src/muscleGroupTiers`, whose index also exports UI components, so code that saves data loads UI.
 
 **Log:**
-- Built: a place for our own lint rules in `lint/`, and the first three: only `src/data/` uses the database, colors come from the theme, and modules are used through their index (#98). There's no map yet, and no rule about layers.
+- Built: a place for our own lint rules in `mobile/lint/`, and the first three: only `mobile/src/data/` uses the database, colors come from the theme, and modules are used through their index (#98). There's no map yet, and no rule about layers.
 
 ### Specs for functionality, not screens
 

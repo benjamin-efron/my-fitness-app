@@ -37,17 +37,17 @@ def run(*command, folder=None, check=True):
 
 def take(main_code):
     import maps
-    from screenshots import ROOT, build, take as take_pictures
+    from screenshots import MOBILE, ROOT, build, take as take_pictures
 
     main_code = Path(main_code).resolve()
     worked = True
 
     # Screens go first, because taking them empties the folder.
     if SCREENS:
-        worked = build(ROOT) and take_pictures(ROOT, AFTER)
+        worked = build(MOBILE) and take_pictures(MOBILE, AFTER)
         # If main can't be built or a screen is new, there's just less to compare with.
-        if run("npm", "ci", folder=main_code, check=False).returncode == 0 and build(main_code):
-            take_pictures(main_code, BEFORE)
+        if run("npm", "ci", folder=main_code, check=False).returncode == 0 and build(main_code / "mobile"):
+            take_pictures(main_code / "mobile", BEFORE)
 
     worked = maps.take(ROOT, AFTER) and worked
     maps.take(main_code, BEFORE)

@@ -1,26 +1,22 @@
 # SimpleFitnessApp
 
-A personal workout tracking app for iOS built with Expo + React Native. Targets iOS only via Expo Go during prototyping. No networking — everything is local.
+A personal workout tracking app for iOS. No networking — everything is local. A backend is planned: see "A real backend" in `openspec/roadmap.md`.
 
-## Tech Stack
+This is a monorepo. The app is in `mobile/`, and `mobile/CLAUDE.md` says how it works: **read it before planning or changing anything in there.** This file covers the whole repo.
 
-Exact versions are in `package.json`.
-
-- **Expo** with Expo Router (file-based routing, `src/app/` directory)
-- **React Native** and **React**
-- **TypeScript**
-- **expo-sqlite** for everything the app saves, with plain SQL and no ORM
-- **react-native-reanimated** and **react-native-gesture-handler** already installed
+**The repo is public.** Never commit secrets, account details, real workout data, or names and emails of people who use the app. Deploys and infrastructure don't belong here either.
 
 ## Commands
 
-Use these rather than the tools behind them. They install packages first if needed, so they work in a fresh checkout.
+Use these rather than the tools behind them. They install packages first if needed, so they work in a fresh checkout. Run them from the top of the repo.
+
+Packages are installed once, at the top, for the whole repo. The top `package.json` has the tools everything shares, and `mobile/package.json` has the app's. To add one to the app, run `npx expo install <package>` in `mobile/`.
 
 | Command | What it does | When to use it |
 |---|---|---|
 | `make start` | Starts the app for Expo Go | To try the app on a phone |
-| `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
-| `make lint` | Checks the code against the lint rules, including our own in `lint/` | While working, or after adding a rule. `make check` runs it |
+| `make test` | Runs the tests | While working. For one file, use `npm test -w mobile -- <file>`, with its path in `mobile/` |
+| `make lint` | Checks the code against the lint rules, including our own in `mobile/lint/` | While working, or after adding a rule. `make check` runs it |
 | `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `scripts/coverage.py` explains its other modes |
 | `make copy` | Makes a throwaway copy of the project, including work not committed yet, and says how to run tests in it and delete it | To try a code change without touching the project |
 | `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
@@ -36,20 +32,12 @@ When adding a tool, give it a one-word command and a row here. Anything complex 
 ## Project Structure
 
 ```
-src/
-  app/           # Expo Router pages and layouts (file = route)
-  components/    # Shared UI components
-  hooks/         # Custom hooks
-  constants/     # Theme, colors, etc.
-  testing/       # Helpers for tests, and for giving the app sample data
-__mocks__/       # Stand-ins for packages Jest can't run, used by every test
-e2e/             # The screens to take pictures of, and sample data for them
+mobile/          # The app: code, exercise data, tests and lint rules. See its CLAUDE.md
+openspec/        # Specs and the roadmap, for the whole repo
 design/          # Maps of the app, in D2
-lint/            # Our own lint rules, which `make check` runs. `index.js` says how to add one
 prototypes/      # Throwaway HTML sketches of ideas, which Git ignores. See its CLAUDE.md
 scripts/         # Python scripts, run through the Makefile
 .archive/        # Old files kept for reference: ignore unless pointed there
-data/            # Static JSON data (exercise database lives here)
 ```
 
 ## OpenSpec
@@ -59,14 +47,6 @@ OpenSpec is one of this project's packages, not installed on the computer. Its s
 ## Research
 
 `spec.md` docs across this repo's features cite formulas/rationale from a `research/` directory that lives one level above this project's root (i.e. `../research/` relative to here, a sibling of `my-fitness-app/`, not inside this repo). Check citations there when a spec references a `research/NN-*.md` source.
-
-## Data & Storage
-
-- **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data, so it isn't in the SQLite database. Don't edit it by hand: it's written by the newest `scripts/convert_repdb_*.py` in `../db_fetch_notebook/`, which also keeps the original download. That path is from the main checkout, not a worktree.
-- **Everything the app saves** (gym, calibrations, program, workouts) is in SQLite tables on the phone, defined in `src/data/schema.ts`.
-- **Everything goes through `src/data/database.ts`**, which keeps saves complete and in order. Read its comment before writing a query. SQL stays in `src/data/`, and has to work on Postgres too, since the data may move there later.
-- **There are no migrations.** Changing a table does nothing for a phone that already has it: what's saved in it stops being read, and nothing new of that kind can be saved. So a pull request that changes a table has to tell the user to use "Clear everything" in the debug tools.
-- No backend, no networking, no auth.
 
 ## How Development Works
 
@@ -82,7 +62,4 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
 ## Development Approach
 
 - **Vibe-coded prototyping phase** — prioritize shipping working UI over perfect architecture
-- iOS only — do not add Android-specific code or workarounds
-- Use Expo Go for development; no native build needed yet
 - Avoid over-abstracting — keep data flow simple and co-located until patterns emerge naturally
-- Use `src/constants/theme.ts` for colors and typography — currently a minimal placeholder stub, not a finished design system; see the file's header comment

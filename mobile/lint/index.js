@@ -4,7 +4,7 @@
  * To add one, put a file in `rules/` with a test beside it. It's picked up by itself, and
  * its file name is its name. Each file exports:
  *
- * - `files` and `ignores`: where it applies, as paths from the project's root
+ * - `files` and `ignores`: where it applies, as paths from `mobile/`
  * - `rule`: an ordinary ESLint rule. https://eslint.org/docs/latest/extend/custom-rules
  *
  * Run lint with `make lint`. `npx expo lint` remembers which files passed, and doesn't notice

@@ -25,21 +25,21 @@ classes: {
   }
 }
 
-home: "Home\nGet to everything else" # src/app/index.tsx
+home: "Home\nGet to everything else" # mobile/src/app/index.tsx
 
-history: "History\nSee how often I work out, and what I did" # src/app/history/index.tsx
+history: "History\nSee how often I work out, and what I did" # mobile/src/app/history/index.tsx
 
 # An area with its own map is one box here. Every way into it from elsewhere is
 # still an arrow, saying where it lands if that isn't the area's first screen.
-workout: "Workout\nPick a day and log it. See workout.d2" # src/app/workout/
-program: "Program\nPlan the week's sets. See program.d2" # src/app/program/
+workout: "Workout\nPick a day and log it. See workout.d2" # mobile/src/app/workout/
+program: "Program\nPlan the week's sets. See program.d2" # mobile/src/app/program/
 
 setup: Setup {
-  gym: "My Gym\nSay what equipment I have" # src/app/gym/index.tsx
-  calibrate: "Calibration\nSee which muscle groups have calibrated exercises" # src/app/calibrate/index.tsx
-  group: "A muscle group\nFind an exercise for it to calibrate" # src/app/calibrate/group/[group].tsx
-  filters: "Filters\nNarrow the exercises" {class: sheet} # src/exerciseFilters/FilterSheet.tsx
-  form: "Calibrate an exercise\nRecord one set taken to failure" # src/app/calibrate/[id].tsx
+  gym: "My Gym\nSay what equipment I have" # mobile/src/app/gym/index.tsx
+  calibrate: "Calibration\nSee which muscle groups have calibrated exercises" # mobile/src/app/calibrate/index.tsx
+  group: "A muscle group\nFind an exercise for it to calibrate" # mobile/src/app/calibrate/group/[group].tsx
+  filters: "Filters\nNarrow the exercises" {class: sheet} # mobile/src/exerciseFilters/FilterSheet.tsx
+  form: "Calibrate an exercise\nRecord one set taken to failure" # mobile/src/app/calibrate/[id].tsx
 
   calibrate -> group: A muscle group
   calibrate -> form: An exercise, when searching
@@ -47,7 +47,7 @@ setup: Setup {
   group -> filters: Filters
 }
 
-debug: "Debug tools\nClear saved data" # src/app/debug/index.tsx
+debug: "Debug tools\nClear saved data" # mobile/src/app/debug/index.tsx
 
 home -> workout: "Start workout.\nStraight to logging with one unfinished"
 home -> history: History

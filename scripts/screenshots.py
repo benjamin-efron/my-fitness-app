@@ -1,7 +1,7 @@
 """Take a picture of each screen of the app, as it looks in a phone-sized browser.
 
 Run it with `make screenshots`. The pictures go in screenshots/, and the list of
-screens is in e2e/screens.spec.ts.
+screens is in mobile/e2e/screens.spec.ts.
 """
 
 import os
@@ -11,9 +11,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MOBILE = ROOT / "mobile"
 
 
-def run(command, folder=ROOT, **settings):
+def run(command, folder=MOBILE, **settings):
     """Run a command, showing its output. Return whether it worked."""
     return subprocess.run(command.split(), cwd=folder, env={**os.environ, **settings}).returncode == 0
 
@@ -32,9 +33,9 @@ def main():
     # Downloads the browser the first time, and does nothing after that.
     if not run("npx playwright install chromium"):
         sys.exit("\nCouldn't get the browser.")
-    if not build(ROOT):
+    if not build(MOBILE):
         sys.exit("\nThe app didn't build.")
-    if not take(ROOT, ROOT / "screenshots"):
+    if not take(MOBILE, ROOT / "screenshots"):
         sys.exit("\nSome screens failed. See screenshots/*.failed.png and *.failed.txt.")
     print("\nThe pictures are in screenshots/.")
 

@@ -8,16 +8,18 @@ import json
 import shutil
 import sys
 
-from check import CHECKS, ROOT, last_lines, run, run_checks
+from check import CHECKS, MOBILE, ROOT, last_lines, run, run_checks
 
-PACKAGE_JSON = ROOT / "package.json"
+# OpenSpec is the whole repo's, and Expo is the app's.
+ROOT_PACKAGES = ROOT / "package.json"
+MOBILE_PACKAGES = MOBILE / "package.json"
 OPENSPEC = "@fission-ai/openspec"
 # OpenSpec writes its skills to .agents, and links to them from .claude.
 SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
-CHANGED = ["package.json", "package-lock.json", *SKILL_FOLDERS]
+CHANGED = ["package.json", "mobile/package.json", "package-lock.json", *SKILL_FOLDERS]
 
 # Only worth running when something has changed.
-UPDATE_CHECKS = {**CHECKS, "Expo setup": "npx -y expo-doctor"}
+UPDATE_CHECKS = {**CHECKS, "Expo setup": (MOBILE, "npx -y expo-doctor")}
 
 
 def must_run(command):
@@ -48,7 +50,7 @@ def changes():
 def out_of_date_packages():
     """Ask Expo which packages don't match the installed version of Expo."""
     # This command "fails" when anything is out of date, so judge it by its output.
-    result = run("npx expo install --check --json")
+    result = run("npx expo install --check --json", MOBILE)
     try:
         return json.loads(result.stdout)["dependencies"]
     except (ValueError, KeyError):
@@ -56,26 +58,29 @@ def out_of_date_packages():
 
 
 def set_versions(expo_version, openspec_version, packages):
-    """Write the new versions into package.json."""
-    package_json = json.loads(PACKAGE_JSON.read_text())
+    """Write the new versions into both package.json files."""
+    package_json = json.loads(MOBILE_PACKAGES.read_text())
     package_json["dependencies"]["expo"] = f"~{expo_version}"
     for package in packages:
         group = package_json[package["packageType"]]
         group[package["packageName"]] = package["expectedVersionOrRange"]
 
-    # An exact version, because OpenSpec's skills are written for it.
-    package_json["devDependencies"][OPENSPEC] = openspec_version
-
     # Expo doesn't manage the test library, but it has to keep up with Expo.
     newest = must_run("npm view @testing-library/react-native version").strip()
     package_json["devDependencies"]["@testing-library/react-native"] = f"^{newest}"
 
-    PACKAGE_JSON.write_text(json.dumps(package_json, indent=2) + "\n")
+    MOBILE_PACKAGES.write_text(json.dumps(package_json, indent=2) + "\n")
+
+    # An exact version, because OpenSpec's skills are written for it.
+    root_json = json.loads(ROOT_PACKAGES.read_text())
+    root_json["devDependencies"][OPENSPEC] = openspec_version
+    ROOT_PACKAGES.write_text(json.dumps(root_json, indent=2) + "\n")
 
 
 def clean_install():
     """Install from nothing. Upgrading in place trips over the old versions."""
-    shutil.rmtree(ROOT / "node_modules", ignore_errors=True)
+    for folder in (ROOT, MOBILE):
+        shutil.rmtree(folder / "node_modules", ignore_errors=True)
     (ROOT / "package-lock.json").unlink(missing_ok=True)
     must_run("npm install")
 
@@ -90,7 +95,7 @@ def main():
 
     # Peer conflicts are expected while only Expo is new. The clean install below
     # still catches any that remain.
-    must_run(f"npm install expo@{expo_version} --legacy-peer-deps")
+    must_run(f"npm install expo@{expo_version} --workspace mobile --legacy-peer-deps")
     set_versions(expo_version, openspec_version, out_of_date_packages())
     clean_install()
     # Let OpenSpec rewrite its own skills.

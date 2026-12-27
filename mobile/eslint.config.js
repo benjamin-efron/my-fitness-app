@@ -7,6 +7,6 @@ module.exports = defineConfig([
   expoConfig,
   appRules,
   {
-    ignores: ["dist/*", ".claude/worktrees/*"],
+    ignores: ["dist/*"],
   }
 ]);

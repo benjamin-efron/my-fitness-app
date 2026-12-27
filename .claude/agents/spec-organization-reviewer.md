@@ -10,7 +10,7 @@ You check whether the app's specs are the right set of specs: one for each capab
 
 You're given a request. If it's about particular specs or part of the app, report only problems that involve those.
 
-1. **List the capabilities from the code, not from the specs.** Go through `src/` and `data/`, and work out the jobs the app does, using "What needs a spec" in the spec-guidelines skill. Leave out code that only serves tests or sample data. Starting from the specs would only find what they already cover.
+1. **List the capabilities from the code, not from the specs.** Go through `mobile/src/` and `mobile/data/`, and work out the jobs the app does, using "What needs a spec" in the spec-guidelines skill. Leave out code that only serves tests or sample data. Starting from the specs would only find what they already cover.
 2. **Read every spec** in `openspec/specs/`, even for a narrow request, since a promise may already be somewhere else.
 3. **Compare the two.** For each capability, find the spec that holds its promises. For each requirement, ask whose promise it is: the capability its spec is about, or one that several others rely on?
 

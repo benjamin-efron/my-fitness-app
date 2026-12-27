@@ -28,7 +28,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote
 
-from screenshots import build
+from screenshots import MOBILE, build
 
 ROOT = Path(__file__).resolve().parent.parent
 PROTOTYPES = ROOT / "prototypes"
@@ -63,20 +63,20 @@ class Handler(SimpleHTTPRequestHandler):
     def translate_path(self, path):
         # Everything comes from one address, so the page can give today's app its sample data.
         folders = {f"/prototypes/{i}/": file.parent for i, file in enumerate(self.prototypes)}
-        folders |= {"/prototypes/": PROTOTYPES, "/data/": ROOT / "data"}
+        folders |= {"/prototypes/": PROTOTYPES, "/data/": MOBILE / "data"}
         if path == "/prototypes/":
             path += "compare.html"
         for prefix, folder in folders.items():
             if path.startswith(prefix):
                 self.directory = str(folder)
                 return super().translate_path(path[len(prefix) - 1:])
-        self.directory = str(ROOT / "dist")
+        self.directory = str(MOBILE / "dist")
         file = Path(super().translate_path(path))
         # The app's pages are files like program/pick.html, opened as /program/pick.
         for page in (file, file.with_name(f"{file.name}.html"), file / "index.html"):
             if page.is_file():
                 return str(page)
-        return str(ROOT / "dist" / "index.html")
+        return str(MOBILE / "dist" / "index.html")
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
@@ -94,7 +94,7 @@ def main():
     options = parser.parse_args()
     Handler.prototypes = find(options.paths)
 
-    if not build(ROOT):
+    if not build(MOBILE):
         sys.exit("\nThe app didn't build.")
     address = f"http://localhost:{options.port}/prototypes/"
     try:

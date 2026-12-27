@@ -2,14 +2,14 @@
 
 # Start the app for Expo Go: scan the QR code, or press i for the simulator.
 start: node_modules/.package-lock.json
-	npx expo start --go
+	cd mobile && npx expo start --go
 
 test: node_modules/.package-lock.json
-	npx jest
+	npm test --workspace mobile
 
-# Check the code against the lint rules, including our own in lint/.
+# Check the code against the lint rules, including our own in mobile/lint/.
 lint: node_modules/.package-lock.json
-	npm run lint
+	npm run lint --workspace mobile
 
 # Show the lines changed since main that no test runs. It's information, not a check.
 # For other code, run scripts/coverage.py directly.
@@ -59,6 +59,6 @@ update:
 	python3 scripts/update.py
 
 # Reinstall packages whenever the ones we ask for have changed.
-node_modules/.package-lock.json: package.json package-lock.json
+node_modules/.package-lock.json: package.json mobile/package.json package-lock.json
 	npm ci
 	touch $@

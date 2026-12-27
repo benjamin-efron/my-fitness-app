@@ -2,9 +2,9 @@
 
     python3 scripts/coverage.py changed       Lines changed since main that no test runs. `make coverage` runs this.
     python3 scripts/coverage.py file PATH...  Every line in these files that no test runs.
-    python3 scripts/coverage.py all           How much of each file in src/ the tests run, least first.
+    python3 scripts/coverage.py all           How much of each file in mobile/src/ the tests run, least first.
 
-Every mode runs the whole test suite, so a test anywhere counts.
+Paths start from mobile/, such as src/data/gym.ts. Every mode runs the whole test suite, so a test anywhere counts.
 """
 
 import json
@@ -15,7 +15,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# The app. Everything here runs in it, and every path starts from it.
+ROOT = Path(__file__).resolve().parent.parent / "mobile"
 
 # App code is under src/. Tests, and helpers used only by tests, aren't.
 CODE = re.compile(r"^src/.+\.(ts|tsx)$")
@@ -38,7 +39,7 @@ def changed_lines():
     base = git("merge-base", "HEAD", "origin/main").strip()
     changed = {}
     path = None
-    for line in git("diff", "--unified=0", "--no-renames", base).splitlines():
+    for line in git("diff", "--unified=0", "--no-renames", "--relative", base).splitlines():
         if line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else None
         elif line.startswith("@@") and path:
@@ -110,7 +111,7 @@ def show(path, lines, branches):
 def changed():
     files = changed_lines()
     if not files:
-        print("No app code in src/ has changed since this branch left main.")
+        print("No app code in mobile/src/ has changed since this branch left main.")
         return True
     coverage, passed = run_tests(sorted(files))
     untested = 0
@@ -133,7 +134,7 @@ def changed():
 
 def file(*paths):
     if not paths:
-        sys.exit("Name the files: python3 scripts/coverage.py file src/data/storage.ts")
+        sys.exit("Name the files: python3 scripts/coverage.py file src/data/gym.ts")
     for path in paths:
         if not (ROOT / path).is_file():
             sys.exit(f"There's no file at {path}")

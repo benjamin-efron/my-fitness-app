@@ -1,7 +1,8 @@
 """Make a throwaway copy of the project, to try code changes without touching the real one.
 
     python3 scripts/project_copy.py                      Make a copy. `make copy` runs this.
-    python3 scripts/project_copy.py test COPY FILE...    Run test files in a copy. Anything after them goes to Jest.
+    python3 scripts/project_copy.py test COPY FILE...    Run the app's test files in a copy, by their path in mobile/.
+                                                         Anything after them goes to Jest.
     python3 scripts/project_copy.py delete COPY          Delete a copy.
 
 A copy has everything Git would, including work that isn't committed. Its node_modules is a
@@ -55,7 +56,7 @@ def files_to_copy():
     # A set, because Git lists a file several times during a merge conflict.
     for name in {os.fsdecode(name) for name in listed.split(b"\0") if name}:
         path = Path(name)
-        if name in LEFT_OUT or path.parts[0] == "node_modules":
+        if name in LEFT_OUT or "node_modules" in path.parts:
             continue
         # When a folder was replaced with a link, Git still lists the files it had. Copying
         # them would write through the link.
@@ -91,6 +92,9 @@ def make():
         (copy / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / path, copy / path, follow_symlinks=False)
     (copy / "node_modules").symlink_to(packages)
+    # npm puts a package in here instead when mobile/ needs a different version of it.
+    if (ROOT / "mobile/node_modules").is_dir():
+        (copy / "mobile/node_modules").symlink_to((ROOT / "mobile/node_modules").resolve())
 
     script = f"python3 {shlex.quote(str(SCRIPT))}"
     folder = shlex.quote(str(copy))
@@ -98,7 +102,7 @@ def make():
 
 That's a throwaway copy of the project. Change any code in it.
 
-Run test files in it, such as this one. They're stopped after {TIME_LIMIT} seconds:
+Run the app's test files in it, by their path in mobile/, such as this one. They're stopped after {TIME_LIMIT} seconds:
     {script} test {folder} src/app/index.test.tsx
 
 Delete it when you're done:
@@ -112,7 +116,7 @@ project's packages. Without that file or Git, make commands don't work in it, bu
 def test(path, *arguments):
     copy = find_copy(path)
     if not arguments or arguments[0].startswith("-"):
-        sys.exit("Name the test files to run, by their path in the copy, before any options for Jest.")
+        sys.exit("Name the test files to run, by their path in the copy's mobile/ folder, before any options for Jest.")
 
     # Without this, being cancelled or closing the terminal would skip the `finally` below.
     for stop in (signal.SIGTERM, signal.SIGHUP):
@@ -121,7 +125,7 @@ def test(path, *arguments):
     # Its own session puts Jest and its workers in one group, so they can be stopped together.
     jest = subprocess.Popen(
         ["npx", "jest", "--runTestsByPath", *arguments],
-        cwd=copy,
+        cwd=copy / "mobile",
         stdin=subprocess.DEVNULL,
         start_new_session=True,
     )
