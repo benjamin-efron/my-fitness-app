@@ -134,11 +134,29 @@ A backend for the app, built in this repo beside it. First the repo becomes a mo
 
 **Reasoning:** One repo, because most backend work changes the app and the backend together, and the skills, agents and workflows cover both. It stays public as a portfolio. Friends and family may get accounts some day. If it ever opens to people the user doesn't know, the repo goes private, and that's worth reconsidering before friends and family join too, because going private doesn't take back what was already public.
 
+**Stack:** chosen with the user in December 2026.
+- TypeScript, with Hono for handling requests.
+- Postgres. Locally and in tests it's PGlite, which runs inside Node. The hosted database is chosen later. PGlite has one connection, so before hosting, some tests have to run against an ordinary Postgres server, to catch what goes wrong when two transactions run at once.
+- Drizzle, as a thin layer over SQL: its SQL-like calls, and raw SQL for complicated queries. Not `db.query`, which loads nested objects by itself. `drizzle-kit` writes the migrations as SQL files, which are kept in the repo.
+- Amazon Cognito for signing in, on its Essentials plan, because Lite has no emailed codes. AWS keeps the accounts, and our database only ever holds a user's ID. `aws-jwt-verify`, AWS's own library, checks tokens in the backend.
+- For test data, a small file of made-up workouts. `drizzle-seed` can add more if tests ever need lots of rows.
+- Lean proofs of the most important rules are on hold while the user looks into tools that translate TypeScript. Keep those rules in small functions of their own, with no database or network, so it stays possible.
+
 **Steps:**
 1. Convert to a monorepo: the app in `mobile/`, the backend in `backend/`, each with its own packages, Makefile, scripts, maps and `openspec/`. They share the agent tooling at the top. Code goes in a shared folder only once both need it.
 2. Protect `main`, so a change needs a pull request and passing checks.
-3. With the user, choose the language, framework and local database, and what the backend does first. Then build a small version that runs locally with made-up data.
-4. Host it, after the security pass.
+3. Build the first feature, signing in, described below. The backend runs locally.
+4. With the user, choose what comes next, and add the database for it. Backing up and restoring workouts is one idea.
+5. Host it, after the security pass.
+
+**First feature: signing in.** The user signs in on their phone, and the backend, running on their laptop, answers with who they are. It comes before any database work, because everything after it needs to know whose data it is.
+- The user types their email, then the code Cognito emails them. There are no passwords. Other ways to sign in, such as Apple or passkeys, can come later.
+- It's the app's own screen, which calls Cognito directly. Sending people to Cognito's page and back doesn't suit Expo Go.
+- They stay signed in, so a code is only needed the first time on a phone. Tokens are kept in the iPhone's secure storage.
+- Nobody can sign themselves up. The user adds each person.
+- The backend checks every token itself, even once something in front of it does too. It refuses one that's missing, forged, expired, for another app or from another user pool, and tests cover each of those with tokens made locally.
+- Only the Cognito user pool is in AWS, set up from the separate private repo. Nothing of ours is hosted yet.
+- Not known yet: whether emailed codes need Amazon SES set up first, and whether calling Cognito directly works in Expo Go. Find out before building the rest.
 
 **Log:**
 - Built: the app is in `mobile/`, with everything that's only about it. The agent tooling stays at the top. There's no `backend/` yet.
