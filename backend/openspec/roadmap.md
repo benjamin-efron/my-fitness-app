@@ -30,6 +30,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 
 **Log:**
 - Built: the project itself, with TypeScript, OpenSpec and its own `make check`. It does nothing yet.
+- Built: tests with Vitest, `make coverage` like the app's, and ESLint with rules that use the types.
 
 ## To build
 
@@ -38,18 +39,6 @@ In order, unless the user asks for something else.
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
-
-### Tests
-
-A way to write and run tests, as part of `make check`.
-
-### Coverage
-
-Show which changed lines no test runs, the same way the app's `make coverage` does.
-
-### Linter
-
-Lint rules for the backend's code, as part of `make check`.
 
 ### Hono
 
