@@ -7,8 +7,9 @@ packages:
 	@$(MAKE) --no-print-directory -C .. packages
 
 # Run the backend on this computer, and restart it when the code changes.
+# Its docs are at /docs.
 start: packages
-	node --watch src/index.ts
+	DOCS=on node --watch src/index.ts
 
 # Run the backend in Docker, and wait until it's healthy. Docker has to be running.
 up:

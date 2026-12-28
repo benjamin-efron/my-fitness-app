@@ -6,7 +6,11 @@ import { app } from './app.ts';
 const hostname = process.env['HOST'] ?? '127.0.0.1';
 const port = Number(process.env['PORT'] ?? 3000);
 
-const server = serve({ fetch: app.fetch, hostname, port }, (address) => {
+// Off unless asked for, so the docs can't end up on a hosted backend by accident.
+const docs = process.env['DOCS'] === 'on' ? await import('./docs.ts') : undefined;
+const { fetch } = docs ? docs.withDocs(app) : app;
+
+const server = serve({ fetch, hostname, port }, (address) => {
   console.log(`The backend is running at http://${hostname}:${String(address.port)}`);
 });
 

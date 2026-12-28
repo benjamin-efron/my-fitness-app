@@ -8,7 +8,7 @@ Run these in `backend/`.
 
 | Command | What it does | When to use it |
 |---|---|---|
-| `make start` | Runs the backend at http://127.0.0.1:3000, and restarts it when the code changes. `PORT` and `HOST` change where | To try it on this computer, such as with `curl http://127.0.0.1:3000/health` |
+| `make start` | Runs the backend at http://127.0.0.1:3000, and restarts it when the code changes. `PORT` and `HOST` change where | To try it on this computer, such as with `curl http://127.0.0.1:3000/health`. Docs of every route are at `/docs`, and at `/llms.txt` as Markdown, which is the one for agents to read |
 | `make up` | Builds the backend's Docker image, runs it at http://127.0.0.1:3000 and waits until it's healthy. `PORT` changes the port. For its logs, use `docker compose logs` | After changing `Dockerfile`, `compose.yaml` or the packages it runs on, since `make check` doesn't cover Docker |
 | `make down` | Stops what `make up` started | When you're done with it |
 | `make test` | Runs the tests | While working. For one file, use `npx vitest run <file>` |
@@ -21,6 +21,8 @@ Run these in `backend/`.
 ## Rules
 
 - Node runs the TypeScript files directly, with no build step. So imports name the whole file, such as `./user.ts`, and TypeScript that needs compiling, such as enums, fails the type check.
+- Describe every route with `createRoute`, including what it takes and returns, and add it with `app.openapi`. That checks requests against the description and puts the route in the docs. A test fails if a route is missing from them.
+- The docs are only for this computer: they need `DOCS=on`, which `make start` sets, and the Docker image doesn't have them.
 - Test routes with `app.request('/health')`, which needs no server.
 - Put a test beside the file it covers: `src/user.ts` and `src/user.test.ts`. Import `test` and `expect` from `vitest`.
 - Fix what a lint rule finds rather than turning the rule off.
@@ -30,6 +32,7 @@ Run these in `backend/`.
 ```
 src/
   app.ts         # The routes
+  docs.ts        # The docs of the routes, generated from app.ts
   index.ts       # Starts the server
 Dockerfile       # Builds from the top of the repo. Dockerfile.dockerignore lists what it can use
 compose.yaml     # What `make up` runs

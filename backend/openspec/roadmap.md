@@ -33,6 +33,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Built: tests with Vitest, `make coverage` like the app's, and ESLint with rules that use the types.
 - Built: Hono, with one route, `GET /health`, that says the backend is up.
 - Built: a Dockerfile and Docker Compose, run with `make up` and `make down`. `make check` doesn't build the image.
+- Built: docs generated from the routes, as a page, an OpenAPI spec and an `llms.txt`. They're only served by `make start`.
 
 ## To build
 
@@ -41,10 +42,6 @@ In order, unless the user asks for something else.
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
-
-### API docs
-
-Generate an OpenAPI spec from the code automatically, as docs that are easy to open and read.
 
 ### APM
 
