@@ -48,6 +48,8 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
   - loosening what telemetry records
   - changing the data model, such as adding a table, or relating or joining tables in a new way. Simply expanding a table that's there, such as with a new column, is fine
 
+Where to find things:
+
 - `mobile/openspec/roadmap.md` and `backend/openspec/roadmap.md`: what the user wants and that project doesn't do yet. Read the skill's Roadmap section before changing it
 - `mobile/openspec/specs/` and `backend/openspec/specs/`: what each project does today, with a spec for every capability in its code, including ones with nothing on screen. Tooling doesn't have specs. The backend has none yet: they start with its first feature
 - `mobile/design/map.d2`: the app's screens and how they connect today. `program.d2` and `workout.d2` beside it show inside those areas. Look at them before any change to the app, so you don't change how it's organized by accident
