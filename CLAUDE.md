@@ -37,7 +37,16 @@ OpenSpec is one of this project's packages, not installed on the computer. Its s
 
 Before planning, building or fixing anything, read `.claude/skills/development/SKILL.md`. The exception is an agent started from a file in `.claude/agents/`: that file says how to do its part, so it follows that instead.
 
-**Wait for the user's approval** before adding networking, credentials or a package from outside Expo, or changing a GitHub workflow.
+**Wait for the user's approval** before any of these:
+
+- **In either project:** adding credentials, or changing a GitHub workflow.
+- **In the app:** adding networking, or a package from outside Expo.
+- **In the backend:**
+  - adding a package the roadmap's stack doesn't name
+  - letting anyone use a route without signing in
+  - sending data to another service
+  - loosening what telemetry records
+  - changing the data model, such as adding a table, or relating or joining tables in a new way. Simply expanding a table that's there, such as with a new column, is fine
 
 - `mobile/openspec/roadmap.md` and `backend/openspec/roadmap.md`: what the user wants and that project doesn't do yet. Read the skill's Roadmap section before changing it
 - `mobile/openspec/specs/` and `backend/openspec/specs/`: what each project does today, with a spec for every capability in its code, including ones with nothing on screen. Tooling doesn't have specs. The backend has none yet: they start with its first feature

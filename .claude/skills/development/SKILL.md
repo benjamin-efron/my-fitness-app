@@ -49,7 +49,7 @@ Being asked to build something covers everything through merging, unless the use
 - Squash-merge into `main` yourself once the checks below are done. Unfinished features on `main` are fine for now.
 - Every change to the app starts from the maps in `mobile/design/`. Follow the `maps` skill.
 - If something needs the user's approval, as `CLAUDE.md` lists, open a draft PR that says in plain language what could go wrong, and wait.
-- Saved data can change freely for now, since the user isn't logging real workouts yet. Old data just can't crash anything.
+- The app's saved data can change freely for now, since the user isn't logging real workouts yet. Old data just can't crash anything.
 
 Bugs are GitHub issues labelled `bug`, not roadmap items. Log any you find and don't fix, and keep what you confirmed apart from what you're guessing.
 
