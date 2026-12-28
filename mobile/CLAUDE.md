@@ -12,6 +12,7 @@ Run these in `mobile/`.
 | `make test` | Runs the tests | While working. For one file, use `npx jest <file>` |
 | `make lint` | Checks the code against the lint rules, including our own in `lint/` | While working, or after adding a rule. `make check` runs it |
 | `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `scripts/coverage.py` explains its other modes |
+| `make secrets` | Looks for secrets, account details and emails in what changed since main in the whole repo, including work not committed yet. It says where they are without printing them | After writing code that uses keys, tokens, addresses or settings, and when reviewing. Git hooks run it on every commit and push |
 | `make screenshots` | Saves a picture of each screen to `screenshots/` | After changing how anything looks. Open the pictures and check them |
 | `make prototype <names>` | Opens today's app in a web browser, with a phone beside it for each HTML file or folder named, from `prototypes/`. With no names, just the app | To compare ideas before changing the app. `prototypes/CLAUDE.md` says how |
 | `make copy` | Makes a throwaway copy of the whole repo, including work not committed yet, and says how to run tests in it and delete it | To try a code change without touching the project |

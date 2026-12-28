@@ -1,0 +1,70 @@
+# What `make secrets`, the Git hooks and GitHub look for: everything Gitleaks finds by itself,
+# and what it misses that doesn't belong in this repo either.
+#
+# If something is fine to publish, end its line with a gitleaks:allow comment that says why.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "password-in-address"
+description = "An address with a password in it, such as a database's"
+regex = '''(?i)\b[a-z][a-z0-9+.-]*://[^\s:/@"'`]*:([^\s/@"'`]+@[a-z0-9.\[-]+)'''
+keywords = ["://"]
+[[rules.allowlists]]
+description = "Placeholders, values filled in when the code runs, and servers on this computer"
+regexes = [
+  '''^[$<{%]''',
+  '''(?i)^(password|pass|secret|example|x+)@''',
+  '''@(localhost|127\.0\.0\.1|\[)$''',
+]
+
+[[rules]]
+id = "aws-account-id"
+description = "The number of an AWS account"
+regex = '''(?i)(?:arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:|account[ _-]?(?:id|number)?["'`]?\s*[:=]?\s*["'`]?)(\d{12})(?:\D|$)'''
+keywords = ["arn:aws", "account"]
+[[rules.allowlists]]
+description = "Made-up numbers, including the ones AWS uses in its docs"
+regexes = ['''^(123456789012|111122223333|444455556666|0{12}|1{12})$''']
+
+[[rules]]
+id = "cognito-user-pool"
+description = "The ID of a Cognito user pool"
+regex = '''\b([a-z]{2}(?:-[a-z]+)+-\d_[A-Za-z0-9]{9})\b'''
+[[rules.allowlists]]
+description = "Made-up IDs"
+regexes = ['''(?i)_(example|test)''', '''(?i)_x+$''']
+
+[[rules]]
+id = "cognito-client"
+description = "The ID of an app that signs in with Cognito"
+regex = '''(?i)client[ _-]?id["'`]?\s*[:=]\s*["'`]?([a-z0-9]{26})\b'''
+keywords = ["client"]
+[[rules.allowlists]]
+description = "Made-up IDs"
+regexes = ['''(?i)(example|test)''']
+
+[[rules]]
+id = "aws-address"
+description = "The address of something of ours in AWS"
+regex = '''(?i)\b([a-z0-9][a-z0-9.-]*\.(?:amazoncognito\.com|(?:rds|elb)\.amazonaws\.com|dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com|execute-api\.[a-z0-9-]+\.amazonaws\.com|lambda-url\.[a-z0-9-]+\.on\.aws|cloudfront\.net))\b'''
+keywords = ["amazoncognito", "amazonaws", "on.aws", "cloudfront"]
+[[rules.allowlists]]
+description = "Made-up addresses"
+regexes = ['''(?i)example''', '''^(123456789012|111122223333)\.''']
+
+[[rules]]
+id = "email"
+description = "A real-looking email address. Made-up ones can end in @example.com"
+regex = '''(?i)\b([a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})\b'''
+keywords = ["@"]
+[[rules.allowlists]]
+description = "Made-up addresses, and ones that aren't a person's"
+regexes = [
+  '''(?i)[@.]example\.(com|org|net)$''',
+  '''(?i)\.(example|test|invalid)$''',
+  '''(?i)^no-?reply@''',
+  '''(?i)@users\.noreply\.github\.com$''',
+  '''^git@''',
+]

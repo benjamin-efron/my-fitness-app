@@ -16,6 +16,7 @@ Run these in `backend/`.
 | `make test` | Runs the tests | While working. For one file, use `npx vitest run <file>` |
 | `make lint` | Checks the code against the lint rules | While working. `make check` runs it |
 | `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `scripts/coverage.py` explains its other modes |
+| `make secrets` | Looks for secrets, account details and emails in what changed since main in the whole repo, including work not committed yet. It says where they are without printing them | After writing code that uses keys, tokens, addresses or settings, and when reviewing. Git hooks run it on every commit and push |
 | `make copy` | Makes a throwaway copy of the whole repo, including work not committed yet, and says how to delete it | To try a code change without touching the project |
 | `make types` | Checks types | While working. `make check` runs it |
 | `make specs` | Checks that the specs are valid OpenSpec | After changing a spec. `make check` runs it |
@@ -40,6 +41,8 @@ Run these in `backend/`.
 - Give every request body `required: true`. Without it, a request with no body skips the check. A test fails if one is missing.
 - The docs are only for this computer: they need `DOCS=on`, which `make start` sets, and the Docker image doesn't have them.
 - `src/telemetry.ts` lists the only details that are recorded about a request. Never put anything private in a span's name, which isn't filtered. Error messages are left out too, but the backend's own output has them.
+- Anything about our infrastructure comes from environment variables, even if it isn't secret, such as a Cognito user pool's ID or a server's address. Git ignores `.env` files.
+- Tests make their own keys and tokens as they run, rather than keeping them in a file.
 - Before writing a test, read the `testing` skill.
 - Fix what a lint rule finds rather than turning the rule off.
 

@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Look for secrets in what's about to be committed. `make packages` turns this on."""
+
+import subprocess
+import sys
+
+# Git runs hooks at the top of the checkout.
+sys.exit(subprocess.run([sys.executable, "scripts/secrets.py", "staged"]).returncode)
