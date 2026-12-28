@@ -78,6 +78,12 @@ def git(*args, env=None):
 
 def scan(*args, env=None):
     """Run Gitleaks on this repo, and return what it found."""
+    # Gitleaks reads what Git prints, and finds nothing in it if someone's settings add colors.
+    env = dict(env or os.environ)
+    count = int(env.get("GIT_CONFIG_COUNT") or 0)
+    env[f"GIT_CONFIG_KEY_{count}"] = "color.diff"
+    env[f"GIT_CONFIG_VALUE_{count}"] = "false"
+    env["GIT_CONFIG_COUNT"] = str(count + 1)
     with tempfile.TemporaryDirectory() as folder:
         report = Path(folder) / "report.json"
         command = [gitleaks(), "git", *args, "--config", ROOT / ".gitleaks.toml", "--redact", "--no-banner"]
@@ -94,7 +100,8 @@ def scan_commits(*commits):
     """Scan each of these commits, so a secret that a later one deletes is still found."""
     git("rev-list", "--max-count=1", *commits)  # Fails if Git doesn't know them.
     # Without first-parent, Git shows nothing for a merge, which can have changes of its own.
-    return scan(f"--log-opts=--diff-merges=first-parent {' '.join(commits)}")
+    # Without text, it leaves out any file that it takes for a binary one.
+    return scan(f"--log-opts=--text --diff-merges=first-parent {' '.join(commits)}")
 
 
 def scan_uncommitted():
@@ -119,7 +126,8 @@ def scan_uncommitted():
 
 def changed():
     base = git("merge-base", "HEAD", "origin/main")
-    return scan_commits("HEAD", f"^{base}") + scan_uncommitted()
+    # What's staged can differ from the files themselves, so look at both.
+    return scan_commits("HEAD", f"^{base}") + staged() + scan_uncommitted()
 
 
 def every_commit():
@@ -156,7 +164,10 @@ None of these can be in this public repo. Read such values from environment vari
   later one still publishes it.
 - Already pushed: it's public, so tell the user right away. A real secret has to be replaced.
 - Fine to publish, such as a made-up value: end its line with a gitleaks:allow comment that
-  says why. Never skip the check with --no-verify.""")
+  says why, in the same commit that adds the line. If that commit is already pushed, add
+  <full commit>:<file>:<rule>:<line> to .gitleaksignore instead, for each rule listed above,
+  under a # comment that says why.
+Never skip the check with --no-verify.""")
 
 
 if __name__ == "__main__":

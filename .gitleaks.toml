@@ -22,8 +22,8 @@ regexes = [
 [[rules]]
 id = "aws-account-id"
 description = "The number of an AWS account"
-regex = '''(?i)(?:arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:|account[ _-]?(?:id|number)?["'`]?\s*[:=]?\s*["'`]?)(\d{12})(?:\D|$)'''
-keywords = ["arn:aws", "account"]
+regex = '''(?i)(?:arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:|sqs\.[a-z0-9-]+\.amazonaws\.com/|account[ _-]?(?:id|number)?["'`]?\s*[:=]?\s*["'`]?)(\d{12})(?:\D|$)'''
+keywords = ["arn:aws", "account", "sqs."]
 [[rules.allowlists]]
 description = "Made-up numbers, including the ones AWS uses in its docs"
 regexes = ['''^(123456789012|111122223333|444455556666|0{12}|1{12})$''']
@@ -60,11 +60,13 @@ description = "A real-looking email address. Made-up ones can end in @example.co
 regex = '''(?i)\b([a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})\b'''
 keywords = ["@"]
 [[rules.allowlists]]
-description = "Made-up addresses, and ones that aren't a person's"
+description = "Made-up addresses, ones that aren't a person's, and names of images and packages"
 regexes = [
   '''(?i)[@.]example\.(com|org|net)$''',
   '''(?i)\.(example|test|invalid)$''',
   '''(?i)^no-?reply@''',
   '''(?i)@users\.noreply\.github\.com$''',
   '''^git@''',
+  '''(?i)@[1-4]x\.(png|jpe?g|webp|gif)$''',
+  '''@v?\d+\.(\d+|x)[a-zA-Z0-9.-]*$''',
 ]

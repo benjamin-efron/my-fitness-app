@@ -13,7 +13,7 @@ Each project has a Makefile, and its commands run in its folder. They're listed 
 At the top there are only two:
 
 - `make check` runs every project's checks. Run it before every PR. GitHub runs it too.
-- `make secrets` looks for anything that can't be public in what changed since main. It works in each project's folder too. Git hooks look at every commit and push, and GitHub looks at every PR. **Never skip the hooks**, such as with `--no-verify`. If one is wrong about something, its message says how to allow it.
+- `make secrets` looks for anything that can't be public in what changed since main. It works in each project's folder too. Git hooks look at every commit and push, once this or any make command that installs packages has turned them on. GitHub looks at every PR. **Never skip the hooks**, such as with `--no-verify`. If one is wrong about something, its message says how to allow it.
 
 Packages are installed once, at the top, for the whole repo. The top `package.json` has only what projects share, and each project's `package.json` has its own. To add one to the app, run `npx expo install <package>` in `mobile/`. To add one to the backend, run `npm install <package> -w backend` at the top.
 
