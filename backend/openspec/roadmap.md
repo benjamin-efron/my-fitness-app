@@ -25,7 +25,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Postgres. Locally and in tests it's PGlite, which runs inside Node. The hosted database is chosen later. PGlite has one connection, so before hosting, some tests have to run against an ordinary Postgres server, to catch what goes wrong when two transactions run at once.
 - Drizzle, as a thin layer over SQL: its SQL-like calls, and raw SQL for complicated queries. Not `db.query`, which loads nested objects by itself. `drizzle-kit` writes the migrations as SQL files, which are kept in the repo.
 - Amazon Cognito for signing in, on its Essentials plan, because Lite has no emailed codes. AWS keeps the accounts, and our database only ever holds a user's ID. `aws-jwt-verify`, AWS's own library, checks tokens in the backend.
-- OpenTelemetry for monitoring, because it's an open standard: Grafana shows it locally, and once hosted it goes to AWS. The user wants to stay in AWS's free tier until there are real users.
+- OpenTelemetry for monitoring, because it's an open standard. Grafana shows it locally, and where it goes once hosted is chosen later.
 - For test data, a small file of made-up workouts. `drizzle-seed` can add more if tests ever need lots of rows.
 - Lean proofs of the most important rules are on hold while the user looks into tools that translate TypeScript. Keep those rules in small functions of their own, with no database or network, so it stays possible.
 
@@ -44,6 +44,18 @@ In order, unless the user asks for something else.
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
+
+### Agents and workflows for both projects
+
+Make the agents, workflows and skills in `.claude/` work for the backend as well as the app. They assume `mobile/` today, so `build` can't be used on the backend yet.
+
+### Security reviewer
+
+A reviewer in the `review-build` workflow that only looks for security problems.
+
+### Secret scanning
+
+Scan for secrets before they reach this public repo.
 
 ### Signing in
 
@@ -66,9 +78,6 @@ Host the backend, after the security pass.
 
 Smaller things an agent suggested. Don't build one until the user says yes. Each is one line, with where it came from.
 
-- Make the agents, workflows and skills work for either project. They assume `mobile/` today, so `build` can't be used on the backend yet. The user put this off until the tools above exist. (backend setup)
-- A reviewer in `review-build` that only looks for security problems. (backend setup)
-- Scan for secrets before they reach this public repo. (backend setup)
 
 ## Ready for review
 
