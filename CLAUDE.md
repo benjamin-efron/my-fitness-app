@@ -46,7 +46,7 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
   - letting anyone use a route without signing in
   - sending data to another service
   - loosening what telemetry records
-  - changing the data model, such as adding a table, or relating or joining tables in a new way. Simply expanding a table that's there, such as with a new column, is fine
+  - changing the data model, such as adding a table, or a foreign key or other new link between tables. Simple additions, such as a new column, are fine, and so is any query that leaves the tables as they are
 
 Where to find things:
 
