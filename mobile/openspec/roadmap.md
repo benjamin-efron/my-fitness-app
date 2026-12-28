@@ -37,7 +37,7 @@ In order, unless the user asks for something else.
 
 ### Signing in
 
-The user signs in to the app on their phone with an email and a password, and the backend, running on their laptop, answers with who they are. The backend's part is "Signing in" in `backend/openspec/roadmap.md`. It has to be merged first, and it has the reasoning and the constraints for the backend as a whole.
+The user signs in to the app on their phone with an email and a password, and the backend, running on their laptop, answers with who they are. The backend's part is built: see the `sign-in` spec in `backend/openspec/specs/`. The constraints for the backend as a whole are in `backend/openspec/roadmap.md`.
 
 **What the user can do:**
 - Sign in with their email and password.
@@ -54,7 +54,7 @@ The user signs in to the app on their phone with an email and a password, and th
 - They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage, and the password isn't kept anywhere. `expo-secure-store` does nothing in a browser, so testing there needs a stand-in, which must never be used on the iPhone.
 - The addresses and IDs it uses come from environment variables, since this repo is public. They end up inside the app, so none of them can be a secret.
 
-**Testing:** Use Moto on this computer, which the backend's part sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there, including how the phone reaches the laptop. Signing in to the real user pool may have to wait for "Drop emailed codes from Cognito" in the backend's roadmap.
+**Testing:** Use Moto on this computer, which `make local` in `backend/` sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there, including how the phone reaches the laptop. Signing in to the real user pool may have to wait for "Drop emailed codes from Cognito" in the backend's roadmap.
 
 ### Screen titles
 
