@@ -22,6 +22,7 @@ Run these in `backend/`.
 
 - Node runs the TypeScript files directly, with no build step. So imports name the whole file, such as `./user.ts`, and TypeScript that needs compiling, such as enums, fails the type check.
 - Describe every route with `createRoute`, including what it takes and returns, and add it with `app.openapi`. That checks requests against the description and puts the route in the docs. A test fails if a route is missing from them.
+- Give every request body `required: true`. Without it, a request with no body skips the check. A test fails if one is missing.
 - The docs are only for this computer: they need `DOCS=on`, which `make start` sets, and the Docker image doesn't have them.
 - Test routes with `app.request('/health')`, which needs no server.
 - Put a test beside the file it covers: `src/user.ts` and `src/user.test.ts`. Import `test` and `expect` from `vitest`.

@@ -17,6 +17,18 @@ test('every route is in the docs', () => {
   expect(new Set(documented)).toEqual(new Set(routes));
 });
 
+// Without `required: true`, a request with no body skips the check and still reaches the route.
+test('every request body is required', () => {
+  const optional = Object.entries(describeApi(app, 'http://localhost').paths ?? {}).flatMap(
+    ([path, methods]) =>
+      Object.entries(methods as Record<string, { requestBody?: { required?: boolean } }>)
+        .filter(([, { requestBody }]) => requestBody && requestBody.required !== true)
+        .map(([method]) => `${method.toUpperCase()} ${path}`),
+  );
+
+  expect(optional).toEqual([]);
+});
+
 test('the backend still answers with the docs added', async () => {
   const response = await docs.request('/health');
 
