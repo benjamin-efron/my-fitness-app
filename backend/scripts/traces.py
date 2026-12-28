@@ -19,6 +19,8 @@ TEMPO = "http://127.0.0.1:3001/api/datasources/proxy/uid/tempo/api"
 QUERY = (
     '{resource.service.name="simplefitness-backend" && kind=server}'
     " | select(span.http.response.status_code, span.error.type)"
+    # Otherwise Tempo returns any that match, not the newest.
+    " with (most_recent=true)"
 )
 HOURS = 24
 LIMIT = 30

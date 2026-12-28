@@ -9,7 +9,9 @@ const telemetry = startTelemetry(
 );
 
 app.post('/test/fails/:id', async (c) => {
-  throw new TypeError(`Can't save ${await c.req.text()}\n    at private-value`);
+  // The second line of the message is made to look like part of the stack trace.
+  const error = new TypeError(`Can't save ${await c.req.text()}\n    at private-value:1:2`);
+  throw Object.assign(error, { code: 'private-code' });
 });
 
 beforeEach(() => {
@@ -40,8 +42,8 @@ test('an error is recorded with its type and where it happened', async () => {
     'http.route': '/test/fails/:id',
     'http.response.status_code': 500,
   });
+  expect(span?.attributes['error.type']).toBe('TypeError');
   const error = span?.events.find(({ name }) => name === 'exception');
-  expect(error?.attributes?.['exception.type']).toBe('TypeError');
   expect(error?.attributes?.['exception.stacktrace']).toContain('telemetry.test.ts');
 });
 

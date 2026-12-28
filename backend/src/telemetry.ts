@@ -17,30 +17,37 @@ import {
 
 /**
  * The only details that are ever recorded. Before adding one, check it can't hold anything
- * private, such as a token, an email, workout data, or a whole URL or error message.
+ * private, such as a token, an email, workout data, or a whole URL or error message. Stack traces
+ * are recorded too, once `withoutMessage` has cleaned them. `exception.type` isn't, because it can
+ * be an error's code, which can hold anything: `error.type` has the error's class.
  */
 const RECORDED = new Set([
   'http.request.method',
   'http.response.status_code',
   'http.route',
   'error.type',
-  'exception.type',
-  'exception.stacktrace',
 ]);
 
 /** A line of a stack trace that says where, such as `    at save (file:///repo/src/app.ts:12:3)`. */
 const STACK_LINE = /^\s+at .*(:\d+:\d+|<anonymous>|native)\)?$/;
 
+/** Where an error happened. Its message is cut out, because it can hold anything, even a STACK_LINE. */
+function withoutMessage(stack: string, message: string) {
+  const start = stack.indexOf(message);
+  if (start === -1) return '';
+  const lines = stack.slice(start + message.length).split('\n');
+  return lines.filter((line) => STACK_LINE.test(line)).join('\n');
+}
+
 function allowed(attributes: Attributes = {}): Attributes {
   const kept = Object.entries(attributes).filter(([name]) => RECORDED.has(name));
-  return Object.fromEntries(
-    kept.map(([name, value]) => {
-      if (name !== 'exception.stacktrace') return [name, value];
-      // A stack trace starts with the error's message, which can hold anything.
-      const lines = String(value).split('\n');
-      return [name, lines.filter((line) => STACK_LINE.test(line)).join('\n')];
-    }),
-  );
+  const stack = attributes['exception.stacktrace'];
+  const message = attributes['exception.message'] ?? '';
+  return {
+    ...Object.fromEntries(kept),
+    ...(typeof stack === 'string' &&
+      typeof message === 'string' && { 'exception.stacktrace': withoutMessage(stack, message) }),
+  };
 }
 
 /** Drops everything that isn't in RECORDED on the way out, whichever library recorded it. */
