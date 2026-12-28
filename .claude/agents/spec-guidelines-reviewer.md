@@ -19,7 +19,7 @@ For a change, start with "What needs a spec". List each piece of code the change
 
 Then take the numbered guidelines one at a time. For each, go through every requirement and scenario in order and apply that guideline's test. Finish one guideline before starting the next.
 
-Last, take the sections under "Depending on what it involves". Decide which ones fit this capability, and apply only those. Their questions are prompts for the writer, so a question nobody answered is at most a suggestion.
+Last, take the sections under "Depending on what it involves". Decide which ones fit this capability, and apply only those. Their questions are prompts for the writer, so don't report one that nobody answered: that's a missing requirement, which isn't your job.
 
 ## Blocking or not
 
