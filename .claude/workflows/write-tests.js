@@ -1,10 +1,10 @@
 export const meta = {
   name: 'write-tests',
-  description: 'Have a fresh agent write the tests that matter and are missing from a built change, then fix the app once if they find bugs. Leaves the work uncommitted.',
-  whenToUse: "After a change is built and make check passes. Pass the name of an OpenSpec change, or { change, notes } to pass on what earlier agents noticed.",
+  description: 'Have a fresh agent write the tests that matter and are missing from a built change, then fix the code once if they find bugs. Leaves the work uncommitted.',
+  whenToUse: "After a change is built and make check passes. Pass { project, change }: the project is mobile or backend, and the change is the name of an OpenSpec change. Add notes to pass on what earlier agents noticed.",
   phases: [
-    { title: 'Write', detail: 'One agent writes the missing tests, and never changes app code' },
-    { title: 'Fix', detail: 'If any new test shows a bug, one agent fixes the app, once' },
+    { title: 'Write', detail: 'One agent writes the missing tests, and never changes the code they test' },
+    { title: 'Fix', detail: 'If any new test shows a bug, one agent fixes the code, once' },
   ],
 }
 
@@ -16,12 +16,12 @@ const WRITE = {
     added: strings('Each test you added, and the file it is in. Empty if you added none.'),
     failing: {
       type: 'array',
-      description: 'Each new test you left failing because the app breaks the spec. Empty if there are none.',
+      description: 'Each new test you left failing because the code breaks the spec. Empty if there are none.',
       items: {
         type: 'object',
         properties: {
           test: { type: 'string', description: 'The file and the name of the test' },
-          why: { type: 'string', description: 'What the spec says, and what the app does instead' },
+          why: { type: 'string', description: 'What the spec says, and what the code does instead' },
         },
         required: ['test', 'why'],
       },
@@ -35,7 +35,7 @@ const WRITE = {
 const FIX = {
   type: 'object',
   properties: {
-    fixed: strings('Each failing test that now passes, and what was wrong in the app'),
+    fixed: strings('Each failing test that now passes, and what was wrong in the code'),
     notFixed: strings('Each failing test that still fails, and why. Empty if every one passes.'),
     checkPassed: { type: 'boolean', description: 'Whether make check passed on the final code. False if you did not run it.' },
     notes: strings('Anything whoever picks this up should know. Empty if there is nothing.'),
@@ -45,13 +45,18 @@ const FIX = {
 
 const list = items => items.map(item => `- ${typeof item === 'string' ? item : JSON.stringify(item)}`).join('\n') || '- None'
 
-if (!args) return { result: 'NOT DONE', reason: 'Pass the name of an OpenSpec change.' }
-const change = typeof args === 'string' ? args : args.change
-const earlier = typeof args === 'string' ? [] : args.notes ?? []
+const { project, change, notes: earlier = [] } = args ?? {}
+// Each project has its own folder, and its own specs in openspec/ there. Guessing which one is
+// meant could put a change in the wrong one.
+if (!['mobile', 'backend'].includes(project)) return {
+  result: 'NOT DONE',
+  reason: "Say which project it is for: { project: 'mobile', change } or { project: 'backend', change }.",
+}
+if (!change) return { result: 'NOT DONE', reason: 'Pass the name of an OpenSpec change, as { project, change }.' }
 
 phase('Write')
 const write = await agent(
-  `Write the tests that matter and are missing for the OpenSpec change ${change}. It has been built.
+  `Write the tests that matter and are missing for the OpenSpec change ${change}, in the project ${project}. It has been built.
 
 Notes from the agents before you:
 ${list(earlier)}`,
@@ -69,7 +74,7 @@ if (!failing.length) {
 // One fix, never a loop: whatever still fails goes back to whoever started this.
 phase('Fix')
 const fix = await agent(
-  `New tests for the OpenSpec change ${change} fail because the app breaks its spec. Fix the app.
+  `New tests for the OpenSpec change ${change}, in the project ${project}, fail because the code breaks its spec. Fix the code.
 
 Failing tests:
 ${list(failing.map(({ test, why }) => `${test}: ${why}`))}

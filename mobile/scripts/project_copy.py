@@ -105,6 +105,8 @@ That's a throwaway copy of the project. Change any code in it.
 Run the app's test files in it, by their path in mobile/, such as this one. They're stopped after {TIME_LIMIT} seconds:
     {script} test {folder} src/app/index.test.tsx
 
+For the backend's, run `npx vitest run <file>` in the copy's backend/ folder instead.
+
 Delete it when you're done:
     {script} delete {folder}
 

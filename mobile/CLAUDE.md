@@ -21,6 +21,19 @@ Run these in `mobile/`.
 | `make check` | Checks types, lint, tests, specs, maps and the iOS build | While working. Before a PR, run it at the top of the repo, which covers every project |
 | `make update` | Moves to the newest Expo and OpenSpec, then checks everything | When Expo Go stops supporting this version, or OpenSpec is out of date |
 
+## Working on the app
+
+- **Start from the maps.** Before planning, building or reviewing any change, follow the `maps` skill, even if the change seems to have nothing to do with screens.
+- **Try code out** in a copy from `make copy`, which leaves the project alone.
+- **What tends to go wrong,** because it has before:
+  - tapping twice quickly, including when the first tap moves another button under the finger
+  - leaving a screen while it's still saving, or opening it from a link with nothing behind it
+  - typing a value, then doing something else before confirming it
+  - a timer or another action still running when the user saves
+  - saved data that's damaged, or from an older version of the app
+  - a save that fails without the user finding out
+- **Before merging:** if a screen changed, run `make screenshots` and look at the pictures. Add new screens to `e2e/screens.spec.ts`. Check that the maps still match the app, even if you didn't mean to change how screens connect. In the PR, say what needs a real iPhone to check.
+
 ## Tech Stack
 
 Exact versions are in `package.json`.
