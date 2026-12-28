@@ -35,6 +35,27 @@ A personal strength training app for one person, on iOS, with everything stored 
 
 In order, unless the user asks for something else.
 
+### Signing in
+
+The user signs in to the app on their phone with an email and a password, and the backend, running on their laptop, answers with who they are. The backend's part is "Signing in" in `backend/openspec/roadmap.md`. It has to be merged first, and it has the reasoning and the constraints for the backend as a whole.
+
+**What the user can do:**
+- Sign in with their email and password.
+- Choose their own password the first time, when they sign in with the temporary one they were given.
+- See who they're signed in as, as the backend tells it, so it's clear that all of it works.
+- Sign out.
+- Understand what happened when it doesn't work: a wrong email or password, no connection, a backend that isn't running, or a user pool that asks for a step the app doesn't have, such as an emailed code.
+
+**Constraints:**
+- The app on `main` keeps working without a backend. **This stays in a draft pull request, and isn't merged,** until the backend is hosted. Everything the app does today works without signing in, there too.
+- The user approved networking for this: calls to Cognito and to our backend, and nothing else. It needs no package from outside Expo. Say so in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
+- Password only: no emailed codes, and no signing up. Forgotten passwords can wait. Other ways to sign in, such as Apple or passkeys, can come later.
+- It's the app's own screen, which calls Cognito directly. Sending people to Cognito's page and back doesn't suit Expo Go.
+- They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage, and the password isn't kept anywhere. `expo-secure-store` does nothing in a browser, so testing there needs a stand-in, which must never be used on the iPhone.
+- The addresses and IDs it uses come from environment variables, since this repo is public. They end up inside the app, so none of them can be a secret.
+
+**Testing:** Use Moto on this computer, which the backend's part sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there, including how the phone reaches the laptop. Signing in to the real user pool may have to wait for "Drop emailed codes from Cognito" in the backend's roadmap.
+
 ### Screen titles
 
 Give every screen a proper title. Some headers show the route's name instead.
@@ -120,17 +141,6 @@ Improve the checks GitHub runs on pull requests, so automated tests and checks a
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask.
-
-### Signing in
-
-The user signs in to the app on their phone, and the backend, running on their laptop, answers with who they are. The backend's part is "Signing in" in `backend/openspec/roadmap.md`, which also has the reasoning and constraints for the backend as a whole.
-
-**Constraints:**
-- The app on `main` keeps working without a backend. The app's connection to it stays on a feature branch until the backend is hosted.
-- Cognito is set up for a password and an emailed code, not just a code as first planned. Other ways to sign in, such as Apple or passkeys, can come later.
-- It's the app's own screen, which calls Cognito directly. Sending people to Cognito's page and back doesn't suit Expo Go.
-- They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage.
-- Not known yet: whether emailed codes need Amazon SES set up first, and whether calling Cognito directly works in Expo Go. Find out before building the rest.
 
 ### Adjust the week as it goes
 
