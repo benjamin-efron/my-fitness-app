@@ -48,10 +48,10 @@ The user signs in to the app on their phone with an email and a password, and th
 
 **Constraints:**
 - The app on `main` keeps working without a backend. **This stays in a draft pull request, and isn't merged,** until the backend is hosted. Everything the app does today works without signing in, there too.
-- The user approved networking for this: calls to Cognito and to our backend, and nothing else. It needs no package from outside Expo.
+- The user approved networking for this: calls to Cognito and to our backend, and nothing else. It needs no package from outside Expo. Say so in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
 - Password only: no emailed codes, and no signing up. Forgotten passwords can wait. Other ways to sign in, such as Apple or passkeys, can come later.
 - It's the app's own screen, which calls Cognito directly. Sending people to Cognito's page and back doesn't suit Expo Go.
-- They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage, and the password isn't kept anywhere.
+- They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage, and the password isn't kept anywhere. `expo-secure-store` does nothing in a browser, so testing there needs a stand-in, which must never be used on the iPhone.
 - The addresses and IDs it uses come from environment variables, since this repo is public. They end up inside the app, so none of them can be a secret.
 
 **Testing:** Use Moto on this computer, which the backend's part sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there, including how the phone reaches the laptop. Signing in to the real user pool may have to wait for "Drop emailed codes from Cognito" in the backend's roadmap.
