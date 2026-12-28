@@ -19,3 +19,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: make check
+
+  # Separate, so it always runs, even if the checks above fail.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # Every commit, since one that was undone later is still public.
+          persist-credentials: false
+      - run: python3 scripts/secrets.py all

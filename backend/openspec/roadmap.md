@@ -37,6 +37,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Built: docs generated from the routes, as a page, an OpenAPI spec and an `llms.txt`. They're only served by `make start`.
 - Built: each request is recorded with OpenTelemetry. `make apm` shows them in Grafana, and `make traces` prints them for agents. Only traces so far, with no logs.
 - Built: the agents, workflows and skills in `.claude/` work for either project, and are told which one. Not tried on a real backend change yet: signing in will be the first.
+- Built: secret scanning for the whole repo, with `make secrets`, Git hooks and a check on GitHub. It can't tell that a password made of ordinary words is one, and doesn't look at commit messages, PRs, `package-lock.json`, or images and documents such as SVGs and PDFs.
 
 ## To build
 
@@ -49,10 +50,6 @@ The user wants to be there for these. Don't start one unless they ask. They're i
 ### Security reviewer
 
 A reviewer in the `review-build` workflow that only looks for security problems.
-
-### Secret scanning
-
-Scan for secrets before they reach this public repo.
 
 ### Signing in
 

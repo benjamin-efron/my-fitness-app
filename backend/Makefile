@@ -1,6 +1,6 @@
 # The backend's commands.
 
-.PHONY: packages start up down apm traces test lint coverage copy types specs check
+.PHONY: packages start up down apm traces test lint coverage secrets copy types specs check
 
 # Packages are installed once, for the whole repo.
 packages:
@@ -37,6 +37,10 @@ lint: packages
 # For other code, run scripts/coverage.py directly.
 coverage: packages
 	python3 scripts/coverage.py changed
+
+# Look for secrets in what changed since main, in the whole repo.
+secrets:
+	@$(MAKE) --no-print-directory -C .. secrets
 
 # Make a throwaway copy of the whole repo, to try code changes in. The app's script does it.
 # The @ keeps make from printing the command, so the first line is the copy's path.
