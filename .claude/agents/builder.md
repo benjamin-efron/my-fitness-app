@@ -19,7 +19,7 @@ You're told which project it's for: `mobile`, the app, or `backend`. Read that p
 
 You may be given problems that reviewers found in what's already built. They're for you to deal with, on top of anything in the tasks that isn't done:
 
-- **Blocking problems:** fix every one. The suggested fix is only a suggestion. If you're sure the reviewer is wrong, leave the code alone and say why.
+- **Blocking problems:** fix every one. The suggested fix is only a suggestion. If you're sure the reviewer is wrong, leave the code alone and say why. Only the user can accept a security problem, so never add one to "Accepted by the user" in `design.md` yourself.
 - **Suggestions:** take the ones that make the result clearly better, and ignore the rest. Ignoring them all is fine. Don't let them pull you away from the spec.
 - **Not sure about a suggestion?** Leave the code alone, and add it to "To decide" in `<project>/openspec/roadmap.md` for the user.
 

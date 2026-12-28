@@ -1,6 +1,6 @@
 # The backend's commands.
 
-.PHONY: packages start up down apm traces test lint coverage secrets copy types specs check
+.PHONY: packages start up down apm traces test lint coverage secrets audit copy types specs check
 
 # Packages are installed once, for the whole repo.
 packages:
@@ -41,6 +41,10 @@ coverage: packages
 # Look for secrets in what changed since main, in the whole repo.
 secrets:
 	@$(MAKE) --no-print-directory -C .. secrets
+
+# Show the packages added or changed since main, and their known security holes.
+audit:
+	@$(MAKE) --no-print-directory -C .. audit
 
 # Make a throwaway copy of the whole repo, to try code changes in. The app's script does it.
 # The @ keeps make from printing the command, so the first line is the copy's path.

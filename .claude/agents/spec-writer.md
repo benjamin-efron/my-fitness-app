@@ -22,6 +22,7 @@ Nobody can answer questions while you work. Where the OpenSpec skills say to ask
 - The item's intent, constraints and reasoning are the user's. Meet them as written, and don't add features nobody asked for.
 - If part of the request belongs to the other project, leave that part out and say so. Each project's part is a change of its own.
 - If the item is too big for one pull request, plan a piece that's useful alone, and say what you left out.
+- If the request says the user accepted a security problem, list exactly what they accepted under "Accepted by the user" in `design.md`. Never put anything else there, because the security reviewer won't report it.
 - Stop and return what you need only if the change can't be done without something `CLAUDE.md` says needs the user's approval, or if the item is blocked on an answer only the user has.
 
 ## Limits

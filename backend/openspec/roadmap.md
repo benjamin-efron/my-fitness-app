@@ -38,6 +38,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Built: each request is recorded with OpenTelemetry. `make apm` shows them in Grafana, and `make traces` prints them for agents. Only traces so far, with no logs.
 - Built: the agents, workflows and skills in `.claude/` work for either project, and are told which one. Not tried on a real backend change yet: signing in will be the first.
 - Built: secret scanning for the whole repo, with `make secrets`, Git hooks and a check on GitHub. It can't tell that a password made of ordinary words is one, and doesn't look at commit messages, PRs, `package-lock.json`, or images and documents such as SVGs and PDFs.
+- Built: a security reviewer in `review-build`, for both projects, and `make audit` for packages. Only the user can accept a security problem it blocks on. Like the other agents, it hasn't reviewed a real backend change yet.
 
 ## To build
 
@@ -46,10 +47,6 @@ In order, unless the user asks for something else.
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
-
-### Security reviewer
-
-A reviewer in the `review-build` workflow that only looks for security problems.
 
 ### Signing in
 

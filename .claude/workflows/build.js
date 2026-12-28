@@ -1,14 +1,15 @@
 export const meta = {
   name: 'build',
-  description: 'Plan a change, or what to put right in one, review its spec until it passes, add the tests it missed, build it, review and correct what was built, write the tests the build missed, then run make check. Leaves the work uncommitted.',
+  description: 'Plan a change, or what to put right in one, review its spec until it passes, add the tests it missed, build it, review and correct what was built, write the tests the build missed, check the security of what changed after its last review, then run make check. Leaves the work uncommitted.',
   whenToUse: "To build something without the user, or to carry on with a change that isn't right or finished yet. Pass { project, task }: the project is mobile or backend, and the task is what you want in your own words, such as a roadmap item, a bug, problems a review found, or the user's answer to a question. For something both projects need, run it once for each. Start something new on a fresh branch.",
   phases: [
     { title: 'Plan', detail: 'One agent explores the project and writes an OpenSpec change, or updates one' },
     { title: 'Review-Plan', detail: 'review-spec checks the spec and another agent fixes it, for up to three reviews' },
     { title: 'Plan-Tests', detail: 'plan-tests adds the test cases the plan missed, if any' },
     { title: 'Build', detail: 'One agent builds the change, updates the maps if it is in the app, and runs make check' },
-    { title: 'Review-Build', detail: 'review-build checks the code against the spec and looks for bugs, and sends what it finds back to Build, for up to three reviews' },
+    { title: 'Review-Build', detail: 'review-build checks the code against the spec and looks for bugs and security problems, and sends what it finds back to Build, for up to three reviews' },
     { title: 'Write-Tests', detail: 'write-tests adds the tests the build missed, and fixes the code once if they find bugs' },
+    { title: 'Security', detail: 'If the code may have changed since its last security review, one more agent looks at it' },
     { title: 'Check', detail: 'One agent runs make check on the finished work, and reports what fails' },
   ],
 }
@@ -194,6 +195,8 @@ ${list([...notes, ...problems])}`,
 
 let build = await runBuild()
 let blocked = false
+// The last security review, or null if the code may have changed since.
+let security = null
 
 while (build && !build.needsUser) {
   phase('Review-Build')
@@ -203,6 +206,7 @@ while (build && !build.needsUser) {
     answers: [...answers, ...build.unfinished.map(part => `Not finished: ${part}`)],
   })
   buildReviews.push(review)
+  security = review.security
   log(`Build review ${buildReviews.length} of ${MAX_REVIEWS}: ${review.result}, ${review.blocking.length} blocking, ${review.suggestions.length} suggestions`)
 
   if (buildReviews.length === MAX_REVIEWS && review.result !== 'PASSED') {
@@ -213,7 +217,10 @@ while (build && !build.needsUser) {
     )
     break
   }
-  if (review.blocking.length || review.suggestions.length) build = await runBuild(review)
+  if (review.blocking.length || review.suggestions.length) {
+    build = await runBuild(review)
+    security = null
+  }
   if (!build && review.blocking.length) {
     blocked = true
     problems.push(...review.blocking.map(problem => `Found in review, and maybe not fixed: ${JSON.stringify(problem)}`))
@@ -222,7 +229,15 @@ while (build && !build.needsUser) {
   if (review.result === 'PASSED') break
 }
 
-if (build?.needsUser) return { result: 'NEEDS USER', reason: build.needsUser, problems, project, change, plan, notes, reviews, tests, builds, buildReviews }
+if (build?.needsUser) {
+  // It stopped before anyone looked at its last code, so say what's known to be wrong with it.
+  const last = buildReviews.at(-1)
+  problems.push(
+    'The code has not had its last security review. Do not merge it.',
+    ...(last?.blocking ?? []).map(problem => `Found in the last review, and maybe not fixed: ${JSON.stringify(problem)}`)
+  )
+  return { result: 'NEEDS USER', reason: `Do not merge what is built so far: see problems. ${build.needsUser}`, problems, security, project, change, plan, notes, reviews, tests, builds, buildReviews }
+}
 if (!build) problems.push('The building agent failed or was stopped. Check what it left.')
 problems.push(...(build?.unfinished ?? []).map(part => `Not finished: ${part}`))
 
@@ -238,9 +253,23 @@ if (blocked) {
   testPass = await workflow('write-tests', { project, change, notes })
   log(`Write-Tests: ${testPass.result}, ${testPass.added?.length ?? 0} added`)
 
+  // Unless it only added tests, it may have changed the code.
+  if (!['ADDED', 'NOTHING TO ADD'].includes(testPass.result)) security = null
   if (!['ADDED', 'NOTHING TO ADD', 'FIXED'].includes(testPass.result)) {
     problems.push(`Writing the missing tests did not finish cleanly: ${testPass.reason}`)
   }
+}
+
+// Security. Every other leftover is for whoever started this to judge, but only the user can accept a
+// security problem, so what's finished always has a security review of its own.
+
+if (!security?.reviewed) {
+  phase('Security')
+  const review = await workflow('review-build', { project, change, answers, securityOnly: true })
+  buildReviews.push(review)
+  security = review.security
+  log(`Security review of the finished code: ${review.result}, ${security.blocking.length} blocking`)
+  problems.push(...security.blocking.map(problem => `Security problem in the finished code: ${JSON.stringify(problem)}`))
 }
 
 // Check. The agents before this ran it on their own work, but this is the one that counts.
@@ -252,9 +281,11 @@ const check = await agent(
 )
 log(`make check: ${check?.passed ? 'passed' : 'did not pass'}`)
 
-const done = { problems, check, project, change, plan, notes, reviews, tests, builds, buildReviews, testPass }
-if (!check?.passed) {
-  const why = check ? 'make check fails. Its output is in check.' : 'The agent running make check failed or was stopped, so nobody knows if it passes.'
-  return { result: 'DO NOT MERGE', reason: `Do not merge this. ${why}`, ...done }
-}
+const done = { problems, security, check, project, change, plan, notes, reviews, tests, builds, buildReviews, testPass }
+const why = []
+if (!security.reviewed) why.push('The security review of the finished code failed or was stopped, so nobody knows if it is safe.')
+if (security.blocking.length) why.push('It has security problems, listed in security. Only the user can accept one.')
+if (!check) why.push('The agent running make check failed or was stopped, so nobody knows if it passes.')
+if (check && !check.passed) why.push('make check fails. Its output is in check.')
+if (why.length) return { result: 'DO NOT MERGE', reason: `Do not merge this. ${why.join(' ')}`, ...done }
 return { result: problems.length ? 'UNFINISHED' : 'BUILT', ...done }
