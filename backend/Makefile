@@ -1,6 +1,6 @@
 # The backend's commands.
 
-.PHONY: packages start up down apm traces test lint coverage types specs check
+.PHONY: packages start up down apm traces test lint coverage copy types specs check
 
 # Packages are installed once, for the whole repo.
 packages:
@@ -37,6 +37,11 @@ lint: packages
 # For other code, run scripts/coverage.py directly.
 coverage: packages
 	python3 scripts/coverage.py changed
+
+# Make a throwaway copy of the whole repo, to try code changes in. The app's script does it.
+# The @ keeps make from printing the command, so the first line is the copy's path.
+copy: packages
+	@python3 ../mobile/scripts/project_copy.py
 
 types: packages
 	npx tsc

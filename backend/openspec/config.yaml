@@ -1,32 +1,47 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  The backend for a personal iOS workout app, which is a separate project in mobile/. This repo is public.
+  Paths here start from the top of the repo.
+  backend/openspec/roadmap.md is what we want next, with constraints that hold for every change;
+  backend/openspec/specs/ is what the backend does now.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - >-
+      List every capability this change adds or rewrites, as "What needs a spec" in
+      .claude/skills/spec-guidelines/SKILL.md says.
+  specs:
+    - Follow .claude/skills/spec-guidelines/SKILL.md.
+  design:
+    - >-
+      Always write design.md, even for a small change. The agent that builds the change may
+      not be the one that planned it, and only knows what these files say.
+    - >-
+      Record each decision with its reason, and what was ruled out and why.
+    - >-
+      Say who can reach what the change adds, what they could do with it that they shouldn't,
+      and what stops them. If it adds nothing anyone can reach, say so.
+    - >-
+      Include a "Where to look" section: the files that matter to this change, and why each
+      one does. Include files that look relevant but shouldn't change. Say that it's a
+      starting point, and that whoever builds the change should look further.
+  tasks:
+    - >-
+      Where it's practical, a task starts with the tests to write and see fail, then the code
+      that makes them pass. Name each case, not just the area, including the requests that
+      should be refused. Where test-first doesn't fit, put the tests in their own task after
+      the code.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - >-
+        The tests in the tasks cover the main behaviour, but they aren't the whole list. Add
+        tests for cases that only became clear once the code was written, and for corner cases
+        that matter. Don't dwell on it, or test what's trivial.
+      - >-
+        When every task is done, run `make coverage` in backend/, and test what matters among the
+        changed lines it lists. Not every line needs a test.
+
+skillsScope: project

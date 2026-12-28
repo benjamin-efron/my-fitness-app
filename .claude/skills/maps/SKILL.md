@@ -1,6 +1,6 @@
 ---
 name: maps
-description: How the maps in mobile/design/ work, and how to fit a change into the app's screens. Use when planning, building or reviewing any change to the app, even one that doesn't seem to touch how screens connect.
+description: How the maps in mobile/design/ work, and how to fit a change into the app's screens. Use when planning, building or reviewing any change to the app in mobile/, even one that doesn't seem to touch how screens connect. Not for the backend, which has no screens or maps.
 ---
 
 # The maps

@@ -36,6 +36,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Built: a Dockerfile and Docker Compose, run with `make up` and `make down`. `make check` doesn't build the image.
 - Built: docs generated from the routes, as a page, an OpenAPI spec and an `llms.txt`. They're only served by `make start`.
 - Built: each request is recorded with OpenTelemetry. `make apm` shows them in Grafana, and `make traces` prints them for agents. Only traces so far, with no logs.
+- Built: the agents, workflows and skills in `.claude/` work for either project, and are told which one. Not tried on a real backend change yet: signing in will be the first.
 
 ## To build
 
@@ -44,10 +45,6 @@ In order, unless the user asks for something else.
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
-
-### Agents and workflows for both projects
-
-Make the agents, workflows and skills in `.claude/` work for the backend as well as the app. They assume `mobile/` today, so `build` can't be used on the backend yet.
 
 ### Security reviewer
 

@@ -16,9 +16,22 @@ Run these in `backend/`.
 | `make test` | Runs the tests | While working. For one file, use `npx vitest run <file>` |
 | `make lint` | Checks the code against the lint rules | While working. `make check` runs it |
 | `make coverage` | Shows the lines changed since main that no test runs, including work not committed yet | After writing code and its tests, to find what isn't tested. Not every line needs a test, and nothing has to reach a number. For other code, `scripts/coverage.py` explains its other modes |
+| `make copy` | Makes a throwaway copy of the whole repo, including work not committed yet, and says how to delete it | To try a code change without touching the project |
 | `make types` | Checks types | While working. `make check` runs it |
 | `make specs` | Checks that the specs are valid OpenSpec | After changing a spec. `make check` runs it |
 | `make check` | Checks types, lint, tests and specs | While working. Before a PR, run it at the top of the repo, which covers every project |
+
+## Working on the backend
+
+- **Try code out** in a copy from `make copy`, which leaves the project alone. Make commands don't work in it, so run `npx vitest run <file>` in its `backend/`.
+- **What tends to go wrong** in a backend, so look for it:
+  - someone reading or changing data that isn't theirs, or a route that forgets to check who's asking
+  - a request with something missing, wrong or far too big in it
+  - the same request arriving twice, or two that change the same thing at once
+  - failing halfway, with only part of it saved
+  - an error that's hidden from whoever sent the request, or that tells them something private
+  - anything private ending up in the backend's output or its traces
+- **Before merging:** if a route changed, run `make start` and send it real requests, including ones it should refuse. If `Dockerfile`, `compose.yaml` or the packages the backend runs on changed, run `make up` too. Stop what you started.
 
 ## Rules
 
@@ -27,8 +40,7 @@ Run these in `backend/`.
 - Give every request body `required: true`. Without it, a request with no body skips the check. A test fails if one is missing.
 - The docs are only for this computer: they need `DOCS=on`, which `make start` sets, and the Docker image doesn't have them.
 - `src/telemetry.ts` lists the only details that are recorded about a request. Never put anything private in a span's name, which isn't filtered. Error messages are left out too, but the backend's own output has them.
-- Test routes with `app.request('/health')`, which needs no server.
-- Put a test beside the file it covers: `src/user.ts` and `src/user.test.ts`. Import `test` and `expect` from `vitest`.
+- Before writing a test, read the `testing` skill.
 - Fix what a lint rule finds rather than turning the rule off.
 
 ## Structure

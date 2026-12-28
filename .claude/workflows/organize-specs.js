@@ -1,7 +1,7 @@
 export const meta = {
   name: 'organize-specs',
-  description: 'Check that mobile/openspec/specs/ is the right set of specs, with each promise in the right one, and plan the moves that would fix it. Given a plan the user approved, make the moves and check that no promise was lost. Leaves the work uncommitted.',
-  whenToUse: 'When promises may be missing or in the wrong spec, or the guidelines about what needs a spec have changed. Without a plan it changes nothing: it returns one for the user to approve. Then pass { plan }, the way they approved it. A request in your own words narrows what it looks at. For how a spec is written, use tidy-specs.',
+  description: 'Check that a project has the right set of specs, with each promise in the right one, and plan the moves that would fix it. Given a plan the user approved, make the moves and check that no promise was lost. Leaves the work uncommitted.',
+  whenToUse: 'When promises may be missing or in the wrong spec, or the guidelines about what needs a spec have changed. Pass { project }, which is mobile or backend. Without a plan it changes nothing: it returns one for the user to approve. Then pass { plan }, the way they approved it. Add a request in your own words to narrow what it looks at. For how a spec is written, use tidy-specs.',
   phases: [
     { title: 'Find', detail: 'One agent compares all the specs with the code. Often there is nothing worth changing' },
     { title: 'Plan', detail: 'One agent plans the moves, and the run stops for the user to approve them' },
@@ -36,7 +36,7 @@ const problemList = description => ({
 const ORGANIZATION = {
   type: 'object',
   properties: {
-    specs: specNames('The name of every folder in mobile/openspec/specs/, found by searching before you read any'),
+    specs: specNames('The name of every folder in openspec/specs/ of the project, found by searching before you read any'),
     specsRead: specNames('The names from specs whose spec.md you read in full'),
     capabilities: strings('Each capability you found in the code, and the spec that holds its promises, or "none"'),
     problems: problemList('Medium or larger problems, as your instructions define them. Empty if there are none, which is a normal result.'),
@@ -61,7 +61,7 @@ const PLAN = {
             type: 'array',
             minItems: 1,
             items: { type: 'string' },
-            description: 'Every file the move may change, create or delete, as a path from the root of the project, such as mobile/openspec/specs/my-gym/spec.md',
+            description: 'Every file the move may change, create or delete, as a path from the top of the repo, such as mobile/openspec/specs/my-gym/spec.md',
           },
           fixes: { type: 'array', items: { type: 'integer' }, description: 'The numbers of the problems it fixes' },
           outcome: { type: 'string', description: 'What has to be true when it is done, including where each promise that moves ends up. Not how to word it.' },
@@ -91,8 +91,8 @@ const START = {
   type: 'object',
   properties: {
     commit: { type: 'string', description: 'What git rev-parse HEAD prints' },
-    uncommitted: strings('Each file under mobile/openspec/specs/ that git status --porcelain lists. Empty if there are none.'),
-    specs: specNames('The name of every folder in mobile/openspec/specs/'),
+    uncommitted: strings('Each file in the openspec/specs/ of the project that git status --porcelain lists. Empty if there are none.'),
+    specs: specNames('The name of every folder in the openspec/specs/ of the project'),
   },
   required: ['commit', 'uncommitted', 'specs'],
 }
@@ -105,7 +105,7 @@ const MOVE = {
     removed: specNames('The name of each spec you deleted. Empty if none.'),
     cut: strings('Each promise you removed rather than moved, and the reason. Empty if none.'),
     notDone: strings('Each part of the move you did not finish, and why. Empty if it is all done.'),
-    appProblems: strings('Where the app does not do what a spec says, or has a bug. Say which you confirmed. Empty if none.'),
+    appProblems: strings('Where the code does not do what a spec says, or has a bug. Say which you confirmed. Empty if none.'),
     notes: strings('What the next agents should know. Empty if there is nothing.'),
   },
   required: ['summary', 'changed', 'removed', 'cut', 'notDone', 'appProblems', 'notes'],
@@ -128,7 +128,7 @@ const COMPARE = {
       },
     },
     problems: problemList('Problems that must be fixed, as your instructions define them. Empty if there are none.'),
-    appProblems: strings('Where the app does not do what a spec says, or has a bug. Say which you confirmed. Empty if none.'),
+    appProblems: strings('Where the code does not do what a spec says, or has a bug. Say which you confirmed. Empty if none.'),
   },
   required: ['compared', 'newPromises', 'problems', 'appProblems'],
 }
@@ -137,8 +137,15 @@ const text = item => (typeof item === 'string' ? item : JSON.stringify(item))
 const list = items => items.map(item => `- ${text(item)}`).join('\n') || '- None'
 const numbered = items => items.map((item, i) => `${i + 1}. ${text(item)}`).join('\n') || 'None'
 
-const options = typeof args === 'string' ? { request: args } : args ?? {}
+const options = args ?? {}
 const approved = options.plan
+const project = approved?.project ?? options.project
+// Each project has its own folder, and its own specs in openspec/ there. Guessing which one is
+// meant could put a change in the wrong one.
+if (!['mobile', 'backend'].includes(project)) return {
+  result: 'NOT STARTED',
+  reason: "Say which project it is for: { project: 'mobile' } or { project: 'backend' }.",
+}
 const request = approved?.request || options.request || 'Check all the specs.'
 
 // What a review of the organization didn't look at. Finding nothing only counts if it looked.
@@ -147,7 +154,7 @@ function notLookedAt({ specs, specsRead, capabilities }) {
   return [
     ...(specs.length ? [] : ['It found no specs.']),
     ...(unread.length ? [`It did not read ${unread.join(', ')}.`] : []),
-    ...(capabilities.length ? [] : ['It did not list what the app does.']),
+    ...(capabilities.length ? [] : ['It did not list what the project does.']),
   ]
 }
 
@@ -157,6 +164,8 @@ async function makePlan(problems, instructions, label) {
   phase('Plan')
   const plan = await agent(
     `${instructions}
+
+The project: ${project}
 
 The request: ${request}
 
@@ -185,7 +194,7 @@ ${numbered(problems)}`,
 if (!approved) {
   phase('Find')
   const review = await agent(
-    `Review whether these are the right specs for the app.
+    `Review whether these are the right specs for the project ${project}.
 
 The request: ${request}`,
     { agentType: 'spec-organization-reviewer', label: 'organization', schema: ORGANIZATION }
@@ -205,7 +214,7 @@ The request: ${request}`,
     summary,
     // Found, but the plan says nothing about them, so nobody has decided to leave them.
     problems: forgotten,
-    plan: { request, moves, leftAlone },
+    plan: { project, request, moves, leftAlone },
     questions,
   }
 }
@@ -217,7 +226,7 @@ if (!Array.isArray(approved.moves) || !approved.moves.length) return { result: '
 phase('Move')
 // Several agents share this checkout, so the packages have to be there before they start.
 const start = await agent(
-  `If this checkout has no node_modules folder, run \`npm ci\`. Then report on the specs in mobile/openspec/specs/. Change nothing else.`,
+  `If this checkout has no node_modules folder, run \`npm ci\`. Then report on the specs in ${project}/openspec/specs/. Change nothing else.`,
   { label: 'start', effort: 'low', schema: START }
 )
 if (!start) return { result: 'NOT STARTED', reason: 'The agent that looks at the checkout failed or was stopped.' }
@@ -268,7 +277,7 @@ async function makeMoves(moves, round) {
     })
     const earlier = [...notes]
     const results = await parallel(ready.map(move => () => agent(
-      `Make this move from a plan to reorganize the specs.
+      `Make this move from a plan to reorganize the specs of the project ${project}.
 
 ${move.title}
 
@@ -306,7 +315,7 @@ async function check() {
   phase('Check')
   const [organization, comparison] = await parallel([
     () => agent(
-      `Agents just moved promises between the specs. Check that it worked. Report under "problems" only what these moves were meant to fix and didn't, or what they caused. Put anything else that's medium-sized or larger under "unrelated".
+      `Agents just moved promises between the specs of the project ${project}. Check that it worked. Report under "problems" only what these moves were meant to fix and didn't, or what they caused. Put anything else that's medium-sized or larger under "unrelated".
 
 The request: ${request}
 
@@ -318,7 +327,7 @@ ${list(leftAlone)}`,
       { agentType: 'spec-organization-reviewer', label: 'moves worked', phase: 'Check', schema: ORGANIZATION }
     ),
     () => agent(
-      `Compare all the specs with how they were at commit ${start.commit}, before agents reorganized them.
+      `Compare all the specs of the project ${project} with how they were at commit ${start.commit}, before agents reorganized them.
 
 What they removed on purpose, and why:
 ${list(made.flatMap(move => move.cut))}`,
@@ -343,7 +352,7 @@ ${list(made.flatMap(move => move.cut))}`,
     const missed = start.specs.filter(name => !comparison.compared.includes(name))
     if (missed.length) unchecked.push(`Nobody confirmed that these specs kept their promises: ${missed.join(', ')}`)
     const untraced = [...changed].filter(name => !comparison.newPromises.some(({ spec }) => spec === name))
-    if (untraced.length) unchecked.push(`Nobody confirmed that the app keeps any new promises in: ${untraced.join(', ')}`)
+    if (untraced.length) unchecked.push(`Nobody confirmed that the code keeps any new promises in: ${untraced.join(', ')}`)
   } else {
     unchecked.push('Nobody confirmed that the specs kept their promises, because that agent failed or was stopped.')
   }

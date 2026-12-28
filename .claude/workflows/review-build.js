@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-build',
   description: 'Have two fresh reviewers check a built change: one that it does what its spec says, one for bugs in real use. Changes nothing.',
-  whenToUse: 'After a change is built and make check passes, before writing more tests. Pass the name of an OpenSpec change, or { change, answers } to pass on how earlier reviews were answered.',
+  whenToUse: 'After a change is built and make check passes, before writing more tests. Pass { project, change }: the project is mobile or backend, and the change is the name of an OpenSpec change. Add answers to pass on how earlier reviews were answered.',
 }
 
 const PROBLEM = {
@@ -38,11 +38,17 @@ const REVIEWERS = [
   { agentType: 'build-bug-reviewer', label: 'bugs in use' },
 ]
 
-const change = typeof args === 'string' ? args : args?.change
-const answers = args?.answers ?? []
-if (!change) return { result: 'NOT REVIEWED', reason: 'Pass the name of an OpenSpec change.', blocking: [], suggestions: [], olderBugs: [] }
+const { project, change, answers = [] } = args ?? {}
+// Each project has its own folder, and its own specs in openspec/ there. Guessing which one is
+// meant could put a change in the wrong one.
+if (!['mobile', 'backend'].includes(project)) return {
+  result: 'NOT REVIEWED',
+  reason: "Say which project it is for: { project: 'mobile', change } or { project: 'backend', change }.",
+  blocking: [], suggestions: [], olderBugs: [],
+}
+if (!change) return { result: 'NOT REVIEWED', reason: 'Pass the name of an OpenSpec change, as { project, change }.', blocking: [], suggestions: [], olderBugs: [] }
 
-let prompt = `Review what was built for the OpenSpec change ${change}.`
+let prompt = `Review what was built for the OpenSpec change ${change}, in the project ${project}.`
 if (answers.length) {
   prompt += `
 

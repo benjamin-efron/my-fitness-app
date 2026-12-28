@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-spec',
   description: 'Have a fresh reviewer check that a spec follows our spec guidelines. Changes nothing.',
-  whenToUse: 'After writing or tidying a spec. Pass the name of an OpenSpec change, or of a spec in mobile/openspec/specs/.',
+  whenToUse: 'After writing or tidying a spec. Pass { project, name }: the project is mobile or backend, and the name is that of an OpenSpec change, or of a spec in its openspec/specs/.',
 }
 
 const PROBLEM = {
@@ -45,9 +45,18 @@ const REVIEW = {
   required: ['specFiles', 'filesReviewed', 'skipsSpecs', 'blocking', 'suggestions'],
 }
 
-const target = args
-  ? `Review this OpenSpec change or spec: ${typeof args === 'string' ? args : JSON.stringify(args)}`
-  : 'Review the one change in mobile/openspec/changes/ that is not archived. If there is more than one, review none of them.'
+const { project, name } = args ?? {}
+// Each project has its own folder, and its own specs in openspec/ there. Guessing which one is
+// meant could put a change in the wrong one.
+if (!['mobile', 'backend'].includes(project)) return {
+  result: 'NOT REVIEWED',
+  reason: "Say which project it is for: { project: 'mobile', name } or { project: 'backend', name }.",
+  specFiles: [], notReviewed: [], blocking: [], suggestions: [],
+}
+
+const target = name
+  ? `Review this OpenSpec change or spec, in the project ${project}: ${name}`
+  : `Review the one change in ${project}/openspec/changes/ that is not archived. If there is more than one, review none of them.`
 
 const review = await agent(target, { agentType: 'spec-guidelines-reviewer', label: 'guidelines', schema: REVIEW })
 

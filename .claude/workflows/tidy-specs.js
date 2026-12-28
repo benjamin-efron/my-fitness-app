@@ -1,7 +1,7 @@
 export const meta = {
   name: 'tidy-specs',
   description: 'Bring how specs are written back in line with our spec guidelines, one spec at a time, without changing what they promise. Fixes only what review-spec blocks on, so changing nothing is common. Leaves the work uncommitted.',
-  whenToUse: 'When the guidelines about writing specs have changed, or after organize-specs. Pass the name of a spec in mobile/openspec/specs/, or a list of names. With no arguments it covers them all. For promises that are missing or in the wrong spec, use organize-specs.',
+  whenToUse: 'When the guidelines about writing specs have changed, or after organize-specs. Pass { project, specs }: the project is mobile or backend, and specs is the name of one of its specs, or a list of names. Without specs it covers them all. For promises that are missing or in the wrong spec, use organize-specs.',
   phases: [
     { title: 'Review', detail: 'review-spec checks each spec. Ones with nothing blocking are done' },
     { title: 'Tidy', detail: 'One agent per spec fixes what blocked, and is checked again, for up to three rounds. Problems that involve another spec are reported, not fixed' },
@@ -19,8 +19,8 @@ const START = {
   type: 'object',
   properties: {
     commit: { type: 'string', description: 'What git rev-parse HEAD prints' },
-    uncommitted: strings('Each file under mobile/openspec/specs/ that git status --porcelain lists. Empty if there are none.'),
-    specs: specNames('The name of every folder in mobile/openspec/specs/'),
+    uncommitted: strings('Each file in the openspec/specs/ of the project that git status --porcelain lists. Empty if there are none.'),
+    specs: specNames('The name of every folder in the openspec/specs/ of the project'),
   },
   required: ['commit', 'uncommitted', 'specs'],
 }
@@ -46,7 +46,7 @@ const TIDY = {
     cut: strings('Each promise you removed, and the reason. Empty if none.'),
     borders: answers('Each problem you left because it involves another spec. Empty if none.', 'what', 'Which specs, and what is wrong'),
     leftAlone: answers('Each other problem you did not fix. Empty if none.', 'why', 'Why you left it'),
-    appProblems: strings('Where the app does not do what the spec says, or has a bug. Say which you confirmed. Empty if none.'),
+    appProblems: strings('Where the code does not do what the spec says, or has a bug. Say which you confirmed. Empty if none.'),
   },
   required: ['changed', 'summary', 'cut', 'borders', 'leftAlone', 'appProblems'],
 }
@@ -68,7 +68,7 @@ const COMPARE = {
         required: ['where', 'problem', 'fix'],
       },
     },
-    appProblems: strings('Where the app does not do what the spec says, or has a bug. Say which you confirmed. Empty if none.'),
+    appProblems: strings('Where the code does not do what the spec says, or has a bug. Say which you confirmed. Empty if none.'),
   },
   required: ['compared', 'problems', 'appProblems'],
 }
@@ -76,17 +76,25 @@ const COMPARE = {
 const numbered = items => items.map((item, i) => `${i + 1}. ${JSON.stringify(item)}`).join('\n')
 const list = items => items.map(item => `- ${typeof item === 'string' ? item : JSON.stringify(item)}`).join('\n') || '- None'
 
+const { project, specs: asked } = args ?? {}
+// Each project has its own folder, and its own specs in openspec/ there. Guessing which one is
+// meant could put a change in the wrong one.
+if (!['mobile', 'backend'].includes(project)) return {
+  result: 'NOT STARTED',
+  reason: "Say which project it is for: { project: 'mobile', specs } or { project: 'backend', specs }.",
+}
+
 phase('Review')
 // Several agents share this checkout, so the packages have to be there before they start.
 const start = await agent(
-  `If this checkout has no node_modules folder, run \`npm ci\`. Then report on the specs in mobile/openspec/specs/. Change nothing else.`,
+  `If this checkout has no node_modules folder, run \`npm ci\`. Then report on the specs in ${project}/openspec/specs/. Change nothing else.`,
   { label: 'start', effort: 'low', schema: START }
 )
 if (!start) return { result: 'NOT STARTED', reason: 'The agent that looks at the checkout failed or was stopped.' }
 // The check compares with the last commit, so it would blame this run for earlier edits.
 if (start.uncommitted.length) return { result: 'NOT STARTED', reason: `Commit or undo these first: ${start.uncommitted.join(', ')}` }
 
-const names = !args ? start.specs : typeof args === 'string' ? args.split(/[\s,]+/).filter(Boolean) : args
+const names = !asked ? start.specs : typeof asked === 'string' ? asked.split(/[\s,]+/).filter(Boolean) : asked
 if (!Array.isArray(names) || !names.length) return { result: 'NOT STARTED', reason: 'Pass the name of a spec, or a list of names.' }
 const unknown = names.filter(name => !start.specs.includes(name))
 if (unknown.length) return { result: 'NOT STARTED', reason: `There is no spec called ${unknown.join(', ')}.` }
@@ -94,7 +102,7 @@ if (unknown.length) return { result: 'NOT STARTED', reason: `There is no spec ca
 // Returns null if the review didn't happen, even on a second try.
 async function review(name) {
   for (let tries = 0; tries < 2; tries++) {
-    const { result, blocking } = await workflow('review-spec', name)
+    const { result, blocking } = await workflow('review-spec', { project, name })
     if (result === 'PASSED' || result === 'BLOCKED') return blocking
   }
   return null
@@ -113,7 +121,7 @@ async function tidy(name) {
       break
     }
     const fix = await agent(
-      `Tidy the spec ${name}. You may change only mobile/openspec/specs/${name}/spec.md.
+      `Tidy the spec ${name} of the project ${project}. You may change only ${project}/openspec/specs/${name}/spec.md.
 
 The problems to fix:
 ${numbered(open)}
@@ -151,7 +159,7 @@ The spec as it was before is in Git, at ${start.commit}.`,
     const [blocking, comparison] = await parallel([
       () => review(name),
       () => agent(
-        `Compare the spec ${name} with how it was at commit ${start.commit}, before an agent tidied it. Other specs may be changing at the same time, so look at them only to find where a promise went.
+        `Compare the spec ${name} of the project ${project} with how it was at commit ${start.commit}, before an agent tidied it. Other specs may be changing at the same time, so look at them only to find where a promise went.
 
 What was removed on purpose, and why:
 ${list(spec.cut)}`,
