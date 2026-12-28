@@ -1,6 +1,6 @@
 # The app's commands.
 
-.PHONY: packages start test lint coverage secrets copy check screenshots prototype check-map build-map render-map update
+.PHONY: packages start test lint coverage secrets audit copy check screenshots prototype check-map build-map render-map update
 
 # Packages are installed once, for the whole repo.
 packages:
@@ -25,6 +25,10 @@ coverage: packages
 # Look for secrets in what changed since main, in the whole repo.
 secrets:
 	@$(MAKE) --no-print-directory -C .. secrets
+
+# Show the packages added or changed since main, and their known security holes.
+audit:
+	@$(MAKE) --no-print-directory -C .. audit
 
 # Make a throwaway copy of the whole repo, to try code changes in. The @ keeps make from
 # printing the command, so the first line is the copy's path.

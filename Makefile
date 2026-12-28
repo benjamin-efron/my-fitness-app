@@ -1,6 +1,6 @@
 # Commands for the whole repo. Each project, such as mobile/ or backend/, has a Makefile with its own.
 
-.PHONY: packages check secrets
+.PHONY: packages check secrets audit
 
 TURN_ON_HOOKS = [ "$$(git config core.hooksPath)" = .githooks ] || git config core.hooksPath .githooks
 
@@ -23,3 +23,8 @@ check:
 secrets:
 	@$(TURN_ON_HOOKS)
 	@python3 scripts/secrets.py changed
+
+# Show the packages that were added or changed since main, and their known security holes. It's
+# information, not a check.
+audit:
+	@python3 scripts/audit.py
