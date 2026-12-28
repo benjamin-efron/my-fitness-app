@@ -1,4 +1,5 @@
-# Runs the backend in Docker, on this computer. Use it with `make up` and `make down`.
+# What runs in Docker, on this computer. `make up` starts the backend, `make apm` starts Grafana,
+# and `make down` stops both.
 name: simplefitness
 
 services:
@@ -9,9 +10,40 @@ services:
     ports:
       # Without 127.0.0.1, anyone on the same Wi-Fi could reach it.
       - 127.0.0.1:${PORT:-3000}:3000
+    environment:
+      # Nothing goes wrong if Grafana isn't running.
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://apm:4318
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
       timeout: 5s
       start_period: 10s
+      start_interval: 1s
+
+  # Grafana, with Tempo for traces and Loki for logs, in one image made for development.
+  # What it has recorded is gone once it's stopped.
+  apm:
+    profiles: [apm]
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      # Anyone who can reach these is an admin, so they have to stay on this computer.
+      - 127.0.0.1:3001:3000
+      - 127.0.0.1:4318:4318
+    environment:
+      # Each of these otherwise reports how it's used to Grafana Labs, or looks for updates.
+      TEMPO_EXTRA_ARGS: -reporting.enabled=false
+      LOKI_EXTRA_ARGS: -reporting.enabled=false
+      PYROSCOPE_EXTRA_ARGS: -usage-stats.enabled=false
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      # The image otherwise downloads a plugin for using LLMs in Grafana.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    healthcheck:
+      test: [CMD, /otel-lgtm/docker/healthcheck.sh]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
       start_interval: 1s

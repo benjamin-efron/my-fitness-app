@@ -25,6 +25,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Postgres. Locally and in tests it's PGlite, which runs inside Node. The hosted database is chosen later. PGlite has one connection, so before hosting, some tests have to run against an ordinary Postgres server, to catch what goes wrong when two transactions run at once.
 - Drizzle, as a thin layer over SQL: its SQL-like calls, and raw SQL for complicated queries. Not `db.query`, which loads nested objects by itself. `drizzle-kit` writes the migrations as SQL files, which are kept in the repo.
 - Amazon Cognito for signing in, on its Essentials plan, because Lite has no emailed codes. AWS keeps the accounts, and our database only ever holds a user's ID. `aws-jwt-verify`, AWS's own library, checks tokens in the backend.
+- OpenTelemetry for monitoring, because it's an open standard: Grafana shows it locally, and once hosted it goes to AWS. The user wants to stay in AWS's free tier until there are real users.
 - For test data, a small file of made-up workouts. `drizzle-seed` can add more if tests ever need lots of rows.
 - Lean proofs of the most important rules are on hold while the user looks into tools that translate TypeScript. Keep those rules in small functions of their own, with no database or network, so it stays possible.
 
@@ -34,6 +35,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Built: Hono, with one route, `GET /health`, that says the backend is up.
 - Built: a Dockerfile and Docker Compose, run with `make up` and `make down`. `make check` doesn't build the image.
 - Built: docs generated from the routes, as a page, an OpenAPI spec and an `llms.txt`. They're only served by `make start`.
+- Built: each request is recorded with OpenTelemetry. `make apm` shows them in Grafana, and `make traces` prints them for agents. Only traces so far, with no logs.
 
 ## To build
 
@@ -42,10 +44,6 @@ In order, unless the user asks for something else.
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
-
-### APM
-
-Choose a library and provider for APM (application performance monitoring), and set up a way for agents to read it when the backend runs locally.
 
 ### Signing in
 

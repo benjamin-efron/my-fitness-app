@@ -7,7 +7,7 @@ import { expect, onTestFinished, test } from 'vitest';
 async function startBackend(settings: NodeJS.ProcessEnv = {}) {
   // Port 0 asks for any free port, so this works while `make start` is running.
   const backend = spawn('node', ['src/index.ts'], {
-    env: { ...process.env, DOCS: '', ...settings, PORT: '0' },
+    env: { ...process.env, DOCS: '', OTEL_EXPORTER_OTLP_ENDPOINT: '', ...settings, PORT: '0' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   onTestFinished(() => {
@@ -35,6 +35,19 @@ test('the docs are only there when DOCS is on', async () => {
     expect((await fetch(usual.url + path)).status).toBe(404);
     expect((await fetch(withDocs.url + path)).status).toBe(200);
   }
+});
+
+test('it stops within a few seconds when nothing is there to receive its traces', async () => {
+  const { backend, url } = await startBackend({
+    OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:9',
+  });
+  await fetch(`${url}/health`);
+
+  const started = Date.now();
+  backend.kill('SIGTERM');
+  await once(backend, 'exit');
+
+  expect(Date.now() - started).toBeLessThan(3000);
 });
 
 // Docker sends SIGTERM to stop a container, and Ctrl+C sends SIGINT.
