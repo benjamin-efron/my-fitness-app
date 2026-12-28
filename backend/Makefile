@@ -1,22 +1,31 @@
 # The backend's commands.
 
-.PHONY: packages start up down test lint coverage types specs check
+.PHONY: packages start up down apm traces test lint coverage types specs check
 
 # Packages are installed once, for the whole repo.
 packages:
 	@$(MAKE) --no-print-directory -C .. packages
 
 # Run the backend on this computer, and restart it when the code changes.
-# Its docs are at /docs.
+# Its docs are at /docs, and `make apm` shows its traces.
 start: packages
-	DOCS=on node --watch src/index.ts
+	DOCS=on OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 node --watch src/index.ts
 
 # Run the backend in Docker, and wait until it's healthy. Docker has to be running.
 up:
 	docker compose up --build --detach --wait
 
+# Stop everything that `up` and `apm` started.
 down:
-	docker compose down
+	docker compose --profile apm down
+
+# Start Grafana, which receives the backend's traces, at http://127.0.0.1:3001.
+apm:
+	docker compose --profile apm up apm --detach --wait
+
+# Print the latest requests from Grafana, or everything about one with `make traces ID=...`.
+traces:
+	@python3 scripts/traces.py $(ID)
 
 test: packages
 	npx vitest run
