@@ -2,7 +2,8 @@
   "name": "simplefitness",
   "private": true,
   "workspaces": [
-    "mobile"
+    "mobile",
+    "backend"
   ],
   "devDependencies": {
     "@fission-ai/openspec": "2.4.2"

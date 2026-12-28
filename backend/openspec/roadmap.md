@@ -1,0 +1,77 @@
+# Backend roadmap
+
+What the user wants and the backend doesn't do yet. The app has its own, in `mobile/openspec/roadmap.md`. Work that needs both gets an item in each, covering that project's part.
+
+- What the backend does today belongs in `backend/openspec/specs/`, not here.
+- Bugs are GitHub issues labelled `bug`.
+
+The Roadmap section of `.claude/skills/development/SKILL.md` says how to add, build and finish items. They look like the ones in the app's roadmap.
+
+## The backend
+
+A backend for the app. It runs and is tested locally first, and only much later is it hosted for real. For now the goal is a project where agents can build features in long sessions without the user worrying about security or correctness, so its tools come before its features.
+
+**Constraints on everything here:**
+- This repo is public, so nothing in it can rely on staying hidden: no secrets, account details, real workout data, or names and emails of people who use the app.
+- Nothing here deploys anything or holds infrastructure, and merging here never deploys. A deploy is always started on purpose, for one exact commit.
+- Backend code can merge to `main`, since the app doesn't use it yet.
+- Requests are turned away before they reach the backend's code unless they're signed in, so forgetting a check in one place doesn't open it to everyone.
+- Before anything is hosted, the user does a deeper security pass. Before it holds real data, every deploy needs the user's approval, enforced by something an agent can't get around.
+
+**Reasoning:** The app and the backend are separate projects that share some tools and packages. They're in one repo because most backend work changes both, and the skills, agents and workflows cover both. Code goes in a shared folder only once both need it. The repo stays public as a portfolio. Friends and family may get accounts some day. If it ever opens to people the user doesn't know, the repo goes private, and that's worth reconsidering before friends and family join too, because going private doesn't take back what was already public.
+
+**Stack:** chosen with the user in December 2026.
+- TypeScript, with Hono for handling requests.
+- Postgres. Locally and in tests it's PGlite, which runs inside Node. The hosted database is chosen later. PGlite has one connection, so before hosting, some tests have to run against an ordinary Postgres server, to catch what goes wrong when two transactions run at once.
+- Drizzle, as a thin layer over SQL: its SQL-like calls, and raw SQL for complicated queries. Not `db.query`, which loads nested objects by itself. `drizzle-kit` writes the migrations as SQL files, which are kept in the repo.
+- Amazon Cognito for signing in, on its Essentials plan, because Lite has no emailed codes. AWS keeps the accounts, and our database only ever holds a user's ID. `aws-jwt-verify`, AWS's own library, checks tokens in the backend.
+- For test data, a small file of made-up workouts. `drizzle-seed` can add more if tests ever need lots of rows.
+- Lean proofs of the most important rules are on hold while the user looks into tools that translate TypeScript. Keep those rules in small functions of their own, with no database or network, so it stays possible.
+
+**Log:**
+- Built: the project itself, with TypeScript, OpenSpec and its own `make check`.
+- Built: tests with Vitest, `make coverage` like the app's, and ESLint with rules that use the types.
+- Built: Hono, with one route, `GET /health`, that says the backend is up.
+- Built: a Dockerfile and Docker Compose, run with `make up` and `make down`. `make check` doesn't build the image.
+- Built: docs generated from the routes, as a page, an OpenAPI spec and an `llms.txt`. They're only served by `make start`.
+
+## To build
+
+In order, unless the user asks for something else.
+
+## With the user
+
+The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
+
+### APM
+
+Choose a library and provider for APM (application performance monitoring), and set up a way for agents to read it when the backend runs locally.
+
+### Signing in
+
+The first feature. The user signs in on their phone, and the backend, running on their laptop, answers with who they are. It comes before any database work, because everything after it needs to know whose data it is. The app's part is "Signing in" in its own roadmap.
+
+**Constraints:**
+- The backend checks every token itself, even once something in front of it does too. It refuses one that's missing, forged, expired, for another app or from another user pool, and tests cover each of those with tokens made locally.
+- Nobody can sign themselves up. The user adds each person.
+- Only the Cognito user pool is in AWS, and it's set up outside this repo. Nothing of ours is hosted yet.
+
+### Database
+
+Add the database, for whichever feature the user chooses after signing in. Backing up and restoring workouts is one idea.
+
+### Hosting
+
+Host the backend, after the security pass.
+
+## To decide
+
+Smaller things an agent suggested. Don't build one until the user says yes. Each is one line, with where it came from.
+
+- Make the agents, workflows and skills work for either project. They assume `mobile/` today, so `build` can't be used on the backend yet. The user put this off until the tools above exist. (backend setup)
+- A reviewer in `review-build` that only looks for security problems. (backend setup)
+- Scan for secrets before they reach this public repo. (backend setup)
+
+## Ready for review
+
+Built, and waiting for the user to try.

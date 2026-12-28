@@ -20,7 +20,12 @@ SKILL_FOLDERS = [".agents/skills", ".claude/skills"]
 CHANGED = ["package.json", "mobile/package.json", "package-lock.json", *SKILL_FOLDERS]
 
 # Only worth running when something has changed.
-UPDATE_CHECKS = {**CHECKS, "Expo setup": "npx -y expo-doctor"}
+UPDATE_CHECKS = {
+    **CHECKS,
+    "Expo setup": "npx -y expo-doctor",
+    # The projects share a lockfile, so this moves the backend's packages too.
+    "Backend": "make -C ../backend check",
+}
 
 
 def must_run(command):

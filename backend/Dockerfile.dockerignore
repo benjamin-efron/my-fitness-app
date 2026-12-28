@@ -1,0 +1,8 @@
+# Docker reads this instead of a .dockerignore at the top of the repo, because it's named after
+# the Dockerfile. It leaves out everything except what's listed, so nothing gets in by accident.
+*
+!package.json
+!package-lock.json
+!backend/package.json
+!backend/src
+**/*.test.ts

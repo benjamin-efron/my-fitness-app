@@ -11,7 +11,7 @@ Requirements are thin on purpose, because the user often learns what they want b
 
 ## Roadmap
 
-`mobile/openspec/roadmap.md` holds what the user wants and the app doesn't do yet.
+Each project has its own roadmap, `mobile/openspec/roadmap.md` for the app and `backend/openspec/roadmap.md` for the backend. It holds what the user wants and that project doesn't do yet. Work that needs both gets an item in each.
 
 **Adding.** Write what the user said, at the detail they said it. One line is enough. Don't add requirements of your own, because whoever builds it will read them as the user's. New items go at the end of "To build".
 
