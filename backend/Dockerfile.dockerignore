@@ -6,3 +6,4 @@
 !backend/package.json
 !backend/src
 **/*.test.ts
+backend/src/testing
