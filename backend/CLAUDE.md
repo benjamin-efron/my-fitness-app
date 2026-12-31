@@ -62,7 +62,7 @@ src/
   sign-in.ts     # Checks access tokens, and refuses requests without one
   telemetry.ts   # Records requests with OpenTelemetry
   testing/       # Helpers for tests, such as made-up tokens
-local/           # What `make local` runs: Moto's people, a proxy for web pages, and the backend
+local/           # What `make local` runs: Moto's people, a proxy that does what Moto can't, and the backend
 Dockerfile       # Builds from the top of the repo. Dockerfile.dockerignore lists what it can use
 compose.yaml     # What `make up`, `make apm` and `make local` run in Docker
 scripts/         # Python scripts, run through the Makefile
