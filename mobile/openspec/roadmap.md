@@ -67,6 +67,14 @@ Moto 5.2.6 differs from the real pool in two ways, both tried:
 - It can't test SRP. The library can't finish signing in with it, and it accepts a proof that's nonsense. So with Moto only, sign in with `USER_PASSWORD_AUTH`, which must never be used with the real pool. SRP itself has to be tried with the real pool, by the user.
 - It answers `GetTokensFromRefreshToken` with a 500. The proxy in `backend/local/` could turn it into `REFRESH_TOKEN_AUTH`, which Moto does support. That's a small change to the backend.
 
+**Log:**
+- Checked before building: `amazon-cognito-identity-js` 10.1.0 should work in Expo Go, and needs no other package from outside Expo. This app's Metro bundles it for iOS, and Hermes ran its SRP sign-in, its refresh with a replaced refresh token, and its sign-out, against a small SRP server written separately, which accepted the right password and refused a wrong one. That Hermes was 0.12, the newest that runs on Linux. It isn't the iPhone's, and it hasn't been on an iPhone or used the real pool. What that showed:
+  - The one thing React Native lacks is `crypto.getRandomValues`, and the library throws `MissingPolyfill` without it. The library's README says to install `react-native-get-random-values`, which isn't from Expo and isn't approved. `expo-crypto` is from Expo and has the same function. Use its `getRandomValues`, never its `getRandomBytes`, which can fall back to `Math.random` in development. If secure random numbers are missing, signing in has to fail rather than use weaker ones.
+  - `Promise.allSettled` was missing from that old Hermes, but the engine that this React Native version puts on iPhones has it, along with `TextEncoder` and `atob`.
+  - The maths for SRP takes a few seconds, about 5 on that old Hermes, and stops the app from responding for up to 2 seconds at a time. So the screen has to show that it's signing in before the maths starts.
+  - Outside a browser it keeps a half-finished sign-in, such as one waiting for a new password, in the same storage as the tokens.
+  - `expo-secure-store` only takes letters, numbers, `.`, `-` and `_` in the names of what it saves. With SRP the library's names are fine, but one built from an email isn't.
+
 ### Screen titles
 
 Give every screen a proper title. Some headers show the route's name instead.
