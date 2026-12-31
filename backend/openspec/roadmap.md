@@ -24,7 +24,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - TypeScript, with Hono for handling requests.
 - Postgres. Locally and in tests it's PGlite, which runs inside Node. The hosted database is chosen later. PGlite has one connection, so before hosting, some tests have to run against an ordinary Postgres server, to catch what goes wrong when two transactions run at once.
 - Drizzle, as a thin layer over SQL: its SQL-like calls, and raw SQL for complicated queries. Not `db.query`, which loads nested objects by itself. `drizzle-kit` writes the migrations as SQL files, which are kept in the repo.
-- Amazon Cognito for signing in, on its Essentials plan, which was chosen for its emailed codes. AWS keeps the accounts, and our database only ever holds a user's ID. `aws-jwt-verify`, AWS's own library, checks tokens in the backend.
+- Amazon Cognito for signing in with a password, using SRP, which proves someone knows it without sending it. The real app client allows nothing else, and has no secret. It's on the Essentials plan, which was chosen for emailed codes that are no longer used. AWS keeps the accounts, and our database only ever holds a user's ID. `aws-jwt-verify`, AWS's own library, checks tokens in the backend.
 - OpenTelemetry for monitoring, because it's an open standard. Grafana shows it locally, and where it goes once hosted is chosen later.
 - For test data, a small file of made-up workouts. `drizzle-seed` can add more if tests ever need lots of rows.
 - Lean proofs of the most important rules are on hold while the user looks into tools that translate TypeScript. Keep those rules in small functions of their own, with no database or network, so it stays possible.
@@ -39,7 +39,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Built: the agents, workflows and skills in `.claude/` work for either project, and are told which one. Signing in was the first real backend change they built.
 - Built: secret scanning for the whole repo, with `make secrets`, Git hooks and a check on GitHub. It can't tell that a password made of ordinary words is one, and doesn't look at commit messages, PRs, `package-lock.json`, or images and documents such as SVGs and PDFs.
 - Built: a security reviewer in `review-build`, for both projects, and `make audit` for packages. Only the user can accept a security problem it blocks on.
-- Built: signing in with a password. Every route needs a valid Cognito access token except `GET /health`, and `GET /me` says who's signed in. `make local` runs the backend with Moto and made-up people, to try all of it without AWS. See the `sign-in` spec. It hasn't been tried with the real user pool, and the app's part isn't built.
+- Built: signing in with a password. Every route needs a valid Cognito access token except `GET /health`, and `GET /me` says who's signed in. `make local` runs the backend with Moto and made-up people, to try all of it without AWS. See the `sign-in` spec. The user signed in to the real user pool with a test page, and the backend accepted the token. The app's part isn't built.
 
 ## To build
 
@@ -48,15 +48,6 @@ In order, unless the user asks for something else.
 ## With the user
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
-
-### Drop emailed codes from Cognito
-
-Take the emailed code out of the real user pool, so a password is all it asks for. It's a change to our infrastructure, which the user isn't ready to make yet, and nothing in this repo has to change.
-
-**Constraints:**
-- The app signs in with a password directly, so its Cognito client has to allow that (`ALLOW_USER_PASSWORD_AUTH`) and have no secret. The pool can't require a second step, and people still can't sign themselves up.
-
-**Reasoning:** Emailed codes were meant to get signing in working sooner. They turned out to need Amazon SES, and no established tool can test signing in with only a code on this computer. Until this is done, the app may not be able to sign in to the real pool.
 
 ### Database
 

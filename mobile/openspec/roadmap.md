@@ -48,13 +48,19 @@ The user signs in to the app on their phone with an email and a password, and th
 
 **Constraints:**
 - The app on `main` keeps working without a backend. **This stays in a draft pull request, and isn't merged,** until the backend is hosted. Everything the app does today works without signing in, there too.
-- The user approved networking for this: calls to Cognito and to our backend, and nothing else. It needs no package from outside Expo. Say so in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
+- The user approved networking for this: calls to Cognito and to our backend, and nothing else. SRP, below, probably needs a package from outside Expo, which the user hasn't approved yet. Say what they approved in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
 - Password only: no emailed codes, and no signing up. Forgotten passwords can wait. Other ways to sign in, such as Apple or passkeys, can come later.
+- It signs in with SRP, which proves the person knows their password without sending it. The real user pool allows nothing else. `amazon-cognito-identity-js` 10.1.0 did this in a browser, with the real pool. **Ask the user before adding it,** and check that it works in Expo Go, which nobody has tried.
+- The real pool replaces the refresh token each time it's used, so the app has to save the new one. It takes `GetTokensFromRefreshToken`, not `REFRESH_TOKEN_AUTH`.
 - It's the app's own screen, which calls Cognito directly. Sending people to Cognito's page and back doesn't suit Expo Go.
 - They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage, and the password isn't kept anywhere. `expo-secure-store` does nothing in a browser, so testing there needs a stand-in, which must never be used on the iPhone.
 - The addresses and IDs it uses come from environment variables, since this repo is public. They end up inside the app, so none of them can be a secret.
 
-**Testing:** Use Moto on this computer, which `make local` in `backend/` sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there, including how the phone reaches the laptop. Signing in to the real user pool may have to wait for "Drop emailed codes from Cognito" in the backend's roadmap.
+**Testing:** Use Moto on this computer, which `make local` in `backend/` sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there, including how the phone reaches the laptop.
+
+Moto 5.2.6 differs from the real pool in two ways, both tried:
+- It can't test SRP. The library can't finish signing in with it, and it accepts a proof that's nonsense. So with Moto only, sign in with `USER_PASSWORD_AUTH`, which must never be used with the real pool. SRP itself has to be tried with the real pool, by the user.
+- It answers `GetTokensFromRefreshToken` with a 500. The proxy in `backend/local/` could turn it into `REFRESH_TOKEN_AUTH`, which Moto does support. That's a small change to the backend.
 
 ### Screen titles
 
