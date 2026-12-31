@@ -65,7 +65,7 @@ The user signs in to the app on their phone with an email and a password, and th
 
 Moto 5.2.6 differs from the real pool in two ways, both tried:
 - It can't test SRP. The library can't finish signing in with it, and it accepts a proof that's nonsense. So with Moto only, sign in with `USER_PASSWORD_AUTH`, which must never be used with the real pool. SRP itself has to be tried with the real pool, by the user.
-- It answers `GetTokensFromRefreshToken` with a 500. The proxy in `backend/local/` could turn it into `REFRESH_TOKEN_AUTH`, which Moto does support. That's a small change to the backend.
+- It answers `GetTokensFromRefreshToken` with a 500. So the proxy in `backend/local/` turns it into `REFRESH_TOKEN_AUTH`, which Moto does support (#121). It gives back the refresh token that was sent, so it can't show whether the app saves a new one.
 
 **Log:**
 - Checked before building: `amazon-cognito-identity-js` 10.1.0 should work in Expo Go, and needs no other package from outside Expo. This app's Metro bundles it for iOS, and Hermes ran its SRP sign-in, its refresh with a replaced refresh token, and its sign-out, against a small SRP server written separately, which accepted the right password and refused a wrong one. That Hermes was 0.12, the newest that runs on Linux. It isn't the iPhone's, and it hasn't been on an iPhone or used the real pool. What that showed:
