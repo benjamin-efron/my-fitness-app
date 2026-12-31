@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import { type AddressInfo } from 'node:net';
 import { text } from 'node:stream/consumers';
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { checkPoolToken, tokenFor } from '../src/testing/tokens.ts';
 import { letLocalPagesIn } from './pages.ts';
@@ -10,17 +10,39 @@ import { createProxy } from './proxy.ts';
 
 const PAGE = 'http://localhost:8081';
 const SIGN_IN = 'AWSCognitoIdentityProviderService.InitiateAuth';
+const REFRESH = 'AWSCognitoIdentityProviderService.GetTokensFromRefreshToken';
+
+const TOKENS = { AccessToken: 'access', IdToken: 'id', ExpiresIn: 3600, TokenType: 'Bearer' };
+const REFUSAL = '{"__type":"NotAuthorizedException","message":"Refresh Token has been revoked"}';
+const HTML = '<!doctype html><title>500 Internal Server Error</title>';
+
+// How the stand-in for Moto answers a refresh, by refresh token. Like Moto, it never sends one back.
+const refreshes: Record<string, { status: number; type?: string; body: string }> = {
+  good: { status: 200, body: JSON.stringify({ AuthenticationResult: TOKENS }) },
+  revoked: { status: 400, body: REFUSAL },
+  crash: { status: 500, type: 'text/html; charset=utf-8', body: HTML },
+  challenge: { status: 200, body: '{"ChallengeName":"SMS_MFA"}' },
+  tokenless: { status: 200, body: '{"AuthenticationResult":{"TokenType":"Bearer"}}' },
+  garbled: { status: 200, body: 'private-token' },
+};
+
+function refreshAnswer(body: string) {
+  if (!body.includes('REFRESH_TOKEN_AUTH')) return undefined;
+  const { AuthParameters } = JSON.parse(body) as { AuthParameters: { REFRESH_TOKEN: string } };
+  return refreshes[AuthParameters.REFRESH_TOKEN];
+}
 
 // Stands in for Moto. Like Moto, it adds its own CORS header. It refuses a body that says to.
 const received: { headers: IncomingHttpHeaders; body: string }[] = [];
 const moto = createServer((request, response) => {
   void text(request).then((body) => {
     received.push({ headers: request.headers, body });
-    response.writeHead(body.includes('wrong') ? 400 : 200, {
-      'Content-Type': 'application/x-amz-json-1.1',
+    const refresh = refreshAnswer(body);
+    response.writeHead(refresh?.status ?? (body.includes('wrong') ? 400 : 200), {
+      'Content-Type': refresh?.type ?? 'application/x-amz-json-1.1',
       'Access-Control-Allow-Origin': '*',
     });
-    response.end(`{"received":${body}}`);
+    response.end(refresh?.body ?? `{"received":${body}}`);
   });
 });
 
@@ -44,6 +66,8 @@ const send = (body: string, headers: Record<string, string> = { 'X-Amz-Target': 
     headers: { Origin: PAGE, 'Content-Type': 'application/x-amz-json-1.1', ...headers },
     body,
   });
+
+const refresh = (body: string) => send(body, { 'X-Amz-Target': REFRESH });
 
 const preflight = (origin: string, method: string, headers: string) => ({
   method: 'OPTIONS',
@@ -85,6 +109,75 @@ test.each([
   ['no target', { 'X-Other': 'x' }],
 ])('the proxy refuses anything that is not for Cognito: %s', async (_, headers) => {
   expect((await send('{}', headers)).status).toBe(400);
+  expect(received).toEqual([]);
+});
+
+test('the proxy refreshes tokens the way Moto can, and gives back the refresh token', async () => {
+  const response = await refresh(
+    JSON.stringify({ ClientId: 'app', RefreshToken: 'good', ClientMetadata: { a: 'b' } }),
+  );
+
+  expect(received).toMatchObject([
+    { headers: { 'x-amz-target': SIGN_IN, 'content-type': 'application/x-amz-json-1.1' } },
+  ]);
+  expect(JSON.parse(received[0]?.body ?? '')).toEqual({
+    AuthFlow: 'REFRESH_TOKEN_AUTH',
+    ClientId: 'app',
+    AuthParameters: { REFRESH_TOKEN: 'good' },
+  });
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('application/x-amz-json-1.1');
+  expect(response.headers.get('access-control-allow-origin')).toBe(PAGE);
+  expect(await response.json()).toEqual({
+    AuthenticationResult: { ...TOKENS, RefreshToken: 'good' },
+  });
+});
+
+test.each([
+  ['revoked', 400, 'application/x-amz-json-1.1', REFUSAL],
+  ['crash', 500, 'text/html; charset=utf-8', HTML],
+])(
+  'the proxy gives back an answer to a refresh that is not a success unchanged: %s',
+  async (RefreshToken, status, type, body) => {
+    const response = await refresh(JSON.stringify({ ClientId: 'app', RefreshToken }));
+
+    expect(response.status).toBe(status);
+    expect(response.headers.get('content-type')).toBe(type);
+    expect(response.headers.get('access-control-allow-origin')).toBe(PAGE);
+    expect(await response.text()).toBe(body);
+  },
+);
+
+test.each(['challenge', 'tokenless', 'garbled'])(
+  'a refresh that Moto answers without an access token is not a success: %s',
+  async (RefreshToken) => {
+    const printed = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const response = await refresh(JSON.stringify({ ClientId: 'app', RefreshToken }));
+    const output = printed.mock.calls.flat().map(String).join('\n');
+    printed.mockRestore();
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).not.toContain('AuthenticationResult');
+    // An error from JSON.parse would quote the answer, which could have a token in it.
+    expect(output).not.toContain('private-token');
+  },
+);
+
+test.each([
+  ['not JSON', 'private-token'],
+  ['null', 'null'],
+  ['no refresh token', '{"ClientId":"private-token"}'],
+  ['an empty refresh token', '{"ClientId":"private-token","RefreshToken":""}'],
+  ['a refresh token that is not text', '{"ClientId":"private-token","RefreshToken":1}'],
+  ['no client ID', '{"RefreshToken":"private-token"}'],
+])('the proxy refuses to refresh without what it needs: %s', async (_, body) => {
+  const response = await refresh(body);
+
+  expect(response.status).toBe(400);
+  expect(response.headers.get('access-control-allow-origin')).toBe(PAGE);
+  const answer = await response.text();
+  expect(JSON.parse(answer)).toMatchObject({ __type: 'InvalidParameterException' });
+  expect(answer).not.toContain('private-token');
   expect(received).toEqual([]);
 });
 
