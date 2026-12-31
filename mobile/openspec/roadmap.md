@@ -37,7 +37,7 @@ In order, unless the user asks for something else.
 
 ### Signing in
 
-The user signs in to the app on their phone with an email and a password, and the backend, running on their laptop, answers with who they are. The backend's part is built: see the `sign-in` spec in `backend/openspec/specs/`. The constraints for the backend as a whole are in `backend/openspec/roadmap.md`.
+The user signs in to the app on their phone with an email and a password, and the backend answers with who they are. The backend's part is built and hosted: see the `sign-in` spec in `backend/openspec/specs/`. The constraints for the backend as a whole are in `backend/openspec/roadmap.md`.
 
 **What the user can do:**
 - Sign in with their email and password.
@@ -47,16 +47,21 @@ The user signs in to the app on their phone with an email and a password, and th
 - Understand what happened when it doesn't work: a wrong email or password, no connection, a backend that isn't running, or a user pool that asks for a step the app doesn't have, such as an emailed code.
 
 **Constraints:**
-- The app on `main` keeps working without a backend. **This stays in a draft pull request, and isn't merged,** until the backend is hosted. Everything the app does today works without signing in, there too.
-- The user approved networking for this: calls to Cognito and to our backend, and nothing else. SRP, below, probably needs a package from outside Expo, which the user hasn't approved yet. Say what they approved in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
+- Everything the app does today keeps working without signing in, and without a backend. **This stays in a draft pull request until the user has tried it on their iPhone.** Then it can be merged.
+- The user approved networking for this: calls to Cognito and to our backend, and nothing else. They also approved one package from outside Expo, `amazon-cognito-identity-js`, for SRP, as long as it works in Expo Go. Say so in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
 - Password only: no emailed codes, and no signing up. Forgotten passwords can wait. Other ways to sign in, such as Apple or passkeys, can come later.
-- It signs in with SRP, which proves the person knows their password without sending it. The real user pool allows nothing else. `amazon-cognito-identity-js` 10.1.0 did this in a browser, with the real pool. **Ask the user before adding it,** and check that it works in Expo Go, which nobody has tried.
+- It signs in with SRP, which proves the person knows their password without sending it. The real user pool allows nothing else. `amazon-cognito-identity-js` 10.1.0 did this in a browser, with the real pool. Nobody has tried it in Expo Go, so check that first. If it doesn't work there, ask the user before using anything else.
 - The real pool replaces the refresh token each time it's used, so the app has to save the new one. It takes `GetTokensFromRefreshToken`, not `REFRESH_TOKEN_AUTH`.
 - It's the app's own screen, which calls Cognito directly. Sending people to Cognito's page and back doesn't suit Expo Go.
 - They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage, and the password isn't kept anywhere. `expo-secure-store` does nothing in a browser, so testing there needs a stand-in, which must never be used on the iPhone.
-- The addresses and IDs it uses come from environment variables, since this repo is public. They end up inside the app, so none of them can be a secret.
+- The addresses and IDs it uses come from environment variables, since this repo is public. They end up inside the app, so none of them can be a secret. The user agreed on these names, and the builds that put the app on their phone use them too, so don't change them without asking:
+  - `EXPO_PUBLIC_API_URL`: the backend's address.
+  - `EXPO_PUBLIC_COGNITO_USER_POOL_ID`: the user pool. Its region is the part before the `_`.
+  - `EXPO_PUBLIC_COGNITO_CLIENT_ID`: the app client.
+  - `EXPO_PUBLIC_COGNITO_ENDPOINT`: only for testing with Moto, and never set in a build for a phone. The app refuses any address that isn't on this computer.
+- If any of the first three is missing, the app works as it does today, without signing in.
 
-**Testing:** Use Moto on this computer, which `make local` in `backend/` sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there, including how the phone reaches the laptop.
+**Testing:** Use Moto on this computer, which `make local` in `backend/` sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there. The phone uses the hosted backend. A browser can't, because it doesn't let web pages in, so testing in one needs `make local`.
 
 Moto 5.2.6 differs from the real pool in two ways, both tried:
 - It can't test SRP. The library can't finish signing in with it, and it accepts a proof that's nonsense. So with Moto only, sign in with `USER_PASSWORD_AUTH`, which must never be used with the real pool. SRP itself has to be tried with the real pool, by the user.
