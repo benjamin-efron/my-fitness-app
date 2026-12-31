@@ -4,6 +4,7 @@ import type { SignInOutput } from 'amazon-cognito-identity-js';
 import { askWho } from './backend';
 import type { Fetch } from './backend';
 import { keepSignIn } from './keptSignIn';
+import { noticeLostAnswers } from './lostAnswers';
 import {
   BACKEND_PROBLEMS,
   ENDED,
@@ -16,7 +17,9 @@ import {
   NEW_PASSWORD_NOT_SAVED,
   NOT_REMOVED,
   NOT_SAVED,
+  REFUSED_AFTER_LOST_ANSWER,
   refusedPassword,
+  refusedSignIn,
 } from './problems';
 import { prepareSecureRandom } from './secureRandom';
 import type { UsableSettings } from './settings';
@@ -60,11 +63,12 @@ export function createSession({
   fetch: Fetch;
 }) {
   const kept = keepSignIn(storage, settings.clientId);
+  const cognito = noticeLostAnswers(fetch);
   const auth = new CognitoAuth(
     {
       userPoolId: settings.userPoolId,
       clientId: settings.clientId,
-      fetch,
+      fetch: cognito.fetch,
       ...(settings.standIn && { endpoint: settings.cognitoUrl }),
     },
     // As the second argument it gets short names. As `tokenStorage` they'd contain an email, which secure storage refuses.
@@ -234,6 +238,7 @@ export function createSession({
       // Nobody is signed in, so anything left is from a sign-in that failed, and the library would trip over it.
       await kept.clear();
       cleared = true;
+      cognito.startOver();
       output = await auth.signIn({
         username: email,
         password,
@@ -245,7 +250,11 @@ export function createSession({
       if ((cleared && error instanceof StorageFailed) || namesStep(error)) {
         noLongerInDoubt();
       }
-      await giveUp(error instanceof StorageFailed ? NOT_SAVED : explain(error));
+      if (error instanceof StorageFailed) {
+        await giveUp(NOT_SAVED);
+      } else {
+        await giveUp(cognito.lostAnswer() && refusedSignIn(error) ? REFUSED_AFTER_LOST_ANSWER : explain(error));
+      }
       return;
     }
     await next(output, NEEDS_STEP);

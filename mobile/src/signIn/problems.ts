@@ -14,6 +14,7 @@ export const ENDED = 'You were signed out, because Cognito no longer accepts thi
 export const NOT_REMOVED = "Your sign-in couldn't be removed from this phone, so you're still signed in. Try again.";
 
 export const NO_CONNECTION = "There's no connection. Try again once you're online.";
+export const REFUSED_AFTER_LOST_ANSWER = 'There was a connection problem while signing in. Try again.';
 export const BACKEND_PROBLEMS = {
   refused: "The backend doesn't accept this sign-in. Try signing out and in again.",
   'not working': "The backend isn't working right now. Try again later.",
@@ -41,6 +42,11 @@ export function namesStep(error: unknown): boolean {
   return name === 'SignInException' && !wasCutOff(error) && !/^No (pending|sign-in)/.test(message);
 }
 
+/** Whether Cognito refused a sign-in and said why, which may only be because it accepted the same request before. */
+export function refusedSignIn(error: unknown): boolean {
+  return (error as Problem).name === 'NotAuthorizedException' && !wasCutOff(error);
+}
+
 /** Whether Cognito refused the new password itself, and said why. After anything else, it may have been set. */
 export function refusedPassword(error: unknown): boolean {
   return REFUSED_PASSWORD.includes((error as Problem).name ?? '') && !wasCutOff(error);
@@ -62,6 +68,10 @@ export function explain(error: unknown): string {
   if (error instanceof StorageFailed) {
     return NOT_RENEWED;
   }
+  // First, because without a message this looks like an answer that was cut off.
+  if (statusCode >= 500) {
+    return "Cognito isn't working right now. Try again later.";
+  }
   // The same answer for both, so nobody can find out which emails have an account.
   if (
     name === 'UserNotFoundException' ||
@@ -77,9 +87,6 @@ export function explain(error: unknown): string {
   }
   if (name === 'InvalidPasswordException' || name === 'PasswordHistoryPolicyViolationException') {
     return message;
-  }
-  if (statusCode >= 500) {
-    return "Cognito isn't working right now. Try again later.";
   }
   if (namesStep(error)) {
     return NEEDS_STEP;

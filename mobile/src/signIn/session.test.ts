@@ -17,6 +17,12 @@ const standIn = readSettings(STAND_IN_SETTINGS, 'web') as UsableSettings;
 const phone = readSettings(PHONE_SETTINGS, 'ios') as UsableSettings;
 const NEW_PASSWORD = 'Alexs own password 3';
 
+/** Answers when Cognito is broken that don't say why. */
+const BROKEN: [string, Answer][] = [
+  ['no message', { status: 500, body: { __type: 'InternalFailure' } }],
+  ['a web page', { status: 503, body: '<html>Service Unavailable</html>' }],
+];
+
 let servers: ReturnType<typeof makeServers>;
 
 /** The app after a restart: a new session, with whatever was saved. */
@@ -170,6 +176,22 @@ describe('signing in', () => {
     expect(await signIn(await open())).toMatchObject(signedOut(problem));
   });
 
+  it.each(BROKEN)("says that Cognito isn't working when it only answers with %s", async (_what, answer) => {
+    servers.answer('InitiateAuth', answer);
+
+    expect(await signIn(await open())).toMatchObject(signedOut(/Cognito isn't working/));
+  });
+
+  it("says that Cognito isn't working when only the status of its answer arrives", async () => {
+    const lose = async () => {
+      throw new TypeError('Network request failed');
+    };
+    servers.fetch = async () =>
+      ({ ok: false, status: 500, headers: new Headers(), json: lose, text: lose }) as unknown as Response;
+
+    expect(await signIn(await open())).toMatchObject(signedOut(/Cognito isn't working/));
+  });
+
   it.each<[string, Answer]>([
     ['an emailed code', step('EMAIL_OTP')],
     ['a required reset', refusal('PasswordResetRequiredException')],
@@ -195,6 +217,45 @@ describe('signing in', () => {
 
     expect(await signIn(app, { ...SAM, password })).toMatchObject(signedOut(/no connection/));
     expect(await signIn(app)).toMatchObject(signedInAs(SAM));
+  });
+
+  // The library sends it again by itself. Cognito may refuse that only because it accepted the first one.
+  describe('when an answer is lost and sending it again is refused', () => {
+    it.each(['Incorrect username or password.', 'Invalid session for the user.'])(
+      "says there was a connection problem, not that the password is wrong: %s",
+      async (message) => {
+        const app = await open();
+        servers.answerNext('InitiateAuth', 'lost answer');
+        servers.answerNext('InitiateAuth', refusal('NotAuthorizedException', message));
+
+        const state = await signIn(app);
+
+        expect(state).toMatchObject(signedOut(/^There was a connection problem.*Try again/));
+        expect(JSON.stringify(state)).not.toMatch(/wrong|refused|Incorrect|Invalid session/);
+        expect(await signIn(app, { ...SAM, password: 'wrong' })).toMatchObject(signedOut(/password is wrong/));
+        expect(await signIn(app)).toMatchObject(signedInAs(SAM));
+      }
+    );
+
+    it("says there's no connection when the reason for the refusal is lost too", async () => {
+      servers.namesRefusalsInHeader = true;
+      servers.answerNext('InitiateAuth', 'lost body');
+
+      expect(await signIn(await open(), { ...SAM, password: 'wrong' })).toMatchObject(signedOut(/no connection/));
+    });
+
+    it('still says that the password is wrong when every answer arrived', async () => {
+      servers.answerNext('InitiateAuth', { status: 503, body: '<html>Service Unavailable</html>' });
+
+      expect(await signIn(await open(), { ...SAM, password: 'wrong' })).toMatchObject(signedOut(/password is wrong/));
+      expect(servers.asked()).toEqual(['InitiateAuth', 'InitiateAuth']);
+    });
+
+    it('signs in when it is accepted instead', async () => {
+      servers.answerNext('InitiateAuth', 'lost answer');
+
+      expect(await signIn(await open())).toMatchObject(signedInAs(SAM));
+    });
   });
 
   describe("when the sign-in can't be saved", () => {
@@ -407,6 +468,23 @@ describe('choosing a new password', () => {
       app.choosePassword(NEW_PASSWORD);
 
       expect(await app.settled()).toEqual(inDoubt(/Cognito isn't working/));
+    });
+
+    it.each(BROKEN)("also says why when Cognito isn't working and only answers with %s", async (_what, answer) => {
+      const app = await askedForOne();
+      servers.answer('RespondToAuthChallenge', answer);
+
+      app.choosePassword(NEW_PASSWORD);
+
+      expect(await app.settled()).toEqual(inDoubt(/Cognito isn't working/));
+    });
+
+    it('still says so when signing in with the new one is refused after a lost answer', async () => {
+      const app = await leftInDoubt();
+      servers.answerNext('InitiateAuth', 'lost answer');
+      servers.answerNext('InitiateAuth', refusal('NotAuthorizedException', 'Incorrect username or password.'));
+
+      expect(await signIn(app, ALEXS_OWN)).toEqual(inDoubt(/connection problem/));
     });
 
     it('also says why when half an answer was lost', async () => {
@@ -649,6 +727,13 @@ describe('staying signed in', () => {
     servers.answer('GetTokensFromRefreshToken', undefined);
     app.askAgain();
     expect(await app.settled()).toMatchObject(signedInAs(SAM));
+  });
+
+  it("stays signed in when it can't renew because Cognito isn't working and doesn't say why", async () => {
+    await signedIn(0);
+    servers.answer('GetTokensFromRefreshToken', { status: 500, body: { __type: 'InternalFailure' } });
+
+    expect((await open()).getState()).toMatchObject(signedInBut(/Cognito isn't working/));
   });
 
   it.each(['NotAuthorizedException', 'RefreshTokenReuseException'])(
