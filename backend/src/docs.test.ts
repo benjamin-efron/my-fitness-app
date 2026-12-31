@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest';
-import { app } from './app.ts';
+import { createApp } from './app.ts';
 import { describeApi, withDocs } from './docs.ts';
+import { checkPoolToken } from './testing/tokens.ts';
 
+const app = createApp(checkPoolToken());
 const docs = withDocs(app);
 
 test('every route is in the docs', () => {
@@ -29,10 +31,27 @@ test('every request body is required', () => {
   expect(optional).toEqual([]);
 });
 
-test('the backend still answers with the docs added', async () => {
-  const response = await docs.request('/health');
+test('the docs say that every route except GET /health needs a token', () => {
+  const spec = describeApi(app, 'http://localhost');
+  const open = Object.entries(spec.paths ?? {}).flatMap(([path, methods]) =>
+    Object.entries(methods as Record<string, { security?: unknown[] }>)
+      .filter(([, { security }]) => !security?.length)
+      .map(([method]) => `${method.toUpperCase()} ${path}`),
+  );
 
-  expect(response.status).toBe(200);
+  expect(open).toEqual(['GET /health']);
+  expect(spec.components?.securitySchemes).toMatchObject({
+    bearer: { type: 'http', scheme: 'bearer' },
+  });
+});
+
+test('with the docs added, only they and GET /health are open', async () => {
+  for (const path of ['/health', '/docs', '/docs/openapi.json', '/llms.txt']) {
+    expect((await docs.request(path)).status).toBe(200);
+  }
+  for (const path of ['/me', '/docs/nothing-here', '/nothing-here']) {
+    expect((await docs.request(path)).status).toBe(401);
+  }
 });
 
 test('GET /docs/openapi.json is the OpenAPI spec', async () => {

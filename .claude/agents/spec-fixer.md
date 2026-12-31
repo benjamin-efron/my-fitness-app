@@ -17,6 +17,6 @@ Read the change's `proposal.md`, `design.md` and spec files first, so you know w
 
 **Keep the meaning.** The code should do exactly what it would have done before your fix. If a rule is missing, work out what it was meant to be from the scenarios and the other files. If they don't settle it, don't invent one: leave the problem, and say what's unclear.
 
-If you move how something looks or works out of the spec, put it in `design.md`, unless it's already there. If you rename something that the other files mention, update them too.
+If you move how something looks or works out of the spec, put it in `design.md`, unless it's already there. If you rename something that the other files mention, update them too. Never add to "Accepted by the user" in `design.md`.
 
 Finish by running `npx openspec validate <change> --strict`, and fix what it finds. Change only the files of this OpenSpec change, and don't commit.

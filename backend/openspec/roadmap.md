@@ -24,7 +24,7 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - TypeScript, with Hono for handling requests.
 - Postgres. Locally and in tests it's PGlite, which runs inside Node. The hosted database is chosen later. PGlite has one connection, so before hosting, some tests have to run against an ordinary Postgres server, to catch what goes wrong when two transactions run at once.
 - Drizzle, as a thin layer over SQL: its SQL-like calls, and raw SQL for complicated queries. Not `db.query`, which loads nested objects by itself. `drizzle-kit` writes the migrations as SQL files, which are kept in the repo.
-- Amazon Cognito for signing in, on its Essentials plan, because Lite has no emailed codes. AWS keeps the accounts, and our database only ever holds a user's ID. `aws-jwt-verify`, AWS's own library, checks tokens in the backend.
+- Amazon Cognito for signing in with a password, using SRP, which proves someone knows it without sending it. The real app client allows nothing else, and has no secret. It's on the Essentials plan, which was chosen for emailed codes that are no longer used. AWS keeps the accounts, and our database only ever holds a user's ID. `aws-jwt-verify`, AWS's own library, checks tokens in the backend.
 - OpenTelemetry for monitoring, because it's an open standard. Grafana shows it locally, and where it goes once hosted is chosen later.
 - For test data, a small file of made-up workouts. `drizzle-seed` can add more if tests ever need lots of rows.
 - Lean proofs of the most important rules are on hold while the user looks into tools that translate TypeScript. Keep those rules in small functions of their own, with no database or network, so it stays possible.
@@ -34,9 +34,12 @@ A backend for the app. It runs and is tested locally first, and only much later 
 - Built: tests with Vitest, `make coverage` like the app's, and ESLint with rules that use the types.
 - Built: Hono, with one route, `GET /health`, that says the backend is up.
 - Built: a Dockerfile and Docker Compose, run with `make up` and `make down`. `make check` doesn't build the image.
-- Built: docs generated from the routes, as a page, an OpenAPI spec and an `llms.txt`. They're only served by `make start`.
+- Built: docs generated from the routes, as a page, an OpenAPI spec and an `llms.txt`. They're only served by `make start` and `make local`.
 - Built: each request is recorded with OpenTelemetry. `make apm` shows them in Grafana, and `make traces` prints them for agents. Only traces so far, with no logs.
-- Built: the agents, workflows and skills in `.claude/` work for either project, and are told which one. Not tried on a real backend change yet: signing in will be the first.
+- Built: the agents, workflows and skills in `.claude/` work for either project, and are told which one. Signing in was the first real backend change they built.
+- Built: secret scanning for the whole repo, with `make secrets`, Git hooks and a check on GitHub. It can't tell that a password made of ordinary words is one, and doesn't look at commit messages, PRs, `package-lock.json`, or images and documents such as SVGs and PDFs.
+- Built: a security reviewer in `review-build`, for both projects, and `make audit` for packages. Only the user can accept a security problem it blocks on.
+- Built: signing in with a password. Every route needs a valid Cognito access token except `GET /health`, and `GET /me` says who's signed in. `make local` runs the backend with Moto and made-up people, to try all of it without AWS. See the `sign-in` spec. The user signed in to the real user pool with a test page, and the backend accepted the token. The app's part isn't built.
 
 ## To build
 
@@ -46,23 +49,6 @@ In order, unless the user asks for something else.
 
 The user wants to be there for these. Don't start one unless they ask. They're in order, tools first.
 
-### Security reviewer
-
-A reviewer in the `review-build` workflow that only looks for security problems.
-
-### Secret scanning
-
-Scan for secrets before they reach this public repo.
-
-### Signing in
-
-The first feature. The user signs in on their phone, and the backend, running on their laptop, answers with who they are. It comes before any database work, because everything after it needs to know whose data it is. The app's part is "Signing in" in its own roadmap.
-
-**Constraints:**
-- The backend checks every token itself, even once something in front of it does too. It refuses one that's missing, forged, expired, for another app or from another user pool, and tests cover each of those with tokens made locally.
-- Nobody can sign themselves up. The user adds each person.
-- Only the Cognito user pool is in AWS, and it's set up outside this repo. Nothing of ours is hosted yet.
-
 ### Database
 
 Add the database, for whichever feature the user chooses after signing in. Backing up and restoring workouts is one idea.
@@ -71,9 +57,15 @@ Add the database, for whichever feature the user chooses after signing in. Backi
 
 Host the backend, after the security pass.
 
+**Reasoning:** A password on its own is less protection than one with a second step. That's fine while nothing is hosted, but it needs one, such as an authenticator app, before real data goes in.
+
 ## To decide
 
 Smaller things an agent suggested. Don't build one until the user says yes. Each is one line, with where it came from.
+
+- Test that `make local` can only be reached from this computer, whatever `HOST` says. It's true today, but no test would notice if that changed, and anyone who could reach it could sign in as anyone. From the review of signing in.
+- Refuse a token that has no expiry at all. Cognito should never make one, so this is only an extra safeguard. From the test writer for signing in.
+- Before hosting, decide whether a token should stop working as soon as someone signs out or is removed. Today it works until it expires, usually an hour. From the design of signing in.
 
 
 ## Ready for review
