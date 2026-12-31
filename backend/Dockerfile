@@ -13,6 +13,11 @@ RUN npm ci --workspace backend --omit=dev && npm cache clean --force
 
 COPY backend/src backend/src
 
+# Lets AWS Lambda run this image, by turning what Lambda sends into ordinary requests. Anywhere
+# else, nothing starts it. The digest is there so what's in it can't change by itself.
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0@sha256:17cfd08eff1dfea3f6a9a1e9c65fdac80aa4919b6085e746615530f43f57d2f1 \
+  /lambda-adapter /opt/extensions/lambda-adapter
+
 # This user comes with the Node image, and can't change the files above.
 USER node
 WORKDIR /repo/backend
