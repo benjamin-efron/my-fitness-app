@@ -34,17 +34,23 @@ export type SentRequest = {
   headers: Headers;
 };
 
-/** An answer to give: a status and a body, or nothing, as with no connection. */
-export type Answer = { status: number; body: unknown } | 'no answer';
+type Whole = { status: number; body: unknown };
+
+/**
+ * An answer to give: a status and a body, or nothing, as with no connection.
+ * The other two do what was asked first, and then lose all of the usual answer,
+ * or only its body.
+ */
+export type Answer = Whole | 'no answer' | 'lost answer' | 'lost body';
 
 /** One of Cognito's refusals. */
-export const refusal = (type: string, message = 'Made up', status = 400): Answer => ({
+export const refusal = (type: string, message = 'Made up', status = 400): Whole => ({
   status,
   body: { __type: type, message },
 });
 
 /** One of Cognito's extra steps. */
-export const step = (name: string, parameters: Json = {}): Answer => ({
+export const step = (name: string, parameters: Json = {}): Whole => ({
   status: 200,
   body: { ChallengeName: name, ChallengeParameters: parameters, Session: 'a session' },
 });
@@ -70,6 +76,8 @@ export function makeServers() {
     /** How long new tokens last. With 0 they have to be renewed every time. */
     secondsTokensLast: 3600,
     connected: true,
+    /** Whether a refusal's name is in a header too, which arrives even if the body is lost. */
+    namesRefusalsInHeader: false,
 
     /** What was asked, in order. */
     asked: () => requests.map(({ what }) => what),
@@ -106,7 +114,7 @@ export function makeServers() {
     fetch,
   };
 
-  function tokensFor(email: string): Answer {
+  function tokensFor(email: string): Whole {
     made += 1;
     const { id } = people.find((person) => person.email === email)!;
     const now = Math.floor(Date.now() / 1000);
@@ -137,7 +145,7 @@ export function makeServers() {
 
   const wrongPassword = () => refusal('NotAuthorizedException', 'Incorrect username or password.');
 
-  const cognito: Record<string, (body: Json) => Answer> = {
+  const cognito: Record<string, (body: Json) => Whole> = {
     InitiateAuth(body) {
       const { USERNAME, PASSWORD, SRP_A } = body.AuthParameters as Record<string, string>;
       const person = people.find(({ email }) => email === USERNAME);
@@ -181,7 +189,7 @@ export function makeServers() {
     },
   };
 
-  function usualAnswer({ what, headers, body }: SentRequest): Answer {
+  function usualAnswer({ what, headers, body }: SentRequest): Whole {
     if (what === 'keys') {
       return { status: 200, body: { keys: [] } };
     }
@@ -196,7 +204,8 @@ export function makeServers() {
   async function fetch(url: string, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
     const operation = headers.get('X-Amz-Target')?.split('.')[1];
-    const what = operation ?? (url.endsWith('/.well-known/jwks.json') ? 'keys' : url.endsWith('/me') ? 'me' : url);
+    const [address] = url.split('?');
+    const what = operation ?? (address.endsWith('/.well-known/jwks.json') ? 'keys' : address.endsWith('/me') ? 'me' : url);
     const request = { what, url, headers, body: init.body ? JSON.parse(init.body as string) : {} };
     requests.push(request);
     await held.get(what);
@@ -204,14 +213,23 @@ export function makeServers() {
     if (answer === 'no answer') {
       throw new TypeError('Network request failed');
     }
-    const { status, body } = answer;
-    const text = typeof body === 'string' ? body : JSON.stringify(body);
+    const { status, body } = typeof answer === 'string' ? usualAnswer(request) : answer;
+    if (answer === 'lost answer') {
+      throw new TypeError('Network request failed');
+    }
+    const text = async () => {
+      if (answer === 'lost body') {
+        throw new TypeError('Network request failed');
+      }
+      return typeof body === 'string' ? body : JSON.stringify(body);
+    };
+    const type = (body as Json | null)?.__type;
     return {
       ok: status >= 200 && status < 300,
       status,
-      headers: new Headers(),
-      json: async () => JSON.parse(text),
-      text: async () => text,
+      headers: new Headers(servers.namesRefusalsInHeader && type ? { 'x-amzn-errortype': String(type) } : {}),
+      json: async () => JSON.parse(await text()),
+      text,
     } as Response;
   }
 

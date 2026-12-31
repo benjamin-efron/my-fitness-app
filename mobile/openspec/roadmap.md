@@ -172,6 +172,8 @@ Give the agents that build changes a real iPhone simulator to test in.
 
 Smaller things a review of an agent's work suggested, where the agent wasn't sure they're worth doing. Don't build one until the user says yes. Each is one line, with the change it came from.
 
+- Have the backend send `Cache-Control: no-store` with `/me`, so that the iPhone doesn't save the answer. iOS may keep it outside secure storage, with the access token that was sent, even after signing out, and each check may add a copy. Nobody has checked what an iPhone really saves. Someone would need to read the app's private files, and a token usually expires within an hour. It's a small change in `backend/`. From `fix-sign-in-lost-answers`.
+
 ## Ready for review
 
 Built, and waiting for the user to try. Only changes they can see by using the app go here.

@@ -128,20 +128,41 @@ describe('AccountScreen', () => {
     expect(button('Save')).toBeEnabled();
   });
 
-  it('still has the email when choosing a password took too long', async () => {
-    await openNewPassword();
-    servers.answerNext('RespondToAuthChallenge', {
-      status: 400,
-      body: { __type: 'NotAuthorizedException', message: 'Invalid session for the user, session is expired.' },
+  describe("when the app can't tell whether a new password was set", () => {
+    const ADVICE = /may already work. Sign in with the new password first/;
+
+    async function saveWithLostAnswer() {
+      await openNewPassword();
+      servers.answerNext('RespondToAuthChallenge', 'lost answer');
+      await type('New password', NEW_PASSWORD);
+      await type('New password again', NEW_PASSWORD);
+      await press('Save');
+      expect(await screen.findByText(ADVICE)).toBeOnTheScreen();
+    }
+
+    it('says which to try first, and still has the email', async () => {
+      await saveWithLostAnswer();
+
+      expect(screen.getByLabelText('Email')).toHaveProp('value', ALEX.email);
+      expect(screen.getByLabelText('Password')).toHaveProp('value', '');
+      await type('Password', NEW_PASSWORD);
+      await press('Sign in');
+      expect(await screen.findByText(ALEX.id)).toBeOnTheScreen();
     });
-    await type('New password', NEW_PASSWORD);
-    await type('New password again', NEW_PASSWORD);
 
-    await press('Save');
+    it('still says so beside what went wrong next, and after coming back', async () => {
+      await saveWithLostAnswer();
 
-    expect(await screen.findByText(/That took too long/)).toBeOnTheScreen();
-    expect(screen.getByLabelText('Email')).toHaveProp('value', ALEX.email);
-    expect(screen.getByLabelText('Password')).toHaveProp('value', '');
+      await type('Password', ALEX.password);
+      await press('Sign in');
+      expect(await screen.findByText('The email or password is wrong.')).toBeOnTheScreen();
+      expect(screen.getByText(ADVICE)).toBeOnTheScreen();
+
+      await screen.unmount();
+      await render(<AccountScreen />);
+      expect(await screen.findByText(ADVICE)).toBeOnTheScreen();
+      expect(screen.getByText('The email or password is wrong.')).toBeOnTheScreen();
+    });
   });
 
   it("shows what's happening after leaving while signing in and coming back", async () => {

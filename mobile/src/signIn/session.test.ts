@@ -179,8 +179,21 @@ describe('signing in', () => {
     servers.answerNext('InitiateAuth', answer);
     const app = await open();
 
-    expect(await signIn(app)).toMatchObject(signedOut(/needs a step this app doesn't have/));
+    const state = await signIn(app);
+    expect(state).toMatchObject(signedOut(/needs a step this app doesn't have/));
+    expect(JSON.stringify(state)).not.toContain('new password');
     expect(secureStoreContents()).toEqual({});
+    expect(await signIn(app)).toMatchObject(signedInAs(SAM));
+  });
+
+  it.each([
+    ['the right password', SAM.password],
+    ['a wrong password', 'wrong'],
+  ])("says there's no connection when half the answer is lost: %s", async (_what, password) => {
+    servers.answerNext('InitiateAuth', 'lost body');
+    const app = await open();
+
+    expect(await signIn(app, { ...SAM, password })).toMatchObject(signedOut(/no connection/));
     expect(await signIn(app)).toMatchObject(signedInAs(SAM));
   });
 
@@ -231,6 +244,13 @@ describe('signing in', () => {
 });
 
 describe('choosing a new password', () => {
+  /** Signed out, not knowing whether Alex's new password was set, with what else went wrong. */
+  const inDoubt = (problem?: RegExp) => ({
+    ...signedOut(problem),
+    email: ALEX.email,
+    advice: expect.stringMatching(/may already work. Sign in with the new password first/),
+  });
+
   async function askedForOne(): Promise<App> {
     const app = await open();
     expect(await signIn(app, ALEX)).toEqual({ name: 'new password', saving: false });
@@ -263,7 +283,24 @@ describe('choosing a new password', () => {
     expect(await app.settled()).toMatchObject(signedInAs(ALEX));
   });
 
-  it('goes back to signing in when it took too long', async () => {
+  it.each(['InvalidParameterException', 'PasswordHistoryPolicyViolationException'])(
+    "keeps the form when Cognito can't take the password: %s",
+    async (type) => {
+      const app = await askedForOne();
+      servers.answerNext('RespondToAuthChallenge', refusal(type, 'Not that one'));
+
+      app.choosePassword(NEW_PASSWORD);
+      expect(await app.settled()).toMatchObject({
+        name: 'new password',
+        problem: expect.stringContaining('Not that one'),
+      });
+
+      app.choosePassword(NEW_PASSWORD);
+      expect(await app.settled()).toMatchObject(signedInAs(ALEX));
+    }
+  );
+
+  it('goes back to signing in when it took too long, without saying that nothing was set', async () => {
     const app = await askedForOne();
     servers.answerNext(
       'RespondToAuthChallenge',
@@ -272,17 +309,24 @@ describe('choosing a new password', () => {
 
     app.choosePassword(NEW_PASSWORD);
 
-    expect(await app.settled()).toMatchObject({ ...signedOut(/took too long.*temporary password/), email: ALEX.email });
+    expect(await app.settled()).toEqual(inDoubt());
     expect(await signIn(app, ALEX)).toMatchObject({ name: 'new password' });
   });
 
-  it("says when there's another step after it", async () => {
+  it.each<[string, Answer]>([
+    ['one nobody has heard of', step('SOMETHING_NEW')],
+    ['an emailed code', step('EMAIL_OTP')],
+  ])("says which password to use when there's another step after it: %s", async (_what, answer) => {
     const app = await askedForOne();
-    servers.answerNext('RespondToAuthChallenge', step('SOMETHING_NEW'));
+    servers.answerNext('RespondToAuthChallenge', answer);
 
     app.choosePassword(NEW_PASSWORD);
 
-    expect(await app.settled()).toMatchObject(signedOut(/needs a step/));
+    expect(await app.settled()).toEqual({
+      ...signedOut(/needs a step this app doesn't have.*new password works from now on/),
+      email: ALEX.email,
+      advice: undefined,
+    });
   });
 
   it('starts over when the screen is opened again', async () => {
@@ -326,19 +370,203 @@ describe('choosing a new password', () => {
     expect(servers.asked().filter((what) => what === 'RespondToAuthChallenge')).toHaveLength(1);
   });
 
-  it("keeps asking for a new password when there's no connection", async () => {
-    const app = await askedForOne();
-    servers.connected = false;
+  describe("and the app can't tell whether it was set", () => {
+    const ALEXS_OWN = { ...ALEX, password: NEW_PASSWORD };
 
-    app.choosePassword(NEW_PASSWORD);
-    expect(await app.settled()).toMatchObject({
-      name: 'new password',
-      problem: expect.stringContaining('no connection'),
+    /** Alex chose a password, but the answers were lost. */
+    async function leftInDoubt(): Promise<App> {
+      const app = await askedForOne();
+      servers.answerNext('RespondToAuthChallenge', 'lost answer');
+      app.choosePassword(NEW_PASSWORD);
+      expect(await app.settled()).toEqual(inDoubt());
+      return app;
+    }
+
+    // The library sends it again by itself, and Cognito refuses that because the first one worked.
+    it('says to try the new password first when one answer was lost', async () => {
+      const app = await leftInDoubt();
+
+      expect(servers.asked().filter((what) => what === 'RespondToAuthChallenge')).toHaveLength(2);
+      expect(await signIn(app, ALEXS_OWN)).toMatchObject(signedInAs(ALEX));
     });
 
-    servers.connected = true;
-    app.choosePassword(NEW_PASSWORD);
-    expect(await app.settled()).toMatchObject(signedInAs(ALEX));
+    it('also says why when every answer was lost', async () => {
+      const app = await askedForOne();
+      servers.answer('RespondToAuthChallenge', 'lost answer');
+
+      app.choosePassword(NEW_PASSWORD);
+
+      expect(await app.settled()).toEqual(inDoubt(/no connection/));
+      expect(await signIn(app, ALEXS_OWN)).toMatchObject(signedInAs(ALEX));
+    });
+
+    it("also says why when Cognito isn't working", async () => {
+      const app = await askedForOne();
+      servers.answer('RespondToAuthChallenge', refusal('InternalErrorException', '', 500));
+
+      app.choosePassword(NEW_PASSWORD);
+
+      expect(await app.settled()).toEqual(inDoubt(/Cognito isn't working/));
+    });
+
+    it('also says why when half an answer was lost', async () => {
+      const app = await askedForOne();
+      servers.answerNext('RespondToAuthChallenge', 'lost body');
+
+      app.choosePassword(NEW_PASSWORD);
+
+      expect(await app.settled()).toEqual(inDoubt(/no connection/));
+      expect(await signIn(app, ALEXS_OWN)).toMatchObject(signedInAs(ALEX));
+    });
+
+    it('also says why when there were too many tries', async () => {
+      const app = await askedForOne();
+      servers.answer('RespondToAuthChallenge', refusal('TooManyRequestsException', '', 429));
+
+      app.choosePassword(NEW_PASSWORD);
+
+      expect(await app.settled()).toEqual(inDoubt(/Too many tries/));
+    });
+
+    it('can still use the temporary password when nothing was sent', async () => {
+      const app = await askedForOne();
+      servers.connected = false;
+      app.choosePassword(NEW_PASSWORD);
+      expect(await app.settled()).toEqual(inDoubt(/no connection/));
+
+      servers.connected = true;
+      expect(await signIn(app, ALEXS_OWN)).toEqual(inDoubt(/wrong/));
+      expect(await signIn(app, ALEX)).toEqual({ name: 'new password', saving: false });
+      app.choosePassword(NEW_PASSWORD);
+      expect(await app.settled()).toMatchObject(signedInAs(ALEX));
+    });
+
+    it("doesn't keep the form when the reason for a refusal was lost", async () => {
+      const app = await askedForOne();
+      servers.namesRefusalsInHeader = true;
+      servers.answerNext('RespondToAuthChallenge', 'lost body');
+
+      app.choosePassword('short');
+
+      expect(await app.settled()).toEqual(inDoubt(/no connection/));
+      expect(await signIn(app, ALEX)).toMatchObject({ name: 'new password' });
+    });
+
+    it('still says so after opening the screen again, even if storage failed meanwhile', async () => {
+      const app = await leftInDoubt();
+
+      app.open();
+      expect(await app.settled()).toEqual(inDoubt());
+
+      failSecureStore((action) => action === 'read');
+      app.open();
+      expect(await app.settled()).toMatchObject({ name: 'storage failed' });
+      fixSecureStore();
+      app.open();
+      expect(await app.settled()).toEqual(inDoubt());
+    });
+
+    it('says so after leaving while the password was being saved', async () => {
+      const app = await askedForOne();
+      const release = servers.hold('RespondToAuthChallenge');
+      servers.answerNext('RespondToAuthChallenge', 'lost answer');
+      app.choosePassword(NEW_PASSWORD);
+
+      app.open();
+      expect(app.getState()).toEqual({ name: 'new password', saving: true });
+      release();
+      await app.settled();
+      app.open();
+
+      expect(await app.settled()).toEqual(inDoubt());
+    });
+
+    it('still says so after tries that fail, however the email is typed', async () => {
+      const app = await leftInDoubt();
+
+      expect(await signIn(app, { ...ALEX, password: 'wrong' })).toEqual(inDoubt(/wrong/));
+      servers.connected = false;
+      expect(await signIn(app, ALEXS_OWN)).toEqual(inDoubt(/no connection/));
+      servers.connected = true;
+      expect(await signIn(app, { ...ALEX, email: 'Alex@Example.com', password: 'wrong' })).toEqual({
+        ...inDoubt(/wrong/),
+        email: 'Alex@Example.com',
+      });
+    });
+
+    it('only says so for that email', async () => {
+      const app = await leftInDoubt();
+
+      expect(await signIn(app, { ...SAM, password: 'wrong' })).toEqual({
+        ...signedOut(/wrong/),
+        email: SAM.email,
+        advice: undefined,
+      });
+      expect(await signIn(app)).toMatchObject(signedInAs(SAM));
+      await app.signOut();
+      expect(app.getState()).toEqual({ ...signedOut(), email: '', advice: undefined });
+
+      expect(await signIn(app, { ...ALEX, password: 'wrong' })).toEqual(inDoubt(/wrong/));
+    });
+
+    it('says so for each of two people', async () => {
+      const app = await leftInDoubt();
+      servers.answerNext('InitiateAuth', step('NEW_PASSWORD_REQUIRED', { USER_ID_FOR_SRP: SAM.email }));
+      expect(await signIn(app)).toMatchObject({ name: 'new password' });
+      servers.answerNext('RespondToAuthChallenge', refusal('NotAuthorizedException'));
+      app.choosePassword(NEW_PASSWORD);
+      expect(await app.settled()).toEqual({ ...inDoubt(), email: SAM.email });
+
+      expect(await signIn(app, { ...ALEX, password: 'wrong' })).toEqual(inDoubt(/wrong/));
+    });
+
+    describe('stops saying so once Cognito accepts a password', () => {
+      const NO_ADVICE = { name: 'signed out', advice: undefined };
+
+      it('and signs in', async () => {
+        const app = await leftInDoubt();
+        await signIn(app, ALEXS_OWN);
+        await app.signOut();
+
+        expect(await signIn(app, { ...ALEX, password: 'wrong' })).toMatchObject({ ...NO_ADVICE, email: ALEX.email });
+      });
+
+      it('and it was the temporary one', async () => {
+        const app = await askedForOne();
+        servers.connected = false;
+        app.choosePassword(NEW_PASSWORD);
+        await app.settled();
+        servers.connected = true;
+        expect(await signIn(app, ALEX)).toMatchObject({ name: 'new password' });
+
+        app.open();
+
+        expect(await app.settled()).toEqual({ ...signedOut(), email: ALEX.email, advice: undefined });
+      });
+
+      it("and the sign-in can't be saved", async () => {
+        const app = await leftInDoubt();
+        failSecureStore((action) => action === 'save');
+
+        expect(await signIn(app, ALEXS_OWN)).toMatchObject({ ...signedOut(/couldn't be saved/), ...NO_ADVICE });
+      });
+
+      it.each(['EMAIL_OTP', 'SOMETHING_NEW'])('and asks for a step: %s', async (name) => {
+        const app = await leftInDoubt();
+        servers.answerNext('InitiateAuth', step(name));
+
+        expect(await signIn(app, ALEXS_OWN)).toMatchObject({ ...signedOut(/needs a step/), ...NO_ADVICE });
+      });
+    });
+
+    it("still says so when what's left couldn't be removed, so nothing was sent", async () => {
+      const app = await leftInDoubt();
+      const asked = servers.asked().length;
+      failSecureStore((action) => action === 'remove');
+
+      expect(await signIn(app, ALEXS_OWN)).toEqual(inDoubt(/couldn't be saved/));
+      expect(servers.asked()).toHaveLength(asked);
+    });
   });
 
   it.each(['refreshToken', 'accessToken', 'signInDetails'])(

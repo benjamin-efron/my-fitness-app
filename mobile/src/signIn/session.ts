@@ -8,12 +8,15 @@ import {
   BACKEND_PROBLEMS,
   ENDED,
   explain,
+  explainDoubt,
+  namesStep,
   NEEDS_STEP,
+  NEW_PASSWORD_IN_DOUBT,
+  NEW_PASSWORD_NEEDS_STEP,
   NEW_PASSWORD_NOT_SAVED,
   NOT_REMOVED,
   NOT_SAVED,
-  TOOK_TOO_LONG,
-  tookTooLong,
+  refusedPassword,
 } from './problems';
 import { prepareSecureRandom } from './secureRandom';
 import type { UsableSettings } from './settings';
@@ -24,8 +27,8 @@ export type SignInState =
   | { name: 'checking' }
   /** The sign-in can't be read, or what's left of one can't be removed. */
   | { name: 'storage failed'; action: StorageFailed['action'] }
-  /** `email` is the last one entered, so it needn't be entered again. */
-  | { name: 'signed out'; email: string; problem?: string }
+  /** `email` is the last one entered, so it needn't be entered again. `advice` says which password to try for it. */
+  | { name: 'signed out'; email: string; problem?: string; advice?: string }
   | { name: 'signing in'; email: string }
   | { name: 'new password'; saving: boolean; problem?: string }
   /** `who` comes from the backend. `problem` is about signing out. */
@@ -72,6 +75,8 @@ export function createSession({
   let state: SignInState = { name: 'checking' };
   let opening = false;
   let email = '';
+  // Emails whose new password may or may not have been set. Only in memory, and in lower case, since capitals don't matter in one.
+  const inDoubt = new Set<string>();
   // Goes up whenever an answer that's still coming no longer counts.
   let latest = 0;
   // The access token that's being got, if any. Signing out forgets it, since it's no use to whoever comes next.
@@ -83,10 +88,21 @@ export function createSession({
     listeners.forEach((listener) => listener());
   }
 
+  /** Every way to end up signed out, so that none forgets the advice. */
+  function setSignedOut(problem?: string): void {
+    const advice = inDoubt.has(email.toLowerCase()) ? NEW_PASSWORD_IN_DOUBT : undefined;
+    set({ name: 'signed out', email, problem, advice });
+  }
+
+  /** Cognito accepted a password for this email, so it's clear which one works. */
+  function noLongerInDoubt(): void {
+    inDoubt.delete(email.toLowerCase());
+  }
+
   /** Ends up signed out, with nothing left of a sign-in if that's possible. If not, it's removed before the next one. */
   async function giveUp(problem?: string): Promise<void> {
     await kept.clear().catch(() => {});
-    set({ name: 'signed out', email, problem });
+    setSignedOut(problem);
   }
 
   /** Checks who's signed in, when the screen opens. It also starts over if a new password was never chosen. */
@@ -112,7 +128,7 @@ export function createSession({
       if ((await kept.copy()).length > 0) {
         await kept.clear();
       }
-      set({ name: 'signed out', email, problem });
+      setSignedOut(problem);
     } catch (error) {
       set({ name: 'storage failed', action: error instanceof StorageFailed ? error.action : 'read' });
     } finally {
@@ -188,8 +204,9 @@ export function createSession({
     }
   }
 
-  /** Goes where Cognito says, after a password it accepted. */
-  async function next({ isSignedIn, nextStep }: SignInOutput): Promise<void> {
+  /** Goes where Cognito says, after a password it accepted. `needsStep` is what to say if that's a step the app doesn't have. */
+  async function next({ isSignedIn, nextStep }: SignInOutput, needsStep: string): Promise<void> {
+    noLongerInDoubt();
     if (isSignedIn) {
       email = '';
       await ask();
@@ -199,7 +216,7 @@ export function createSession({
     ) {
       set({ name: 'new password', saving: false });
     } else {
-      await giveUp(NEEDS_STEP);
+      await giveUp(needsStep);
     }
   }
 
@@ -211,10 +228,12 @@ export function createSession({
     set({ name: 'signing in', email });
     await drawn();
     let output: SignInOutput;
+    let cleared = false;
     try {
       prepareSecureRandom();
       // Nobody is signed in, so anything left is from a sign-in that failed, and the library would trip over it.
       await kept.clear();
+      cleared = true;
       output = await auth.signIn({
         username: email,
         password,
@@ -222,10 +241,14 @@ export function createSession({
         options: settings.standIn ? { authFlowType: 'USER_PASSWORD_AUTH' } : undefined,
       });
     } catch (error) {
+      // The library only saves something, or gets a step, once Cognito has accepted the password.
+      if ((cleared && error instanceof StorageFailed) || namesStep(error)) {
+        noLongerInDoubt();
+      }
       await giveUp(error instanceof StorageFailed ? NOT_SAVED : explain(error));
       return;
     }
-    await next(output);
+    await next(output, NEEDS_STEP);
   }
 
   async function choosePassword(password: string): Promise<void> {
@@ -239,16 +262,18 @@ export function createSession({
     } catch (error) {
       if (error instanceof StorageFailed) {
         await giveUp(NEW_PASSWORD_NOT_SAVED);
-      } else if (tookTooLong(error)) {
-        await giveUp(TOOK_TOO_LONG);
-      } else if ((error as Error).name === 'SignInException') {
-        await giveUp(NEEDS_STEP);
-      } else {
+      } else if (refusedPassword(error)) {
         set({ name: 'new password', saving: false, problem: explain(error) });
+      } else if (namesStep(error)) {
+        await giveUp(NEW_PASSWORD_NEEDS_STEP);
+      } else {
+        // The library sends it again by itself and only reports the last failure, so an earlier one may have worked.
+        inDoubt.add(email.toLowerCase());
+        await giveUp(explainDoubt(error));
       }
       return;
     }
-    await next(output);
+    await next(output, NEW_PASSWORD_NEEDS_STEP);
   }
 
   /** Removes the tokens. The library then asks Cognito to cancel the sign-in, which can take 30 seconds, so this doesn't wait. */

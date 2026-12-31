@@ -51,6 +51,13 @@ function token(use: string) {
 const tokens = (): Answer => ({
   json: { AuthenticationResult: { AccessToken: token('access'), IdToken: token('id'), RefreshToken: 'made-up' } },
 });
+const askForNewPassword: Answer = {
+  json: {
+    ChallengeName: 'NEW_PASSWORD_REQUIRED',
+    Session: 'made-up',
+    ChallengeParameters: { USER_ID_FOR_SRP: 'made-up', requiredAttributes: '[]', userAttributes: '{}' },
+  },
+};
 const madeUpId = '11111111-2222-3333-4444-555555555555';
 
 /** Answers for Cognito and the backend, whose addresses are in `scripts/screenshots.py`. */
@@ -584,17 +591,28 @@ const screens: Screen[] = [
     name: 'account-new-password',
     path: '/account',
     steps: async (page) => {
-      const json = {
-        ChallengeName: 'NEW_PASSWORD_REQUIRED',
-        Session: 'made-up',
-        ChallengeParameters: { USER_ID_FOR_SRP: 'made-up', requiredAttributes: '[]', userAttributes: '{}' },
-      };
-      await answerSignIn(page, { cognito: { json } });
+      await answerSignIn(page, { cognito: askForNewPassword });
       await signIn(page);
       await page.getByLabel('New password', { exact: true }).fill('one');
       await page.getByLabel('New password again').fill('another');
       await page.getByRole('button', { name: 'Save' }).click();
       await expect(page.getByText("These passwords aren't the same.")).toBeVisible();
+    },
+  },
+  {
+    name: 'account-new-password-in-doubt',
+    path: '/account',
+    expectedErrors: [/ERR_CONNECTION_REFUSED/],
+    steps: async (page) => {
+      await answerSignIn(page, { cognito: askForNewPassword });
+      await signIn(page);
+      await page.getByLabel('New password', { exact: true }).fill('made-up');
+      await page.getByLabel('New password again').fill('made-up');
+      await answerSignIn(page, { cognito: null });
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText(/There's no connection/)).toBeVisible();
+      await expect(page.getByText(/Sign in with the new password first/)).toBeVisible();
+      await expect(page.getByLabel('Email')).toHaveValue('sam@example.com');
     },
   },
   {

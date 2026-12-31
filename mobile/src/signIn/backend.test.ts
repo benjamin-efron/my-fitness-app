@@ -19,8 +19,59 @@ describe('askWho', () => {
 
     expect(await ask(servers)).toEqual({ id: 'an-id' });
     expect(servers.requests).toHaveLength(1);
-    expect(servers.requests[0].url).toBe('http://127.0.0.1:3000/me');
+    expect(servers.requests[0].url).toMatch(/^http:\/\/127\.0\.0\.1:3000\/me\?[^/]+$/);
     expect(servers.requests[0].headers.get('Authorization')).toBe('Bearer a token');
+  });
+
+  // An iPhone can answer from a copy it saved, even after a restart, unless the address is new.
+  describe('uses an address it never used before', () => {
+    /** Asks with no connection, so for both `me` and the keys, and gives the two addresses. */
+    async function addresses(from = askWho): Promise<string[]> {
+      const servers = makeServers();
+      servers.connected = false;
+      const caches: unknown[] = [];
+      await from(
+        settings,
+        (url, init) => {
+          caches.push(init.cache);
+          return servers.fetch(url, init);
+        },
+        'a token'
+      );
+      expect(servers.asked()).toEqual(['me', 'keys']);
+      // For browsers, which do what it says.
+      expect(caches).toEqual(['no-store', 'no-store']);
+      return servers.requests.map(({ url }) => url);
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-01-02T03:04:05Z') });
+    });
+
+    it('when asking twice in the same millisecond', async () => {
+      const [me, keys] = await addresses();
+      const [meAgain, keysAgain] = await addresses();
+
+      expect(meAgain).not.toBe(me);
+      expect(keysAgain).not.toBe(keys);
+    });
+
+    it('when asking for the first time after a restart', async () => {
+      const afterRestart = () => {
+        let fresh = askWho;
+        jest.isolateModules(() => {
+          fresh = jest.requireActual<typeof import('./backend')>('./backend').askWho;
+        });
+        return addresses(fresh);
+      };
+
+      const [me, keys] = await afterRestart();
+      jest.setSystemTime(Date.now() + 1000);
+      const [meAgain, keysAgain] = await afterRestart();
+
+      expect(meAgain).not.toBe(me);
+      expect(keysAgain).not.toBe(keys);
+    });
   });
 
   it.each<[string, Answer]>([
@@ -53,7 +104,9 @@ describe('askWho', () => {
 
     const keys = servers.requests.filter(({ what }) => what === 'keys');
     expect(keys).toHaveLength(2);
-    expect(keys[0].url).toBe('http://127.0.0.1:3002/us-east-1_example/.well-known/jwks.json');
+    expect(keys[0].url).toMatch(
+      /^http:\/\/127\.0\.0\.1:3002\/us-east-1_example\/\.well-known\/jwks\.json\?[^/]+$/
+    );
     expect([...keys[0].headers.keys()]).toEqual([]);
   });
 

@@ -129,7 +129,7 @@ After a sign-out, ignore the result altogether: a renewal that was running then 
 
 ### 9. Asking the backend
 
-`GET /me` with `Authorization: Bearer <access token>` answers `{ "id": "…" }`. Send the access token, not the ID token. Use no cache, and give up after 15 seconds. Hosted, it runs on AWS Lambda, so the first request can be slow.
+`GET /me` with `Authorization: Bearer <access token>` answers `{ "id": "…" }`. Send the access token, not the ID token. The address is different each time, because Expo's `fetch` on an iPhone ignores `no-store`, which is kept for browsers. Give up after 15 seconds. Hosted, it runs on AWS Lambda, so the first request can be slow.
 
 - **200 with an `id` that's text and not empty:** show it. Anything else in a 200 counts as not working.
 - **401:** renew once with `forceRefresh`, then ask once more, which fixes a phone whose clock changed. If it's still refused, say that the backend doesn't accept this sign-in, and suggest signing out and in again. Stay signed in.

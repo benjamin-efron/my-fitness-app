@@ -36,11 +36,24 @@ function idIn(answer: string): { id: string } | null {
   }
 }
 
+let made = 0;
+
+/**
+ * The address with a query that was never used before, so that nothing can
+ * answer from a saved copy. On an iPhone, Expo's `fetch` ignores `no-store`,
+ * and iOS keeps its copies after a restart, which is why the time is in it.
+ * Browsers do what `no-store` says, so requests have that too.
+ */
+function fresh(address: string): string {
+  made += 1;
+  return `${address}?fresh=${Date.now()}-${made}`;
+}
+
 /** Asks the backend whose access token this is. Never throws. */
 export async function askWho(settings: UsableSettings, fetch: Fetch, accessToken: string): Promise<Answer> {
   try {
     return await within(BACKEND_WAIT_MS, async (signal) => {
-      const response = await fetch(`${settings.apiUrl}/me`, {
+      const response = await fetch(fresh(`${settings.apiUrl}/me`), {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: 'no-store',
         signal,
@@ -62,7 +75,7 @@ export async function askWho(settings: UsableSettings, fetch: Fetch, accessToken
 async function reachesCognito(settings: UsableSettings, fetch: Fetch): Promise<boolean> {
   try {
     const keys = `${settings.cognitoUrl}/${settings.userPoolId}/.well-known/jwks.json`;
-    await within(COGNITO_WAIT_MS, (signal) => fetch(keys, { cache: 'no-store', signal }));
+    await within(COGNITO_WAIT_MS, (signal) => fetch(fresh(keys), { cache: 'no-store', signal }));
     return true;
   } catch {
     return false;

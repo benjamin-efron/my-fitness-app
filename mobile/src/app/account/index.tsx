@@ -74,6 +74,7 @@ function Account({ settings }: { settings: UsableSettings }) {
           firstEmail={state.email}
           busy={state.name === 'signing in'}
           problem={state.name === 'signed out' ? state.problem : undefined}
+          advice={state.name === 'signed out' ? state.advice : undefined}
           onSignIn={signIn}
         />
       );
@@ -113,11 +114,13 @@ function SignInForm({
   firstEmail,
   busy,
   problem,
+  advice,
   onSignIn,
 }: {
   firstEmail: string;
   busy: boolean;
   problem?: string;
+  advice?: string;
   onSignIn: (email: string, password: string) => void;
 }) {
   const [email, setEmail] = useState(firstEmail);
@@ -147,6 +150,7 @@ function SignInForm({
         textContentType="password"
       />
       {problem !== undefined && <Problem>{problem}</Problem>}
+      {advice !== undefined && <Problem>{advice}</Problem>}
       {busy && <Waiting label="Signing in" />}
       <Button
         label="Sign in"
