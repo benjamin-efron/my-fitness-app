@@ -35,46 +35,6 @@ A personal strength training app for one person, on iOS, with everything stored 
 
 In order, unless the user asks for something else.
 
-### Signing in
-
-The user signs in to the app on their phone with an email and a password, and the backend answers with who they are. The backend's part is built and hosted: see the `sign-in` spec in `backend/openspec/specs/`. The constraints for the backend as a whole are in `backend/openspec/roadmap.md`.
-
-**What the user can do:**
-- Sign in with their email and password.
-- Choose their own password the first time, when they sign in with the temporary one they were given.
-- See who they're signed in as, as the backend tells it, so it's clear that all of it works.
-- Sign out.
-- Understand what happened when it doesn't work: a wrong email or password, no connection, a backend that isn't running, or a user pool that asks for a step the app doesn't have, such as an emailed code.
-
-**Constraints:**
-- Everything the app does today keeps working without signing in, and without a backend. **This stays in a draft pull request until the user has tried it on their iPhone.** Then it can be merged.
-- The user approved networking for this: calls to Cognito and to our backend, and nothing else. They also approved one package from outside Expo, `amazon-cognito-identity-js`, for SRP, as long as it works in Expo Go. Say so in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
-- Password only: no emailed codes, and no signing up. Forgotten passwords can wait. Other ways to sign in, such as Apple or passkeys, can come later.
-- It signs in with SRP, which proves the person knows their password without sending it. The real user pool allows nothing else. `amazon-cognito-identity-js` 10.1.0 did this in a browser, with the real pool. Nobody has tried it in Expo Go, so check that first. If it doesn't work there, ask the user before using anything else.
-- The real pool replaces the refresh token each time it's used, so the app has to save the new one. It takes `GetTokensFromRefreshToken`, not `REFRESH_TOKEN_AUTH`.
-- It's the app's own screen, which calls Cognito directly. Sending people to Cognito's page and back doesn't suit Expo Go.
-- They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage, and the password isn't kept anywhere. `expo-secure-store` does nothing in a browser, so testing there needs a stand-in, which must never be used on the iPhone.
-- The addresses and IDs it uses come from environment variables, since this repo is public. They end up inside the app, so none of them can be a secret. The user agreed on these names, and the builds that put the app on their phone use them too, so don't change them without asking:
-  - `EXPO_PUBLIC_API_URL`: the backend's address.
-  - `EXPO_PUBLIC_COGNITO_USER_POOL_ID`: the user pool. Its region is the part before the `_`.
-  - `EXPO_PUBLIC_COGNITO_CLIENT_ID`: the app client.
-  - `EXPO_PUBLIC_COGNITO_ENDPOINT`: only for testing with Moto, and never set in a build for a phone. The app refuses any address that isn't on this computer.
-- If any of the first three is missing, the app works as it does today, without signing in.
-
-**Testing:** Use Moto on this computer, which `make local` in `backend/` sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there. The phone uses the hosted backend. A browser can't, because it doesn't let web pages in, so testing in one needs `make local`.
-
-Moto 5.2.6 differs from the real pool in two ways, both tried:
-- It can't test SRP. The library can't finish signing in with it, and it accepts a proof that's nonsense. So with Moto only, sign in with `USER_PASSWORD_AUTH`, which must never be used with the real pool. SRP itself has to be tried with the real pool, by the user.
-- It answers `GetTokensFromRefreshToken` with a 500. So the proxy in `backend/local/` turns it into `REFRESH_TOKEN_AUTH`, which Moto does support (#121). It gives back the refresh token that was sent, so it can't show whether the app saves a new one.
-
-**Log:**
-- Checked before building: `amazon-cognito-identity-js` 10.1.0 should work in Expo Go, and needs no other package from outside Expo. This app's Metro bundles it for iOS, and Hermes ran its SRP sign-in, its refresh with a replaced refresh token, and its sign-out, against a small SRP server written separately, which accepted the right password and refused a wrong one. That Hermes was 0.12, the newest that runs on Linux. It isn't the iPhone's, and it hasn't been on an iPhone or used the real pool. What that showed:
-  - The one thing React Native lacks is `crypto.getRandomValues`, and the library throws `MissingPolyfill` without it. The library's README says to install `react-native-get-random-values`, which isn't from Expo and isn't approved. `expo-crypto` is from Expo and has the same function. Use its `getRandomValues`, never its `getRandomBytes`, which can fall back to `Math.random` in development. If secure random numbers are missing, signing in has to fail rather than use weaker ones.
-  - `Promise.allSettled` was missing from that old Hermes, but the engine that this React Native version puts on iPhones has it, along with `TextEncoder` and `atob`.
-  - The maths for SRP takes a few seconds, about 5 on that old Hermes, and stops the app from responding for up to 2 seconds at a time. So the screen has to show that it's signing in before the maths starts.
-  - Outside a browser it keeps a half-finished sign-in, such as one waiting for a new password, in the same storage as the tokens.
-  - `expo-secure-store` only takes letters, numbers, `.`, `-` and `_` in the names of what it saves. With SRP the library's names are fine, but one built from an email isn't.
-
 ### Screen titles
 
 Give every screen a proper title. Some headers show the route's name instead.
@@ -215,3 +175,45 @@ Smaller things a review of an agent's work suggested, where the agent wasn't sur
 ## Ready for review
 
 Built, and waiting for the user to try. Only changes they can see by using the app go here.
+
+### Signing in
+
+The user signs in to the app on their phone with an email and a password, and the backend answers with who they are. The backend's part is built and hosted: see the `sign-in` spec in `backend/openspec/specs/`. The constraints for the backend as a whole are in `backend/openspec/roadmap.md`.
+
+**What the user can do:**
+- Sign in with their email and password.
+- Choose their own password the first time, when they sign in with the temporary one they were given.
+- See who they're signed in as, as the backend tells it, so it's clear that all of it works.
+- Sign out.
+- Understand what happened when it doesn't work: a wrong email or password, no connection, a backend that isn't running, or a user pool that asks for a step the app doesn't have, such as an emailed code.
+
+**Constraints:**
+- Everything the app does today keeps working without signing in, and without a backend. **This stays in a draft pull request until the user has tried it on their iPhone.** Then it can be merged.
+- The user approved networking for this: calls to Cognito and to our backend, and nothing else. They also approved one package from outside Expo, `amazon-cognito-identity-js`, for SRP, as long as it works in Expo Go. Say so in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
+- Password only: no emailed codes, and no signing up. Forgotten passwords can wait. Other ways to sign in, such as Apple or passkeys, can come later.
+- It signs in with SRP, which proves the person knows their password without sending it. The real user pool allows nothing else. `amazon-cognito-identity-js` 10.1.0 did this in a browser, with the real pool. Nobody has tried it in Expo Go, so check that first. If it doesn't work there, ask the user before using anything else.
+- The real pool replaces the refresh token each time it's used, so the app has to save the new one. It takes `GetTokensFromRefreshToken`, not `REFRESH_TOKEN_AUTH`.
+- It's the app's own screen, which calls Cognito directly. Sending people to Cognito's page and back doesn't suit Expo Go.
+- They stay signed in, so they only sign in the first time on a phone. Tokens are kept in the iPhone's secure storage, and the password isn't kept anywhere. `expo-secure-store` does nothing in a browser, so testing there needs a stand-in, which must never be used on the iPhone.
+- The addresses and IDs it uses come from environment variables, since this repo is public. They end up inside the app, so none of them can be a secret. The user agreed on these names, and the builds that put the app on their phone use them too, so don't change them without asking:
+  - `EXPO_PUBLIC_API_URL`: the backend's address.
+  - `EXPO_PUBLIC_COGNITO_USER_POOL_ID`: the user pool. Its region is the part before the `_`.
+  - `EXPO_PUBLIC_COGNITO_CLIENT_ID`: the app client.
+  - `EXPO_PUBLIC_COGNITO_ENDPOINT`: only for testing with Moto, and never set in a build for a phone. The app refuses any address that isn't on this computer.
+- If any of the first three is missing, the app works as it does today, without signing in.
+
+**Testing:** Use Moto on this computer, which `make local` in `backend/` sets up, with the app in a browser. Nobody has tried any of this on an iPhone yet, so say in the pull request exactly what the user should try there. The phone uses the hosted backend. A browser can't, because it doesn't let web pages in, so testing in one needs `make local`.
+
+Moto 5.2.6 differs from the real pool in two ways, both tried:
+- It can't test SRP. The library can't finish signing in with it, and it accepts a proof that's nonsense. So with Moto only, sign in with `USER_PASSWORD_AUTH`, which must never be used with the real pool. SRP itself has to be tried with the real pool, by the user.
+- It answers `GetTokensFromRefreshToken` with a 500. So the proxy in `backend/local/` turns it into `REFRESH_TOKEN_AUTH`, which Moto does support (#121). It gives back the refresh token that was sent, so it can't show whether the app saves a new one.
+
+**Log:**
+- Checked before building: `amazon-cognito-identity-js` 10.1.0 should work in Expo Go, and needs no other package from outside Expo. This app's Metro bundles it for iOS, and Hermes ran its SRP sign-in, its refresh with a replaced refresh token, and its sign-out, against a small SRP server written separately, which accepted the right password and refused a wrong one. That Hermes was 0.12, the newest that runs on Linux. It isn't the iPhone's, and it hasn't been on an iPhone or used the real pool. What that showed:
+  - The one thing React Native lacks is `crypto.getRandomValues`, and the library throws `MissingPolyfill` without it. The library's README says to install `react-native-get-random-values`, which isn't from Expo and isn't approved. `expo-crypto` is from Expo and has the same function. Use its `getRandomValues`, never its `getRandomBytes`, which can fall back to `Math.random` in development. If secure random numbers are missing, signing in has to fail rather than use weaker ones.
+  - `Promise.allSettled` was missing from that old Hermes, but the engine that this React Native version puts on iPhones has it, along with `TextEncoder` and `atob`.
+  - The maths for SRP takes a few seconds, about 5 on that old Hermes, and stops the app from responding for up to 2 seconds at a time. So the screen has to show that it's signing in before the maths starts.
+  - Outside a browser it keeps a half-finished sign-in, such as one waiting for a new password, in the same storage as the tokens.
+  - `expo-secure-store` only takes letters, numbers, `.`, `-` and `_` in the names of what it saves. With SRP the library's names are fine, but one built from an email isn't.
+- Built: the Account screen, linked from Home, which does everything in the list above (#120). See the `sign-in` spec. The app's own code signed in with SRP, chose a password, renewed its tokens and signed out against a separate SRP server, and in a browser with `make local`. It hasn't been tried on an iPhone or with the real pool, so it stays a draft until the user has.
+- Suggested: show the email as well as the ID. The backend only knows the ID, which is a long string of letters and numbers.

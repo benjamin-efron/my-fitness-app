@@ -9,7 +9,7 @@ The Roadmap section of `.claude/skills/development/SKILL.md` says how to add, bu
 
 ## The backend
 
-A backend for the app. It's hosted, and signing in is all it does so far. It holds no data, and the app doesn't use it yet. New features run and are tested locally first. For now the goal is a project where agents can build features in long sessions without the user worrying about security or correctness, so its tools come before its features.
+A backend for the app. It's hosted, and signing in is all it does so far. It holds no data, and the app only uses it to show who's signed in. New features run and are tested locally first. For now the goal is a project where agents can build features in long sessions without the user worrying about security or correctness, so its tools come before its features.
 
 **Constraints on everything here:**
 - This repo is public, so nothing in it can rely on staying hidden: no secrets, account details, real workout data, or names and emails of people who use the app.
@@ -42,7 +42,7 @@ A backend for the app. It's hosted, and signing in is all it does so far. It hol
 - Built: the agents, workflows and skills in `.claude/` work for either project, and are told which one. Signing in was the first real backend change they built.
 - Built: secret scanning for the whole repo, with `make secrets`, Git hooks and a check on GitHub. It can't tell that a password made of ordinary words is one, and doesn't look at commit messages, PRs, `package-lock.json`, or images and documents such as SVGs and PDFs.
 - Built: a security reviewer in `review-build`, for both projects, and `make audit` for packages. Only the user can accept a security problem it blocks on.
-- Built: signing in with a password. Every route needs a valid Cognito access token except `GET /health`, and `GET /me` says who's signed in. `make local` runs the backend with Moto and made-up people, to try all of it without AWS. See the `sign-in` spec. The user signed in to the real user pool with a test page, and the backend accepted the token. The app's part isn't built.
+- Built: signing in with a password. Every route needs a valid Cognito access token except `GET /health`, and `GET /me` says who's signed in. `make local` runs the backend with Moto and made-up people, to try all of it without AWS. See the `sign-in` spec. The user signed in to the real user pool with a test page, and the backend accepted the token. The app's part is the `sign-in` spec in `mobile/openspec/specs/`.
 - Hosted: the backend, on AWS Lambda, after an agent's security review. Everything there needs a token, even `GET /health`. The user tried it with their own account. It records no traces there yet.
 
 ## To build
