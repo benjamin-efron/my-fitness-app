@@ -29,12 +29,51 @@ type Screen = {
   data?: SavedData;
   /** The time the browser's clock reads, as ISO 8601, for screens that show dates. Defaults to the real time. */
   now?: string;
+  /** Errors this screen makes the browser log, such as for a refused request. Any other fails its picture. */
+  expectedErrors?: RegExp[];
   /** Gets to the right place, and checks it arrived. */
   steps: (page: Page) => Promise<void>;
 };
 
 /** Waits until the workout page takes taps again: it ignores any right after the buttons move, as in a double tap. */
 const settle = (page: Page) => page.waitForTimeout(700);
+
+/** One of Cognito's or the backend's answers. `null` is a server that isn't running. */
+type Answer = { status?: number; json: object } | null;
+
+/** A token the app can read. It's made up as the pictures are taken, and nothing checks who signed it. */
+function token(use: string) {
+  const now = Math.floor(Date.now() / 1000);
+  const parts = [{ alg: 'none' }, { token_use: use, sub: 'made-up', 'cognito:username': 'made-up', iat: now, exp: now + 3600 }];
+  return [...parts.map((part) => Buffer.from(JSON.stringify(part)).toString('base64url')), 'made-up'].join('.');
+}
+
+const tokens = (): Answer => ({
+  json: { AuthenticationResult: { AccessToken: token('access'), IdToken: token('id'), RefreshToken: 'made-up' } },
+});
+const madeUpId = '11111111-2222-3333-4444-555555555555';
+
+/** Answers for Cognito and the backend, whose addresses are in `scripts/screenshots.py`. */
+async function answerSignIn(page: Page, { cognito, backend }: { cognito: Answer; backend?: Answer }) {
+  const answers: [string, Answer][] = [
+    ['http://127.0.0.1:3002/**', cognito],
+    ['http://127.0.0.1:3000/**', backend ?? null],
+  ];
+  for (const [address, answer] of answers) {
+    // Playwright answers a browser's preflight requests by itself.
+    await page.route(address, (route) =>
+      answer
+        ? route.fulfill({ ...answer, headers: { 'Access-Control-Allow-Origin': '*' } })
+        : route.abort('connectionrefused')
+    );
+  }
+}
+
+async function signIn(page: Page) {
+  await page.getByLabel('Email').fill('sam@example.com');
+  await page.getByLabel('Password').fill('made-up');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
 
 const screens: Screen[] = [
   {
@@ -44,6 +83,7 @@ const screens: Screen[] = [
       await expect(page.getByText('Start workout')).toBeVisible();
       await expect(page.getByText('Program', { exact: true })).toBeVisible();
       await expect(page.getByText('My Gym', { exact: true })).toBeVisible();
+      await expect(page.getByText('Account', { exact: true })).toBeVisible();
       await expect(page.getByText('Debug tools', { exact: true })).toBeVisible();
     },
   },
@@ -520,6 +560,65 @@ const screens: Screen[] = [
     },
   },
   {
+    name: 'account-signed-out',
+    path: '/',
+    steps: async (page) => {
+      await page.getByText('Account', { exact: true }).click();
+      await expect(page.getByLabel('Email')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Sign in' })).toBeDisabled();
+    },
+  },
+  {
+    name: 'account-wrong-password',
+    path: '/account',
+    expectedErrors: [/status of 400/],
+    steps: async (page) => {
+      const refusal = { __type: 'NotAuthorizedException', message: 'Incorrect username or password.' };
+      await answerSignIn(page, { cognito: { status: 400, json: refusal } });
+      await signIn(page);
+      await expect(page.getByText('The email or password is wrong.')).toBeVisible();
+      await expect(page.getByLabel('Email')).toHaveValue('sam@example.com');
+    },
+  },
+  {
+    name: 'account-new-password',
+    path: '/account',
+    steps: async (page) => {
+      const json = {
+        ChallengeName: 'NEW_PASSWORD_REQUIRED',
+        Session: 'made-up',
+        ChallengeParameters: { USER_ID_FOR_SRP: 'made-up', requiredAttributes: '[]', userAttributes: '{}' },
+      };
+      await answerSignIn(page, { cognito: { json } });
+      await signIn(page);
+      await page.getByLabel('New password', { exact: true }).fill('one');
+      await page.getByLabel('New password again').fill('another');
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText("These passwords aren't the same.")).toBeVisible();
+    },
+  },
+  {
+    name: 'account-signed-in',
+    path: '/account',
+    steps: async (page) => {
+      await answerSignIn(page, { cognito: tokens(), backend: { json: { id: madeUpId } } });
+      await signIn(page);
+      await expect(page.getByText(madeUpId)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    },
+  },
+  {
+    name: 'account-backend-down',
+    path: '/account',
+    expectedErrors: [/ERR_CONNECTION_REFUSED/],
+    steps: async (page) => {
+      await answerSignIn(page, { cognito: tokens(), backend: null });
+      await signIn(page);
+      await expect(page.getByText(/The backend isn't running/)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    },
+  },
+  {
     name: 'debug',
     path: '/',
     data: debugSampleData,
@@ -590,7 +689,8 @@ for (const screen of screens) {
       // A browser scrolls anything too tall. An iPhone only scrolls what the app says to, so do the same here.
       await page.addStyleTag({ content: 'html, body { overflow: clip; }' });
       await screen.steps(page);
-      expect(errors, 'errors in the browser console').toEqual([]);
+      const unexpected = errors.filter((error) => !screen.expectedErrors?.some((expected) => expected.test(error)));
+      expect(unexpected, 'errors in the browser console').toEqual([]);
       await photograph(`${screen.name}.png`);
     } catch (error) {
       save(`${screen.name}.failed.txt`, firstLines(error));

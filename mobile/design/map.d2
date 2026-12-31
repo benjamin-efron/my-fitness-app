@@ -47,6 +47,8 @@ setup: Setup {
   group -> filters: Filters
 }
 
+account: "Account\nSign in, and see who I'm signed in as" # mobile/src/app/account/index.tsx
+
 debug: "Debug tools\nClear saved data" # mobile/src/app/debug/index.tsx
 
 home -> workout: "Start workout.\nStraight to logging with one unfinished"
@@ -54,6 +56,7 @@ home -> history: History
 home -> program: Program
 home -> setup.calibrate: Calibration
 home -> setup.gym: My Gym
+home -> account: "Account, if the app was built to sign in"
 home -> debug: Debug tools
 
 workout -> program: Program, with none yet

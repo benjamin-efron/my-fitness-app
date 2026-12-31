@@ -8,7 +8,8 @@ import type { DataKind, DataSummary } from '@/data/debugData';
 /** What a question can be about: one kind, or everything at once. */
 type Target = DataKind | 'everything';
 
-const EVERYTHING_WHAT = 'everything the app has saved';
+// Not the sign-in, which is kept elsewhere and stays.
+const EVERYTHING_WHAT = "everything you've recorded in the app";
 const READ_FAILED = "Couldn't read what's saved. Go back and open this screen again.";
 
 function whatOf(target: Target): string {

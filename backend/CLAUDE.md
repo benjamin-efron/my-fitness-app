@@ -1,6 +1,6 @@
 # The backend
 
-A TypeScript backend for the app. It uses Hono, and so far it checks who's signed in, and tells them their ID. People sign in with Amazon Cognito, which the backend only gets public keys from. The app doesn't use it. The plan, and the constraints on everything here, are in `openspec/roadmap.md`: **read it before planning or changing anything.** Paths here start from `backend/`.
+A TypeScript backend for the app. It uses Hono, and so far it checks who's signed in, and tells them their ID. People sign in with Amazon Cognito, which the backend only gets public keys from. The app only uses it to show who's signed in. The plan, and the constraints on everything here, are in `openspec/roadmap.md`: **read it before planning or changing anything.** Paths here start from `backend/`.
 
 ## Commands
 

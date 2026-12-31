@@ -1,7 +1,8 @@
 schema: spec-driven
 
 context: |
-  Personal iOS workout app: Expo, React Native, TypeScript. All data stays on the device.
+  Personal iOS workout app: Expo, React Native, TypeScript. Everything the user
+  records stays on the device. Only signing in uses the network: Cognito and our backend.
   Paths here start from the top of the repo.
   mobile/openspec/roadmap.md is what we want next; mobile/openspec/specs/ is what the app does now.
 

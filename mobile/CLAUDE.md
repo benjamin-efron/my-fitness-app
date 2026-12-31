@@ -43,7 +43,8 @@ Exact versions are in `package.json`.
 - **Expo** with Expo Router (file-based routing, `src/app/` directory)
 - **React Native** and **React**
 - **TypeScript**
-- **expo-sqlite** for everything the app saves, with plain SQL and no ORM
+- **expo-sqlite** for everything the user records, with plain SQL and no ORM
+- **expo-secure-store** for the sign-in, and **amazon-cognito-identity-js** to sign in with Cognito
 - **react-native-reanimated** and **react-native-gesture-handler** already installed
 
 ## Rules
@@ -61,6 +62,7 @@ src/
   components/    # Shared UI components
   hooks/         # Custom hooks
   constants/     # Theme, colors, etc.
+  signIn/        # Signing in, and the only code that uses the network
   testing/       # Helpers for tests, and for giving the app sample data
 __mocks__/       # Stand-ins for packages Jest can't run, used by every test
 data/            # Static JSON data (exercise database lives here)
@@ -75,7 +77,29 @@ lint/            # Our own lint rules, which `make check` runs. `index.js` says 
 ## Data & Storage
 
 - **Exercise database**: static JSON file at `data/exercises.json`. Read-only reference data, so it isn't in the SQLite database. Don't edit it by hand: it's written by the newest `scripts/convert_repdb_*.py` in `db_fetch_notebook/`, a folder beside this repo, which also keeps the original download. From a worktree, look beside the main checkout.
-- **Everything the app saves** (gym, calibrations, program, workouts) is in SQLite tables on the phone, defined in `src/data/schema.ts`.
-- **Everything goes through `src/data/database.ts`**, which keeps saves complete and in order. Read its comment before writing a query. SQL stays in `src/data/`, and has to work on Postgres too, since the data may move there later.
+- **Everything the user records** (gym, calibrations, program, workouts) is in SQLite tables on the phone, defined in `src/data/schema.ts`.
+- **All of that goes through `src/data/database.ts`**, which keeps saves complete and in order. Read its comment before writing a query. SQL stays in `src/data/`, and has to work on Postgres too, since the data may move there later.
 - **There are no migrations.** Changing a table does nothing for a phone that already has it: what's saved in it stops being read, and nothing new of that kind can be saved. So a pull request that changes a table has to tell the user to use "Clear everything" in the debug tools.
-- No backend, no networking, no auth.
+- **The sign-in** is only in the iPhone's secure storage, never in SQLite. Never log a token, a password, or an error that might quote one.
+
+## Signing in
+
+The app only uses the network to sign in, and only once Account is opened: it calls Cognito, and our backend to ask who's signed in. Nothing the user records is sent. All of it is in `src/signIn/`.
+
+Builds get these from the environment, or from `.env`, which Git ignores. They end up inside the app, so none can be a secret. Without the first three, the app doesn't offer signing in.
+
+| Setting | What it is |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | The backend's address |
+| `EXPO_PUBLIC_COGNITO_USER_POOL_ID` | The user pool |
+| `EXPO_PUBLIC_COGNITO_CLIENT_ID` | The app client |
+| `EXPO_PUBLIC_COGNITO_ENDPOINT` | A stand-in for Cognito on this computer, for testing in a browser. Never set it in a build for a phone, which refuses it |
+
+**To try it,** use a browser, since only the user can try the real user pool, on their iPhone:
+
+1. Run `make local` in `backend/`. It prints the user pool, the app client and made-up people.
+2. Put the four settings in `.env`, with `http://127.0.0.1:3000` as the backend and `http://127.0.0.1:3002` as the stand-in.
+3. Run `npx expo export --platform web --output-dir dist`, then `npx expo serve`, and open `/account`.
+4. Delete `.env` afterwards, because every build reads it, and run `make down` in `backend/`. Never copy the IDs into a file that's committed.
+
+**Never on a phone:** `USER_PASSWORD_AUTH`, which sends the password, is only for the stand-in. A phone always uses SRP, which doesn't. `tokenStorage.web.ts` keeps tokens where any script on the page can read them, so only the bundler may pick it, for a browser.
