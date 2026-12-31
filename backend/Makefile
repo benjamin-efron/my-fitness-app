@@ -1,23 +1,30 @@
 # The backend's commands.
 
-.PHONY: packages start up down apm traces test lint coverage secrets audit copy types specs check
+.PHONY: packages start local up down apm traces test lint coverage secrets audit copy types specs check
 
 # Packages are installed once, for the whole repo.
 packages:
 	@$(MAKE) --no-print-directory -C .. packages
 
 # Run the backend on this computer, and restart it when the code changes.
-# Its docs are at /docs, and `make apm` shows its traces.
+# Its docs are at /docs, and `make apm` shows its traces. It needs to know which user pool to trust,
+# from the environment or .env.
 start: packages
-	DOCS=on OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 node --watch src/index.ts
+	DOCS=on OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 node --env-file-if-exists=.env --watch src/index.ts
+
+# Run the backend with Moto, a stand-in for AWS, to try signing in with made-up people. Docker has
+# to be running. Moto keeps running until `make down`.
+local: packages
+	docker compose --profile local up moto --detach --wait
+	OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 node --watch local/index.ts
 
 # Run the backend in Docker, and wait until it's healthy. Docker has to be running.
 up:
 	docker compose up --build --detach --wait
 
-# Stop everything that `up` and `apm` started.
+# Stop everything that `up`, `apm` and `local` started.
 down:
-	docker compose --profile apm down
+	docker compose --profile apm --profile local down
 
 # Start Grafana, which receives the backend's traces, at http://127.0.0.1:3001.
 apm:

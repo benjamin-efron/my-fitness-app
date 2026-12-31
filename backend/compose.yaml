@@ -1,5 +1,5 @@
 # What runs in Docker, on this computer. `make up` starts the backend, `make apm` starts Grafana,
-# and `make down` stops both.
+# `make local` starts Moto, and `make down` stops them all.
 name: simplefitness
 
 services:
@@ -13,6 +13,9 @@ services:
     environment:
       # Nothing goes wrong if Grafana isn't running.
       OTEL_EXPORTER_OTLP_ENDPOINT: http://apm:4318
+      # Made up, so it starts but refuses everyone. `make local` is for trying signing in.
+      COGNITO_USER_POOL_ID: us-east-1_example
+      COGNITO_CLIENT_ID: example
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       # Rarely, because each check is recorded like any other request.
@@ -44,6 +47,25 @@ services:
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
     healthcheck:
       test: [CMD, /otel-lgtm/docker/healthcheck.sh]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+
+  # Moto, a stand-in for AWS. `make local` uses its Cognito, and nothing else may: its signing keys
+  # are public. What's in it is gone once it's stopped.
+  moto:
+    profiles: [local]
+    image: motoserver/moto:5.2.6
+    ports:
+      # Anyone who can reach it can change anything in it, so it has to stay on this computer.
+      - 127.0.0.1:3003:5000
+    environment:
+      # The same IDs every time, so the app's settings for them keep working.
+      MOTO_COGNITO_IDP_USER_POOL_ID_STRATEGY: HASH
+      MOTO_COGNITO_IDP_USER_POOL_CLIENT_ID_STRATEGY: HASH
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --output, /dev/null, http://127.0.0.1:5000/moto-api/]
       interval: 30s
       timeout: 5s
       start_period: 60s

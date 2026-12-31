@@ -8,11 +8,12 @@ import { type OpenAPIHono } from '@hono/zod-openapi';
 import { Scalar } from '@scalar/hono-api-reference';
 import { createMarkdownFromOpenApi } from '@scalar/openapi-to-markdown';
 import { Hono } from 'hono';
+import { type SignedIn } from './sign-in.ts';
 
 const CDN = 'https://cdn.jsdelivr.net';
 
 /** The OpenAPI spec. The address is where the backend is running, so its examples can be pasted. */
-export function describeApi(app: OpenAPIHono, address: string) {
+export function describeApi(app: OpenAPIHono<SignedIn>, address: string) {
   return app.getOpenAPI31Document({
     openapi: '3.1.0',
     info: { title: 'SimpleFitness backend', version: '1.0.0' },
@@ -21,9 +22,8 @@ export function describeApi(app: OpenAPIHono, address: string) {
 }
 
 /** The backend with its docs added: a page for people, the OpenAPI spec, and Markdown for agents. */
-export function withDocs(app: OpenAPIHono) {
+export function withDocs(app: OpenAPIHono<SignedIn>) {
   const docs = new Hono();
-  docs.route('/', app);
 
   docs.get('/docs/openapi.json', (c) => c.json(describeApi(app, new URL(c.req.url).origin)));
   docs.get('/llms.txt', async (c) => {
@@ -55,5 +55,7 @@ export function withDocs(app: OpenAPIHono) {
       hideClientButton: true,
     }),
   );
+  // Last, because it refuses everything it doesn't know from anyone who isn't signed in.
+  docs.route('/', app);
   return docs;
 }
