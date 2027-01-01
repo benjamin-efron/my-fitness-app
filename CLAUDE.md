@@ -27,6 +27,7 @@ mobile/          # The app, and everything that's only about it. See its CLAUDE.
 backend/         # The backend, and everything that's only about it. See its CLAUDE.md
 .githooks/       # Git hooks that look for secrets. `make packages` turns them on
 scripts/         # Python scripts for the whole repo
+backlog.md       # What the user wants to change about how the whole repo works
 .claude/         # Skills, agents and workflows, which projects share
 .archive/        # Old files kept for reference: ignore unless pointed there
 ```
@@ -59,6 +60,7 @@ Where to find things:
 - `mobile/openspec/roadmap.md` and `backend/openspec/roadmap.md`: what the user wants and that project doesn't do yet. Read the skill's Roadmap section before changing it
 - `mobile/openspec/specs/` and `backend/openspec/specs/`: what each project does today, with a spec for every capability in its code, including ones with nothing on screen. Tooling doesn't have specs. The backend has none yet: they start with its first feature
 - `mobile/design/map.d2`: the app's screens and how they connect today. `program.d2` and `workout.d2` beside it show inside those areas. Look at them before any change to the app, so you don't change how it's organized by accident
+- `backlog.md`: what the user wants to change about how the whole repo works, such as the workflows. Don't start one unless they ask
 - GitHub issues labelled `bug`: what's broken. Log bugs there, not in a roadmap. Don't pick up one that's also labelled `not-ready`
 
 ## Development Approach

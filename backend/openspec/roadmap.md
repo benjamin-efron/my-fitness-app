@@ -14,7 +14,7 @@ A backend for the app. It's hosted, and signing in is all it does so far. It hol
 **Constraints on everything here:**
 - This repo is public, so nothing in it can rely on staying hidden: no secrets, account details, real workout data, or names and emails of people who use the app.
 - Nothing here deploys anything or holds infrastructure, and merging here never deploys. A deploy is always started on purpose, for one exact commit.
-- Backend code can merge to `main`, since the app doesn't use it yet.
+- Backend code can merge to `main` without the user, since merging doesn't deploy it.
 - Requests are turned away before they reach the backend's code unless they're signed in, so forgetting a check in one place doesn't open it to everyone.
 - Before it holds real data:
   - The user does a deeper security pass. The first deploy only had an agent's review, because there was no data to protect.
@@ -48,6 +48,12 @@ A backend for the app. It's hosted, and signing in is all it does so far. It hol
 ## To build
 
 In order, unless the user asks for something else.
+
+### Keep the backend's answers off the phone
+
+Have the backend send `Cache-Control: no-store` with `/me`, so that the iPhone doesn't save the answer. The user doesn't need it right away.
+
+**Reasoning:** iOS may keep the answer outside secure storage, with the access token that was sent, even after signing out, and each check may add a copy. Nobody has checked what an iPhone really saves. Someone would need to read the app's private files, and a token usually expires within an hour. Found while building signing in for the app (#120).
 
 ## With the user
 
