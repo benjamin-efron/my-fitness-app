@@ -172,8 +172,6 @@ Give the agents that build changes a real iPhone simulator to test in.
 
 Smaller things a review of an agent's work suggested, where the agent wasn't sure they're worth doing. Don't build one until the user says yes. Each is one line, with the change it came from.
 
-- Have the backend send `Cache-Control: no-store` with `/me`, so that the iPhone doesn't save the answer. iOS may keep it outside secure storage, with the access token that was sent, even after signing out, and each check may add a copy. Nobody has checked what an iPhone really saves. Someone would need to read the app's private files, and a token usually expires within an hour. It's a small change in `backend/`. From `fix-sign-in-lost-answers`.
-
 ## Ready for review
 
 Built, and waiting for the user to try. Only changes they can see by using the app go here.
@@ -190,7 +188,7 @@ The user signs in to the app on their phone with an email and a password, and th
 - Understand what happened when it doesn't work: a wrong email or password, no connection, a backend that isn't running, or a user pool that asks for a step the app doesn't have, such as an emailed code.
 
 **Constraints:**
-- Everything the app does today keeps working without signing in, and without a backend. **This stays in a draft pull request until the user has tried it on their iPhone.** Then it can be merged.
+- Everything the app does today keeps working without signing in, and without a backend.
 - The user approved networking for this: calls to Cognito and to our backend, and nothing else. They also approved one package from outside Expo, `amazon-cognito-identity-js`, for SRP, as long as it works in Expo Go. Say so in the change's `design.md`, because the agent that builds it doesn't see this item, and update what `CLAUDE.md` and `mobile/CLAUDE.md` say about networking in the same pull request.
 - Password only: no emailed codes, and no signing up. Forgotten passwords can wait. Other ways to sign in, such as Apple or passkeys, can come later.
 - It signs in with SRP, which proves the person knows their password without sending it. The real user pool allows nothing else. `amazon-cognito-identity-js` 10.1.0 did this in a browser, with the real pool. Nobody has tried it in Expo Go, so check that first. If it doesn't work there, ask the user before using anything else.
@@ -217,5 +215,5 @@ Moto 5.2.6 differs from the real pool in two ways, both tried:
   - The maths for SRP takes a few seconds, about 5 on that old Hermes, and stops the app from responding for up to 2 seconds at a time. So the screen has to show that it's signing in before the maths starts.
   - Outside a browser it keeps a half-finished sign-in, such as one waiting for a new password, in the same storage as the tokens.
   - `expo-secure-store` only takes letters, numbers, `.`, `-` and `_` in the names of what it saves. With SRP the library's names are fine, but one built from an email isn't.
-- Built: the Account screen, linked from Home, which does everything in the list above (#120). See the `sign-in` spec. The app's own code signed in with SRP, chose a password, renewed its tokens and signed out against a separate SRP server, and in a browser with `make local`. It hasn't been tried on an iPhone or with the real pool, so it stays a draft until the user has.
+- Built: the Account screen, linked from Home, which does everything in the list above (#120). See the `sign-in` spec. The app's own code signed in with SRP, chose a password, renewed its tokens and signed out against a separate SRP server, and in a browser with `make local`. It hasn't been tried on an iPhone or with the real pool, but the user chose to merge it and try it afterwards.
 - Suggested: show the email as well as the ID. The backend only knows the ID, which is a long string of letters and numbers.
