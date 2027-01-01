@@ -29,20 +29,6 @@ Clearing one kind SHALL remove all of it and nothing else. Clearing the program 
 - **WHEN** two exercises are calibrated, a program is saved, and the user clears calibration
 - **THEN** no exercise is calibrated, and the program is unchanged
 
-### Requirement: Clearing everything leaves nothing behind
-
-The user SHALL be able to clear everything the app has saved at once, including leftovers that don't belong to any of the kinds listed. This works even when none of it can be read, and the app can save new data straight away.
-
-#### Scenario: The app is as it was when first installed
-
-- **WHEN** the user clears everything
-- **THEN** nothing is calibrated, and there's no program, gym or workout
-
-#### Scenario: Clearing everything fixes data from an older version
-
-- **WHEN** the program was saved by an older version and no longer fits, and the user clears everything
-- **THEN** a new program can be saved and is still there afterwards
-
 ### Requirement: Nothing is cleared without confirming
 
 Every clear SHALL say what will be removed and ask for confirmation first, about one thing at a time. If clearing fails, the screen says so.
@@ -56,3 +42,17 @@ Every clear SHALL say what will be removed and ask for confirmation first, about
 
 - **WHEN** the user is asked about calibration and then chooses to clear the program and confirms
 - **THEN** the program is cleared, and every calibration is still saved
+
+### Requirement: Clearing everything removes all that's recorded, and signs nobody out
+
+The user SHALL be able to clear everything they've recorded in the app at once, including leftovers that don't belong to any of the kinds listed. This works even when none of it can be read, and the app can save new data straight away. Whoever is signed in stays signed in (see `sign-in`).
+
+#### Scenario: Nothing recorded is left
+
+- **WHEN** Sam is signed in and clears everything
+- **THEN** nothing is calibrated, there's no program, gym or workout, and he's still signed in
+
+#### Scenario: Clearing everything fixes data from an older version
+
+- **WHEN** the program was saved by an older version and no longer fits, and the user clears everything
+- **THEN** a new program can be saved and is still there afterwards

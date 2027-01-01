@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { setItemAsync } from 'expo-secure-store';
 import { SQLiteDatabase } from 'expo-sqlite';
 
 import DebugScreen from './index';
@@ -8,6 +9,7 @@ import { calibration } from '@/testing/calibration';
 import { failStatements, rowsOf, runSql } from '@/testing/database';
 import { press } from '@/testing/press';
 import { saveData } from '@/testing/savedData';
+import { resetSecureStore, secureStoreContents } from '@/testing/secureStore';
 
 const ROW_LABELS = ['Unfinished workout', 'Workout history', 'Calibration', 'Program', 'My Gym'];
 
@@ -35,6 +37,7 @@ async function renderDebug() {
 
 afterEach(async () => {
   jest.restoreAllMocks();
+  resetSecureStore();
   await deleteEverything();
 });
 
@@ -120,7 +123,7 @@ describe('DebugScreen', () => {
     await renderDebug();
 
     await press('Clear everything');
-    expect(screen.getByText("Clear everything the app has saved? This can't be undone.")).toBeOnTheScreen();
+    expect(screen.getByText("Clear everything you've recorded in the app? This can't be undone.")).toBeOnTheScreen();
     expect(await rowsOf('calibration')).toHaveLength(2);
 
     await press('Yes, clear');
@@ -131,6 +134,18 @@ describe('DebugScreen', () => {
     expect(within(row('Program')).getByText('Nothing saved')).toBeOnTheScreen();
     expect(screen.getByText('Cleared everything.')).toBeOnTheScreen();
     await expect(rowsOf('something_else')).rejects.toThrow('no such table');
+  });
+
+  it("doesn't sign out when everything is cleared", async () => {
+    await setItemAsync('signIn.example.accessToken', 'a token');
+    await storeCalibrationsAndProgram();
+    await renderDebug();
+
+    await press('Clear everything');
+    await press('Yes, clear');
+
+    expect(await screen.findByText('Cleared everything.')).toBeOnTheScreen();
+    expect(secureStoreContents()).toEqual({ accessToken: 'a token' });
   });
 
   it('says when a clear fails, and leaves the row as it was', async () => {

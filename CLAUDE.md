@@ -1,6 +1,6 @@
 # SimpleFitnessApp
 
-A personal workout tracking app for iOS. The app has no networking — everything is local. A backend has been started, but the app doesn't use it: see `backend/openspec/roadmap.md`.
+A personal workout tracking app for iOS. Everything the user records stays on the phone. The app only uses the network to sign in, with Amazon Cognito and our backend, and works without either. What the backend is for next is in `backend/openspec/roadmap.md`.
 
 This is a monorepo of separate projects that share some tools and packages. The app is in `mobile/` and the backend is in `backend/`. Each has its own commands, specs and roadmap, and a `CLAUDE.md` that says how it works: **read it before planning or changing anything in there.** This file covers the whole repo.
 
@@ -46,7 +46,7 @@ Before planning, building or fixing anything, read `.claude/skills/development/S
 **Wait for the user's approval** before any of these:
 
 - **In either project:** adding credentials, changing a GitHub workflow, or merging something with a security problem that `review-build` blocks on.
-- **In the app:** adding networking, or a package from outside Expo.
+- **In the app:** adding networking beyond signing in, which is only calls to Cognito and to our backend, or a package from outside Expo.
 - **In the backend:**
   - adding a package the roadmap's stack doesn't name
   - letting anyone use a route without signing in

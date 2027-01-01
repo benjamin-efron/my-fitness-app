@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link, Stack } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { colors, typography } from '@/constants/theme';
+import { readSettings } from '@/signIn';
 
 /**
  * Home screen — entry point of the app. It only leads to the rest of the app,
@@ -11,10 +13,14 @@ import { colors, typography } from '@/constants/theme';
  * resumes an unfinished workout, since `/workout` opens straight into one.
  * History comes next, for checking how the week is going. Calibration, the
  * program and My Gym are for setting up, and My Gym comes last of those
- * because it's set up once and rarely changed. Debug tools come last, for
- * clearing one kind of saved data while trying the app.
+ * because it's set up once and rarely changed. Account comes after those,
+ * since nothing else needs it, and only when the app was built with the
+ * settings for signing in. Debug tools come last, for clearing one kind of
+ * saved data while trying the app.
  */
 export default function Index() {
+  const [offersSignIn] = useState(() => readSettings().status !== 'missing');
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: 'Home' }} />
@@ -34,6 +40,11 @@ export default function Index() {
         <Link href="/gym" style={styles.link}>
           My Gym
         </Link>
+        {offersSignIn && (
+          <Link href="/account" style={styles.link}>
+            Account
+          </Link>
+        )}
         <Link href="/debug" style={styles.link}>
           Debug tools
         </Link>
